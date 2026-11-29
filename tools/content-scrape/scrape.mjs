@@ -110,6 +110,86 @@ async function downloadAndConvert(url, destPath) {
     .toFile(destPath);
 }
 
+// Hero slides live on the home page itself (not /news/), in the theme's "Nectar Slider" (a Swiper carousel). Each
+// slide is a <div class="swiper-slide"> with a background image, one <h2> headline (no separate subtitle on this
+// site) and one button (label + href). The three hrefs below are checked against what the source actually has, so
+// a theme/content change upstream fails loudly instead of silently importing a wrong link.
+const HERO_LONG_EDGE = 1920;
+const HERO_MIN_WIDTH = 1200;
+
+// index -> where that slide's button should point, as an entity link (never a literal URL) except slide 1: the
+// source's own shop listing has no entity in this app's routing (RouteTargetTypes has no "all products" type), so
+// it keeps a literal link — exactly how the already-seeded placeholder hero slide links to it (Link: "/search").
+const HERO_LINKS = [
+  { expectedHref: '/shop', link: '/search', entityType: null, entitySlug: null },
+  { expectedHref: '#', link: null, entityType: 'category', entitySlug: 'chandeliers' },
+  { expectedHref: '#', link: null, entityType: 'contentPage', entitySlug: 'contact' },
+];
+
+export function parseHeroSlider(html) {
+  const re = /<div class="image-bg" style="background-image: url\(([^)]+)\);">[\s\S]*?<h2>([\s\S]*?)<\/h2>[\s\S]*?<a class="white" href="([^"]*)">([^<]*)<\/a>/g;
+  const slides = [];
+  let m;
+  while ((m = re.exec(html))) {
+    const title = decodeEntities(m[2].replace(/<br\s*\/?>/gi, ' ')).replace(/\s+/g, ' ').trim();
+    slides.push({ imageUrl: m[1], title, href: m[3], linkLabel: decodeEntities(m[4]).trim() });
+  }
+
+  return slides;
+}
+
+async function scrapeHero() {
+  console.log(`fetching ${BASE}/ for the hero slider`);
+  const html = await fetchText(`${BASE}/`);
+  const slides = parseHeroSlider(html);
+  if (slides.length !== HERO_LINKS.length) {
+    throw new Error(`expected ${HERO_LINKS.length} hero slides, found ${slides.length} — the source slider changed, update HERO_LINKS`);
+  }
+
+  console.log(`hero slider technology: Nectar Slider (Swiper-based carousel), ${slides.length} slides`);
+
+  const hero = [];
+  for (let i = 0; i < slides.length; i++) {
+    const slide = slides[i];
+    const mapping = HERO_LINKS[i];
+    if (slide.href !== mapping.expectedHref) {
+      throw new Error(`hero slide ${i + 1}: expected href '${mapping.expectedHref}', found '${slide.href}' — update HERO_LINKS`);
+    }
+
+    const buffer = Buffer.from(await (await politeFetch(slide.imageUrl)).arrayBuffer());
+    const source = await sharp(buffer, { failOn: 'none' }).metadata();
+    const file = `hero-${i + 1}.webp`;
+    await sharp(buffer, { failOn: 'none' })
+      .rotate()
+      .resize({ width: HERO_LONG_EDGE, height: HERO_LONG_EDGE, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toFile(join(IMAGES_DIR, file));
+    const output = await sharp(join(IMAGES_DIR, file)).metadata();
+    const lowResolution = (source.width ?? 0) < HERO_MIN_WIDTH;
+
+    console.log(`  slide ${i + 1}: ${slide.imageUrl} (${source.width}x${source.height}) -> ${file} (${output.width}x${output.height})${lowResolution ? ' [low-resolution source]' : ''}`);
+
+    hero.push({
+      file,
+      alt: slide.title,
+      title: slide.title,
+      text: '',
+      linkLabel: slide.linkLabel,
+      link: mapping.link,
+      entityType: mapping.entityType,
+      entitySlug: mapping.entitySlug,
+      sourceUrl: slide.imageUrl,
+      sourceWidth: source.width ?? 0,
+      sourceHeight: source.height ?? 0,
+      outputWidth: output.width ?? 0,
+      outputHeight: output.height ?? 0,
+      lowResolution,
+    });
+  }
+
+  return hero;
+}
+
 async function main() {
   console.log(`fetching post list from ${BASE}/wp-sitemap-posts-post-1.xml`);
   const postSitemap = await fetchText(`${BASE}/wp-sitemap-posts-post-1.xml`);
@@ -154,11 +234,14 @@ async function main() {
   }
 
   posts.sort((a, b) => a.slug.localeCompare(b.slug));
-  const manifest = sortKeysDeep({ posts });
+
+  const hero = await scrapeHero();
+
+  const manifest = sortKeysDeep({ posts, hero });
 
   const manifestPath = join(OUT_DIR, 'manifest.json');
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-  console.log(`wrote ${manifestPath} (${posts.length} posts)`);
+  console.log(`wrote ${manifestPath} (${posts.length} posts, ${hero.length} hero slides)`);
 }
 
 // Only run the scrape when this file is executed directly, not when scrape.test.mjs imports the helpers.
