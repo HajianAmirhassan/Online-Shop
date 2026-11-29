@@ -1,9 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Shop.Application.Catalog;
 using Shop.Domain.Blog;
 using Shop.Domain.Content;
+using Shop.Domain.Routing;
 using Shop.Domain.Settings;
+using Shop.Domain.Site;
 using Shop.Infrastructure;
 using Shop.Infrastructure.Content;
 using Shop.Infrastructure.Persistence;
@@ -29,7 +32,25 @@ public static class ImportInitialContentCommand
 
     private sealed record ManifestImage(string File, string Alt);
     private sealed record ManifestPost(string Slug, string Title, string Excerpt, string Body, DateTime PublishedAtUtc, ManifestImage Image);
-    private sealed record Manifest(List<ManifestPost> Posts);
+    private sealed record ManifestHeroSlide(
+        string File, string Alt, string Title, string Text, string LinkLabel, string? Link,
+        string? EntityType, string? EntitySlug, int SourceWidth, int SourceHeight, int OutputWidth, int OutputHeight, bool LowResolution);
+    private sealed record Manifest(List<ManifestPost> Posts, List<ManifestHeroSlide>? Hero);
+
+    private const string HeroBlockType = "hero";
+
+    /// <summary>
+    /// The one placeholder hero slide every fresh install still seeds (<see cref="Shop.Infrastructure.Site.SiteDefaults"/>'s
+    /// <c>Home()</c>). A Home hero still exactly this is untouched and safe to replace with the real scraped slides;
+    /// anything else (manually edited, or already carrying the real slides) is left alone.
+    /// </summary>
+    private static readonly HeroSlide PreviousHeroSlide = new()
+    {
+        Title = "ترکیبی از کلاسیک و مدرن",
+        Text = "شکوه و زیبایی با لوسترها قصر روشنایی",
+        LinkLabel = "مشاهده محصولات",
+        Link = "/search",
+    };
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -102,6 +123,7 @@ public static class ImportInitialContentCommand
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
 
         var db = scope.ServiceProvider.GetRequiredService<ShopDbContext>();
+        var media = scope.ServiceProvider.GetRequiredService<IMediaStorage>();
         var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
         var now = clock.GetUtcNow().UtcDateTime;
 
@@ -170,15 +192,54 @@ public static class ImportInitialContentCommand
             Console.WriteLine($"  create {post.Slug} (published {post.PublishedAtUtc:yyyy-MM-dd})");
         }
 
+        var heroSlidesManifest = manifest.Hero ?? [];
+        HeroImportPlan? heroPlan = null;
+        if (heroSlidesManifest.Count > 0)
+        {
+            var homeRows = await db.SiteConfigVersions.Where(v => v.Kind == SiteKind.Home && v.State != SiteState.Archived).ToListAsync();
+            var publishedHome = homeRows.FirstOrDefault(r => r.State == SiteState.Published);
+            var draftHome = homeRows.FirstOrDefault(r => r.State == SiteState.Draft);
+            if (publishedHome is null)
+            {
+                Console.WriteLine("home hero: no Home config yet (run the app once to seed it first) — skipped");
+            }
+            else
+            {
+                var effectiveRow = draftHome ?? publishedHome;
+                var heroData = (SiteJson.TryDeserialize(SiteKind.Home, effectiveRow.Payload) as HomePayload)
+                    ?.Blocks.FirstOrDefault(b => b.Type == HeroBlockType)?.Data as HeroData;
+                var targetTitles = heroSlidesManifest.Select(s => s.Title).ToList();
+                if ((heroData?.Slides.Select(s => s.Title) ?? []).SequenceEqual(targetTitles))
+                {
+                    Console.WriteLine("home hero: already imported — unchanged");
+                }
+                else if (heroData is { AutoplaySeconds: 0, Slides.Count: 1 } && SameSlide(heroData.Slides[0], PreviousHeroSlide))
+                {
+                    Console.WriteLine($"home hero: {heroSlidesManifest.Count} slide(s) to import into the {(draftHome is null ? "new" : "existing")} draft");
+                    heroPlan = new HeroImportPlan(draftHome, publishedHome);
+                }
+                else
+                {
+                    Console.WriteLine("home hero: kept (edited by owner)");
+                }
+            }
+        }
+
         if (dryRun)
         {
             Console.WriteLine("Dry run: nothing written.");
             return 0;
         }
 
+        var savedMediaPaths = new List<string>();
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
+            if (heroPlan is not null)
+            {
+                await ImportHeroAsync(db, media, contentDir, heroSlidesManifest, heroPlan, savedMediaPaths, now);
+            }
+
             foreach (var slug in pagesToUpdate)
             {
                 var seed = seedsBySlug[slug];
@@ -220,6 +281,11 @@ public static class ImportInitialContentCommand
         catch
         {
             await tx.RollbackAsync();
+            foreach (var path in savedMediaPaths)
+            {
+                await media.DeleteAsync(path, CancellationToken.None);
+            }
+
             throw;
         }
 
@@ -228,7 +294,78 @@ public static class ImportInitialContentCommand
         await scope.ServiceProvider.GetRequiredService<RouteSeeder>().EnsureAsync(CancellationToken.None);
 
         Console.WriteLine($"Updated {pagesToUpdate.Count} content page(s), " +
-            $"{storeFieldChanges.Count} store setting field(s), created {postsToCreate.Count} blog post(s).");
+            $"{storeFieldChanges.Count} store setting field(s), created {postsToCreate.Count} blog post(s), " +
+            $"imported {(heroPlan is null ? 0 : heroSlidesManifest.Count)} hero slide(s).");
         return 0;
+    }
+
+    private sealed record HeroImportPlan(SiteConfigVersion? Draft, SiteConfigVersion Published);
+
+    private static bool SameSlide(HeroSlide a, HeroSlide b) =>
+        a.MediaId == b.MediaId && a.Title == b.Title && a.Text == b.Text && a.LinkLabel == b.LinkLabel && a.Link == b.Link && a.Entity is null && b.Entity is null;
+
+    /// <summary>
+    /// Uploads the scraped hero images as <see cref="SiteMedia"/>, resolves each slide's entity link by slug, and
+    /// writes the resulting slides into the Home draft's hero block (creating the draft from the published payload
+    /// first when <see cref="HeroImportPlan.Draft"/> is null). Called inside the caller's transaction.
+    /// </summary>
+    private static async Task ImportHeroAsync(
+        ShopDbContext db, IMediaStorage media, string contentDir, List<ManifestHeroSlide> manifestSlides, HeroImportPlan plan, List<string> savedMediaPaths, DateTime now)
+    {
+        var category = await db.Categories.Where(c => c.Slug == "chandeliers").Select(c => new { c.Id, c.Name }).SingleOrDefaultAsync();
+        var contactPage = await db.ContentPages.Where(p => p.Slug == ContentSlugs.Contact).Select(p => new { p.Id, p.Title }).SingleOrDefaultAsync();
+
+        var slides = new List<HeroSlide>();
+        foreach (var slide in manifestSlides)
+        {
+            LinkEntity? entity = null;
+            if (slide.EntityType == RouteTargetTypes.Category)
+            {
+                if (category is not null) entity = new LinkEntity { Type = RouteTargetTypes.Category, Id = category.Id, Label = category.Name };
+                else Console.WriteLine($"  hero slide '{slide.Title}': category '{slide.EntitySlug}' not found — link left empty");
+            }
+            else if (slide.EntityType == RouteTargetTypes.ContentPage)
+            {
+                if (contactPage is not null) entity = new LinkEntity { Type = RouteTargetTypes.ContentPage, Id = contactPage.Id, Label = contactPage.Title };
+                else Console.WriteLine($"  hero slide '{slide.Title}': content page '{slide.EntitySlug}' not found — link left empty");
+            }
+
+            var sourcePath = Path.Combine(contentDir, "images", slide.File);
+            await using var fileStream = File.OpenRead(sourcePath);
+            var storedPath = await media.SaveAsync(fileStream, "site", ".webp", null, CancellationToken.None);
+            savedMediaPaths.Add(storedPath);
+            var mediaRow = SiteMedia.Create(storedPath, "image/webp", slide.OutputWidth, slide.OutputHeight, new FileInfo(sourcePath).Length, "hero", null, now);
+            db.SiteMedia.Add(mediaRow);
+            await db.SaveChangesAsync(); // assigns mediaRow.Id, needed on the HeroSlide below
+
+            slides.Add(new HeroSlide
+            {
+                MediaId = mediaRow.Id,
+                Alt = slide.Alt,
+                Title = slide.Title,
+                Text = slide.Text,
+                LinkLabel = slide.LinkLabel,
+                Link = entity is null ? slide.Link : null,
+                Entity = entity,
+            });
+        }
+
+        var baseRow = plan.Draft ?? plan.Published;
+        var basePayload = (HomePayload)SiteJson.TryDeserialize(SiteKind.Home, baseRow.Payload)!;
+        var newPayload = basePayload with
+        {
+            Blocks = basePayload.Blocks.Select(b => b.Type == HeroBlockType ? b with { Data = new HeroData { AutoplaySeconds = 6, Slides = slides } } : b).ToList(),
+        };
+        var json = SiteJson.Serialize(newPayload);
+        if (plan.Draft is null)
+        {
+            db.SiteConfigVersions.Add(SiteConfigVersion.NewDraft(SiteKind.Home, json, null, now));
+        }
+        else
+        {
+            plan.Draft.SetPayload(json, null, now);
+        }
+
+        db.SiteAuditLogs.Add(SiteAuditLog.Create(SiteKind.Home, SiteAuditAction.Saved, null, "hero: imported old-site slides into draft", null, now));
     }
 }

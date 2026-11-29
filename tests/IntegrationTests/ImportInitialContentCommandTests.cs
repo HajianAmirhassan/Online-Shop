@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.Api.Commands;
+using Shop.Domain.Catalog;
 using Shop.Domain.Content;
+using Shop.Domain.Site;
 using Shop.Infrastructure.Content;
 using Shop.Infrastructure.Persistence;
 
@@ -34,13 +36,35 @@ public sealed class ImportInitialContentCommandTests(ApiFixture fixture) : ApiTe
         }
     }
 
-    private static string WriteFixtureContent(string manifestJson)
+    private static string WriteFixtureContent(string manifestJson, params string[] heroImageFiles)
     {
         var dir = Path.Combine(Path.GetTempPath(), $"shop-content-import-test-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Path.Combine(dir, "images"));
         File.WriteAllText(Path.Combine(dir, "manifest.json"), manifestJson);
+        foreach (var file in heroImageFiles)
+        {
+            File.WriteAllBytes(Path.Combine(dir, "images", file), [0x52, 0x49, 0x46, 0x46]); // dummy bytes; dimensions come from the manifest, not the file
+        }
+
         return dir;
     }
+
+    private const string HeroManifestTemplate = """
+    {
+      "posts": [],
+      "hero": [
+        { "file": "hero-1.webp", "alt": "اسلاید یک", "title": "اسلاید یک", "text": "", "linkLabel": "ورود",
+          "link": "/search", "entityType": null, "entitySlug": null,
+          "sourceWidth": 1920, "sourceHeight": 1071, "outputWidth": 1920, "outputHeight": 1071, "lowResolution": false },
+        { "file": "hero-2.webp", "alt": "اسلاید دو", "title": "اسلاید دو", "text": "", "linkLabel": "مشاهده",
+          "link": null, "entityType": "category", "entitySlug": "chandeliers",
+          "sourceWidth": 1600, "sourceHeight": 806, "outputWidth": 1600, "outputHeight": 806, "lowResolution": false },
+        { "file": "hero-3.webp", "alt": "اسلاید سه", "title": "اسلاید سه", "text": "", "linkLabel": "مشاوره",
+          "link": null, "entityType": "contentPage", "entitySlug": "contact",
+          "sourceWidth": 1920, "sourceHeight": 1080, "outputWidth": 1920, "outputHeight": 1080, "lowResolution": false }
+      ]
+    }
+    """;
 
     private const string ManifestTemplate = """
     {
@@ -237,6 +261,149 @@ public sealed class ImportInitialContentCommandTests(ApiFixture fixture) : ApiTe
                     Assert.Equal(bankNameBefore, setting.BankName);
                     Assert.Equal(cardToCardEnabledBefore, setting.CardToCardEnabled);
                     Assert.Equal("parsagallery2020", setting.InstagramHandle);
+                }
+            }
+        }
+        finally
+        {
+            Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+            await using var cleanup = new ShopDbContext(options);
+            await cleanup.Database.EnsureDeletedAsync();
+            Directory.Delete(contentDir, recursive: true);
+            if (Directory.Exists(media))
+            {
+                Directory.Delete(media, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Hero_DryRun_WritesNothing_ThenRealRun_FillsDraft_ThenRerun_ChangesNothing()
+    {
+        var connection = ApiFixture.NewDatabaseConnectionString();
+        var media = Path.Combine(Path.GetTempPath(), $"shop-content-import-media-{Guid.NewGuid():N}");
+        var contentDir = WriteFixtureContent(HeroManifestTemplate, "hero-1.webp", "hero-2.webp", "hero-3.webp");
+        var options = new DbContextOptionsBuilder<ShopDbContext>().UseSqlServer(connection).Options;
+        try
+        {
+            using (new EnvScope(
+                ("ASPNETCORE_ENVIRONMENT", "Testing"),
+                ("ConnectionStrings__Default", connection),
+                ("Database__MigrateOnStartup", "true"),
+                ("Media__RootPath", media),
+                ("CONTENT_IMPORT_DIR", contentDir),
+                ("Seed__AdminEmail", null),
+                ("Seed__AdminPassword", null)))
+            {
+                // Seeds the first-start defaults (including the single placeholder Home hero slide) and the "chandeliers" category.
+                Assert.Equal(0, await ImportInitialContentCommand.RunAsync(["--dry-run"]));
+                await using (var seedDb = new ShopDbContext(options))
+                {
+                    seedDb.Categories.Add(Category.Create("لوستر", "chandeliers", null, null, 10, true));
+                    await seedDb.SaveChangesAsync();
+                }
+
+                await using (var db = new ShopDbContext(options))
+                {
+                    Assert.Equal(0, await db.SiteConfigVersions.CountAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Draft));
+                }
+
+                // Dry run: no draft created.
+                Assert.Equal(0, await ImportInitialContentCommand.RunAsync(["--dry-run"]));
+                await using (var db = new ShopDbContext(options))
+                {
+                    Assert.Equal(0, await db.SiteConfigVersions.CountAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Draft));
+                }
+
+                // Real run: creates a draft with the 3 scraped slides; the published hero is untouched.
+                Assert.Equal(0, await ImportInitialContentCommand.RunAsync([]));
+                await using (var db = new ShopDbContext(options))
+                {
+                    var draft = await db.SiteConfigVersions.SingleAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Draft);
+                    var home = (HomePayload)SiteJson.TryDeserialize(SiteKind.Home, draft.Payload)!;
+                    var hero = (HeroData)home.Blocks.Single(b => b.Type == "hero").Data!;
+                    Assert.Equal(["اسلاید یک", "اسلاید دو", "اسلاید سه"], hero.Slides.Select(s => s.Title));
+                    Assert.Equal(6, hero.AutoplaySeconds);
+                    Assert.All(hero.Slides, s => Assert.NotNull(s.MediaId));
+                    Assert.Equal("/search", hero.Slides[0].Link);
+                    Assert.Null(hero.Slides[0].Entity);
+                    Assert.Equal("category", hero.Slides[1].Entity!.Type);
+                    Assert.Null(hero.Slides[1].Link);
+                    Assert.Equal("contentPage", hero.Slides[2].Entity!.Type);
+
+                    var published = await db.SiteConfigVersions.SingleAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Published);
+                    var publishedHero = (HeroData)((HomePayload)SiteJson.TryDeserialize(SiteKind.Home, published.Payload)!).Blocks.Single(b => b.Type == "hero").Data!;
+                    Assert.Single(publishedHero.Slides); // the published config was never touched
+
+                    Assert.Equal(3, await db.SiteMedia.CountAsync(m => m.Purpose == "hero"));
+                    Assert.Equal(1, await db.SiteAuditLogs.CountAsync(l => l.Kind == SiteKind.Home));
+                }
+
+                // Re-run: idempotent (titles already match the imported slides).
+                Assert.Equal(0, await ImportInitialContentCommand.RunAsync([]));
+                await using (var db = new ShopDbContext(options))
+                {
+                    Assert.Equal(1, await db.SiteConfigVersions.CountAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Draft));
+                    Assert.Equal(3, await db.SiteMedia.CountAsync(m => m.Purpose == "hero")); // no duplicate upload
+                    Assert.Equal(1, await db.SiteAuditLogs.CountAsync(l => l.Kind == SiteKind.Home)); // no second audit entry
+                }
+            }
+        }
+        finally
+        {
+            Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+            await using var cleanup = new ShopDbContext(options);
+            await cleanup.Database.EnsureDeletedAsync();
+            Directory.Delete(contentDir, recursive: true);
+            if (Directory.Exists(media))
+            {
+                Directory.Delete(media, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Hero_OwnerEditedPublishedHero_IsKept()
+    {
+        var connection = ApiFixture.NewDatabaseConnectionString();
+        var media = Path.Combine(Path.GetTempPath(), $"shop-content-import-media-{Guid.NewGuid():N}");
+        var contentDir = WriteFixtureContent(HeroManifestTemplate, "hero-1.webp", "hero-2.webp", "hero-3.webp");
+        var options = new DbContextOptionsBuilder<ShopDbContext>().UseSqlServer(connection).Options;
+        try
+        {
+            using (new EnvScope(
+                ("ASPNETCORE_ENVIRONMENT", "Testing"),
+                ("ConnectionStrings__Default", connection),
+                ("Database__MigrateOnStartup", "true"),
+                ("Media__RootPath", media),
+                ("CONTENT_IMPORT_DIR", contentDir),
+                ("Seed__AdminEmail", null),
+                ("Seed__AdminPassword", null)))
+            {
+                Assert.Equal(0, await ImportInitialContentCommand.RunAsync(["--dry-run"])); // seeds the defaults
+
+                await using (var db = new ShopDbContext(options))
+                {
+                    var published = await db.SiteConfigVersions.SingleAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Published);
+                    var home = (HomePayload)SiteJson.TryDeserialize(SiteKind.Home, published.Payload)!;
+                    var edited = home with
+                    {
+                        Blocks = home.Blocks.Select(b => b.Type == "hero"
+                            ? b with { Data = new HeroData { AutoplaySeconds = 0, Slides = [new HeroSlide { Title = "عنوان دلخواه مالک", LinkLabel = "دکمه", Link = "/about" }] } }
+                            : b).ToList(),
+                    };
+                    published.ReplacePayloadForConversion(SiteJson.Serialize(edited));
+                    await db.SaveChangesAsync();
+                }
+
+                Assert.Equal(0, await ImportInitialContentCommand.RunAsync([]));
+
+                await using (var db = new ShopDbContext(options))
+                {
+                    Assert.Equal(0, await db.SiteConfigVersions.CountAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Draft));
+                    var published = await db.SiteConfigVersions.SingleAsync(v => v.Kind == SiteKind.Home && v.State == SiteState.Published);
+                    var hero = (HeroData)((HomePayload)SiteJson.TryDeserialize(SiteKind.Home, published.Payload)!).Blocks.Single(b => b.Type == "hero").Data!;
+                    Assert.Equal("عنوان دلخواه مالک", hero.Slides.Single().Title); // left exactly as the owner set it
                 }
             }
         }
