@@ -24,6 +24,8 @@
 .preview { display: grid; gap: var(--space-2); justify-items: start; }
 .previewImg { max-inline-size: 100%; max-block-size: 9rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-primary); }
 .previewImgLight { background: var(--color-surface-muted); }
+.cropPreview { margin: 0; inline-size: min(100%, 20rem); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
+.cropPreviewImg { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .fontSample { margin: 0; padding: var(--space-3); border: 1px dashed var(--color-border-control); border-radius: var(--radius-md); font-size: var(--font-size-lg); }
 .counter { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .example { color: var(--color-text-muted); font-size: var(--font-size-sm); margin: 0; }

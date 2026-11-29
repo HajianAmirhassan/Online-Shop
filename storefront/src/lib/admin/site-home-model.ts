@@ -15,7 +15,7 @@ export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export const HOME_LIMITS = {
   blocks: 20,
-  slides: { min: 1, max: 6 },
+  slides: { min: 1, max: 8 },
   tiles: { min: 2, max: 12 },
   handpicked: { min: 1, max: 12 },
   rowLimit: { min: 4, max: 12 },
@@ -33,6 +33,8 @@ export const HOME_LIMITS = {
 } as const;
 
 export const AUTOPLAY_OPTIONS = [0, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+export const HERO_OVERLAYS = ['none', 'light', 'strong'] as const;
+export type HeroOverlay = (typeof HERO_OVERLAYS)[number];
 export const ROW_SOURCES = ['newest', 'discounted', 'category', 'handpicked'] as const;
 export type RowSource = (typeof ROW_SOURCES)[number];
 export const BANNER_HEIGHTS = ['sm', 'md', 'lg'] as const;
@@ -41,12 +43,14 @@ export const ROW_LIMIT_OPTIONS = Array.from({ length: HOME_LIMITS.rowLimit.max -
 
 export interface SlideState {
   mediaId: number | null;
+  mobileMediaId: number | null;
   alt: string;
   title: string;
   text: string;
   linkLabel: string;
   link: string;
   entity: LinkEntity | null;
+  overlay: HeroOverlay;
 }
 export interface HeroState {
   autoplaySeconds: number;
@@ -102,7 +106,7 @@ export type BlockState =
   | (BlockBase & { type: 'features'; data: FeaturesState })
   | (BlockBase & { type: 'blogPosts'; data: BlogPostsState });
 
-export const newSlide = (): SlideState => ({ mediaId: null, alt: '', title: '', text: '', linkLabel: '', link: '', entity: null });
+export const newSlide = (): SlideState => ({ mediaId: null, mobileMediaId: null, alt: '', title: '', text: '', linkLabel: '', link: '', entity: null, overlay: 'strong' });
 
 export function newBlock(type: BlockType, id: string): BlockState {
   switch (type) {
@@ -136,6 +140,9 @@ export function moveItem<T>(list: readonly T[], index: number, delta: number): T
 
 export const removeAt = <T>(list: readonly T[], index: number): T[] => list.filter((_, i) => i !== index);
 
+/** Inserts a copy of the element at `index` right after it. */
+export const duplicateAt = <T>(list: readonly T[], index: number): T[] => [...list.slice(0, index + 1), list[index], ...list.slice(index + 1)];
+
 export const replaceAt = <T>(list: readonly T[], index: number, value: T): T[] => list.map((item, i) => (i === index ? value : item));
 
 export const canAddBlock = (blocks: readonly unknown[]) => blocks.length < HOME_LIMITS.blocks;
@@ -160,7 +167,17 @@ export function fromPayload(payload: HomePayload | null | undefined): BlockState
           enabled: block.enabled,
           data: {
             autoplaySeconds: block.data.autoplaySeconds,
-            slides: block.data.slides.map((s) => ({ mediaId: s.mediaId, alt: s.alt, title: s.title, text: s.text, linkLabel: s.linkLabel, link: s.link ?? '', entity: s.entity ?? null })),
+            slides: block.data.slides.map((s) => ({
+              mediaId: s.mediaId,
+              mobileMediaId: s.mobileMediaId,
+              alt: s.alt,
+              title: s.title,
+              text: s.text,
+              linkLabel: s.linkLabel,
+              link: s.link ?? '',
+              entity: s.entity ?? null,
+              overlay: (HERO_OVERLAYS as readonly string[]).includes(s.overlay) ? s.overlay : 'strong',
+            })),
           },
         });
         break;

@@ -9,11 +9,13 @@ import {
   BANNER_HEIGHTS,
   BLOCK_TYPES,
   FEATURE_ICONS,
+  HERO_OVERLAYS,
   HOME_LIMITS,
   ROW_LIMIT_OPTIONS,
   ROW_SOURCES,
   blockErrorCount,
   canAddBlock,
+  duplicateAt,
   fromPayload,
   moveItem,
   newBlock,
@@ -124,26 +126,68 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
             const setSlide = (change: Partial<typeof slide>) => set({ ...data, slides: replaceAt(data.slides, i, { ...slide, ...change }) });
             return (
               <FormSection key={i} card title={t.slide(formatNumber(i + 1))}>
-                <ImageUploadField name={`${sp}.mediaId`} label={t.slideImage} purpose="hero" initial={imageOf(media, slide.mediaId)} removable onChange={(img) => setSlide({ mediaId: img?.id ?? null })} />
+                <ImageUploadField
+                  name={`${sp}.mediaId`}
+                  label={t.slideImage}
+                  purpose="hero"
+                  initial={imageOf(media, slide.mediaId)}
+                  removable
+                  onChange={(img) => setSlide({ mediaId: img?.id ?? null })}
+                  cropRatio="21/8"
+                  cropLabel={t.cropPreview}
+                />
+                <ImageUploadField
+                  name={`${sp}.mobileMediaId`}
+                  label={t.slideMobileImage}
+                  hint={t.slideMobileImageHint}
+                  purpose="hero"
+                  initial={imageOf(media, slide.mobileMediaId)}
+                  removable
+                  onChange={(img) => setSlide({ mobileMediaId: img?.id ?? null })}
+                  cropRatio="4/3"
+                  cropLabel={t.cropPreview}
+                />
                 <FormGrid>
                   <TextField name={`${sp}.alt`} label={t.slideAlt} value={slide.alt} onChange={(e) => setSlide({ alt: e.target.value })} maxLength={HOME_LIMITS.alt} />
                   <TextField name={`${sp}.title`} label={t.slideTitle} value={slide.title} onChange={(e) => setSlide({ title: e.target.value })} maxLength={HOME_LIMITS.title} />
                   <TextField name={`${sp}.text`} label={t.slideText} value={slide.text} onChange={(e) => setSlide({ text: e.target.value })} maxLength={HOME_LIMITS.slideText} full />
                   <TextField name={`${sp}.linkLabel`} label={t.slideLinkLabel} value={slide.linkLabel} onChange={(e) => setSlide({ linkLabel: e.target.value })} maxLength={HOME_LIMITS.linkLabel} />
                   <LinkField name={`${sp}.link`} label={t.slideLink} value={{ link: slide.link || null, entity: slide.entity }} known={known} onChange={(v) => setSlide({ link: v.link ?? '', entity: v.entity })} />
+                  <SelectField name={`${sp}.overlay`} label={t.slideOverlay} value={slide.overlay} onChange={(e) => setSlide({ overlay: e.target.value as typeof slide.overlay })}>
+                    {HERO_OVERLAYS.map((o) => (
+                      <option key={o} value={o}>
+                        {t.overlays[o]}
+                      </option>
+                    ))}
+                  </SelectField>
                 </FormGrid>
-                {data.slides.length > HOME_LIMITS.slides.min && (
-                  <Button type="button" variant="secondary" onClick={() => set({ ...data, slides: removeAt(data.slides, i) })}>
-                    {t.remove}
+                <div className={styles.blockTools}>
+                  <Button type="button" variant="secondary" disabled={i === 0} onClick={() => set({ ...data, slides: moveItem(data.slides, i, -1) })}>
+                    {t.moveUp}
                   </Button>
-                )}
+                  <Button type="button" variant="secondary" disabled={i === data.slides.length - 1} onClick={() => set({ ...data, slides: moveItem(data.slides, i, 1) })}>
+                    {t.moveDown}
+                  </Button>
+                  {data.slides.length < HOME_LIMITS.slides.max && (
+                    <Button type="button" variant="secondary" onClick={() => set({ ...data, slides: duplicateAt(data.slides, i) })}>
+                      {t.duplicateSlide}
+                    </Button>
+                  )}
+                  {data.slides.length > HOME_LIMITS.slides.min && (
+                    <Button type="button" variant="secondary" onClick={() => set({ ...data, slides: removeAt(data.slides, i) })}>
+                      {t.remove}
+                    </Button>
+                  )}
+                </div>
               </FormSection>
             );
           })}
-          {data.slides.length < HOME_LIMITS.slides.max && (
+          {data.slides.length < HOME_LIMITS.slides.max ? (
             <Button type="button" variant="secondary" onClick={() => set({ ...data, slides: [...data.slides, newSlide()] })}>
               {t.addSlide}
             </Button>
+          ) : (
+            <span className="ui-hint">{t.slidesLimit(formatNumber(HOME_LIMITS.slides.max))}</span>
           )}
         </>
       );

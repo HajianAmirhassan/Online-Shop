@@ -31,6 +31,9 @@ interface Props {
   onPrimary?: boolean;
   /** Called after an upload or a removal (editors that need the image, e.g. alt text defaults). */
   onChange?: (image: UploadedImage | null) => void;
+  /** CSS `aspect-ratio` (e.g. "21/8"): shows a live crop preview at that ratio (`object-fit: cover`), label from `cropLabel`. */
+  cropRatio?: string;
+  cropLabel?: string;
 }
 
 const NARROW = 1200;
@@ -39,7 +42,7 @@ const NARROW = 1200;
  * Uploads the chosen file at once (same-origin route, streamed to the API) and keeps only the returned media id in the form.
  * The file input itself is cleared after the upload, so no image bytes travel with the editor's own Server Action.
  */
-export function ImageUploadField({ name, label, purpose, initial, hint, removable, onPrimary, onChange }: Props) {
+export function ImageUploadField({ name, label, purpose, initial, hint, removable, onPrimary, onChange, cropRatio, cropLabel }: Props) {
   const [image, setImage] = useState<UploadedImage | null>(initial);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -103,6 +106,13 @@ export function ImageUploadField({ name, label, purpose, initial, hint, removabl
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image.url} alt="" width={image.width} height={image.height} className={`${styles.previewImg} ${onPrimary ? '' : styles.previewImgLight}`} />
             <span className={styles.muted}>{siteMessages.upload.size(formatNumber(image.width), formatNumber(image.height))}</span>
+            {cropRatio && (
+              <figure className={styles.cropPreview} style={{ aspectRatio: cropRatio }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={image.url} alt="" className={styles.cropPreviewImg} />
+                {cropLabel && <figcaption className={styles.muted}>{cropLabel}</figcaption>}
+              </figure>
+            )}
             {removable && (
               <Button type="button" variant="secondary" onClick={remove}>
                 {siteMessages.upload.remove}

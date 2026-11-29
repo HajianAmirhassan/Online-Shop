@@ -4,7 +4,7 @@ import type { HomePayload } from '../src/lib/admin/site-types';
 
 const stored: HomePayload = {
   blocks: [
-    { id: 'a', type: 'hero', enabled: true, data: { autoplaySeconds: 0, slides: [{ mediaId: null, alt: '', title: 'T', text: 'X', linkLabel: 'L', link: '/search', entity: null }] } },
+    { id: 'a', type: 'hero', enabled: true, data: { autoplaySeconds: 0, slides: [{ mediaId: null, mobileMediaId: null, alt: '', title: 'T', text: 'X', linkLabel: 'L', link: '/search', entity: null, overlay: 'strong' }] } },
     { id: 'b', type: 'categoryTiles', enabled: false, data: { items: [{ categoryId: 1, label: null }, { categoryId: 2, label: 'لوستر' }] } },
     { id: 'c', type: 'productRow', enabled: true, data: { title: 'جدید', source: 'handpicked', categoryId: null, productIds: [3, 4], limit: 8 } },
     { id: 'd', type: 'text', enabled: true, data: { heading: 'H', body: 'B' } },
@@ -36,7 +36,7 @@ describe('home block model', () => {
   it('keeps an entity link and drops the typed URL it replaces; a typed link has no entity', () => {
     const payload: HomePayload = {
       blocks: [
-        { id: 'a', type: 'hero', enabled: true, data: { autoplaySeconds: 0, slides: [{ mediaId: null, alt: '', title: 'T', text: '', linkLabel: 'L', link: null, entity: { type: 'category', id: 5 } }] } },
+        { id: 'a', type: 'hero', enabled: true, data: { autoplaySeconds: 0, slides: [{ mediaId: null, mobileMediaId: null, alt: '', title: 'T', text: '', linkLabel: 'L', link: null, entity: { type: 'category', id: 5 }, overlay: 'strong' }] } },
         { id: 'e', type: 'banner', enabled: true, data: { mediaId: 7, alt: 'alt', link: '/x', entity: null, height: 'md' } },
       ],
     };
