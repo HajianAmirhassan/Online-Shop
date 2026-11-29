@@ -75,7 +75,7 @@ admin-site-chrome-invalid: 400 code=validation_failed message=یک یا چند �
     social.telegram: شناسه یا نشانی این شبکه معتبر نیست.
 admin-site-home-invalid: 400 code=validation_failed message=یک یا چند مقدار نامعتبر است.
     blocks[0].data.autoplaySeconds: زمان تعویض خودکار باید ۰ (خاموش) یا بین ۴ تا ۱۲ ثانیه باشد.
-    blocks[0].data.slides: تعداد اسلایدها باید بین ۱ تا ۶ باشد.
+    blocks[0].data.slides: تعداد اسلایدها باید بین ۱ تا ۸ باشد.
     blocks[1].data.categoryId: دسته پیدا نشد.
     blocks[1].data.limit: تعداد محصولات باید بین ۴ تا ۱۲ باشد.
     blocks[1].data.title: این مقدار الزامی است.

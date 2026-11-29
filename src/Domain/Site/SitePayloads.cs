@@ -21,6 +21,9 @@ public static class SiteValues
     public static readonly IReadOnlyList<string> AnnouncementStyles = ["primary", "accent", "neutral"];
     public static readonly IReadOnlyList<string> MediaPurposes = ["logo", "favicon", "hero", "banner", "og"];
 
+    /// <summary>How dark the gradient behind a hero slide's caption is, over the slide's own image.</summary>
+    public static readonly IReadOnlyList<string> HeroOverlays = ["none", "light", "strong"];
+
     public const int MaxBlocks = 20;
 
     /// <summary>What a link can point to besides a typed URL (the same names as the route table's target types).</summary>
@@ -75,12 +78,16 @@ public sealed record ThemePayload
 public sealed record HeroSlide
 {
     public int? MediaId { get; init; }
+    /// <summary>Shown instead of <see cref="MediaId"/> under 768px; falls back to it when unset.</summary>
+    public int? MobileMediaId { get; init; }
     public string Alt { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string Text { get; init; } = string.Empty;
     public string LinkLabel { get; init; } = string.Empty;
     public string? Link { get; init; }
     public LinkEntity? Entity { get; init; }
+    /// <summary>One of <see cref="SiteValues.HeroOverlays"/>; how dark the gradient behind the caption is.</summary>
+    public string Overlay { get; init; } = "strong";
 }
 
 public sealed record HeroData

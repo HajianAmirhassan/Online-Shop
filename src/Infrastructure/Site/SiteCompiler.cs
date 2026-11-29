@@ -195,7 +195,8 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
             }
 
             var link = Resolve(slide.Link, slide.Entity);
-            slides.Add(new SiteHeroSlideDto(picture, slide.Alt, slide.Title, slide.Text, link is null ? string.Empty : slide.LinkLabel, link));
+            var mobilePicture = image(slide.MobileMediaId);
+            slides.Add(new SiteHeroSlideDto(picture, mobilePicture, slide.Alt, slide.Title, slide.Text, link is null ? string.Empty : slide.LinkLabel, link, slide.Overlay));
         }
 
         return slides.Count == 0 ? null : new SiteHeroDataDto(hero.AutoplaySeconds, slides);

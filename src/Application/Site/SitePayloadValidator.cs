@@ -115,6 +115,7 @@ public static partial class SitePayloadValidator
                             foreach (var slide in hero.Slides)
                             {
                                 AddIfSet(media, slide.MediaId);
+                                AddIfSet(media, slide.MobileMediaId);
                                 AddEntity(slide.Entity);
                             }
 
@@ -377,7 +378,7 @@ public static partial class SitePayloadValidator
             errors.Add($"{path}.autoplaySeconds", "api.validation.site-hero-autoplay");
         }
 
-        if (hero.Slides.Count is < 1 or > 6)
+        if (hero.Slides.Count is < 1 or > 8)
         {
             errors.Add($"{path}.slides", "api.validation.site-hero-slides");
         }
@@ -414,15 +415,29 @@ public static partial class SitePayloadValidator
                 errors.Add($"{p}.title", "api.validation.site-slide-content");
             }
 
+            if (slide.MobileMediaId is > 0)
+            {
+                CheckMedia(slide.MobileMediaId, $"{p}.mobileMediaId", refs, errors);
+            }
+
+            var overlay = slide.Overlay?.Trim().ToLowerInvariant() ?? string.Empty;
+            if (!SiteValues.HeroOverlays.Contains(overlay))
+            {
+                errors.Add($"{p}.overlay", "api.validation.site-hero-overlay");
+                overlay = "strong";
+            }
+
             slides.Add(new HeroSlide
             {
                 MediaId = slide.MediaId is > 0 ? slide.MediaId : null,
+                MobileMediaId = slide.MobileMediaId is > 0 ? slide.MobileMediaId : null,
                 Alt = alt,
                 Title = title,
                 Text = text,
                 LinkLabel = label,
                 Link = link,
                 Entity = slideEntity,
+                Overlay = overlay,
             });
         }
 

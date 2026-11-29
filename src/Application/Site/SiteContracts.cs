@@ -78,7 +78,7 @@ public sealed record SiteThemeDto(
 
 public sealed record SiteBlockDto(Guid Id, string Type, object Data);
 
-public sealed record SiteHeroSlideDto(SiteImageRefDto? Image, string Alt, string Title, string Text, string LinkLabel, string? Link);
+public sealed record SiteHeroSlideDto(SiteImageRefDto? Image, SiteImageRefDto? MobileImage, string Alt, string Title, string Text, string LinkLabel, string? Link, string Overlay);
 
 public sealed record SiteHeroDataDto(int AutoplaySeconds, IReadOnlyList<SiteHeroSlideDto> Slides);
 

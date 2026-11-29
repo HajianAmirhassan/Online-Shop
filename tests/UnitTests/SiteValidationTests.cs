@@ -187,6 +187,28 @@ public class SitePayloadValidatorTests
     }
 
     [Fact]
+    public void Home_Hero_MobileImage_Overlay_AndUpTo8Slides()
+    {
+        var valid = Home(Block(new HeroData
+        {
+            Slides = [new HeroSlide { MediaId = 7, MobileMediaId = 8, Alt = "x", LinkLabel = "l", Link = "/search", Overlay = "light" }],
+        }, "hero"));
+        Assert.True(Validate(SiteKind.Home, valid, Refs((7, "hero"), (8, "hero"))).IsValid);
+
+        var badMobileMedia = Home(Block(new HeroData { Slides = [new HeroSlide { MediaId = 7, MobileMediaId = 99, Alt = "x" }] }, "hero"));
+        Assert.Contains("blocks[0].data.slides[0].mobileMediaId", Validate(SiteKind.Home, badMobileMedia, Refs((7, "hero"))).Errors.Keys);
+
+        var badOverlay = Home(Block(new HeroData { Slides = [new HeroSlide { Title = "t", Overlay = "medium" }] }, "hero"));
+        Assert.Contains("blocks[0].data.slides[0].overlay", Validate(SiteKind.Home, badOverlay).Errors.Keys);
+
+        var nineSlides = Home(Block(new HeroData { Slides = Enumerable.Range(0, 9).Select(i => new HeroSlide { Title = $"s{i}" }).ToList() }, "hero"));
+        Assert.Contains("blocks[0].data.slides", Validate(SiteKind.Home, nineSlides).Errors.Keys);
+
+        var eightSlides = Home(Block(new HeroData { Slides = Enumerable.Range(0, 8).Select(i => new HeroSlide { Title = $"s{i}" }).ToList() }, "hero"));
+        Assert.DoesNotContain("blocks[0].data.slides", Validate(SiteKind.Home, eightSlides).Errors.Keys);
+    }
+
+    [Fact]
     public void Home_DropsUnknownBlockTypes_AndGivesNewIds()
     {
         var home = Home(
