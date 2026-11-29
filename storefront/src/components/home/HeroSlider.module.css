@@ -5,6 +5,7 @@
 }
 .viewport {
   position: relative;
+  overflow: hidden;
 }
 .viewport:has(.withImage) {
   aspect-ratio: 4 / 3;
@@ -19,7 +20,8 @@
   align-items: end;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--duration-slow) var(--ease-standard);
+  transition: opacity 450ms var(--ease-standard);
+  touch-action: pan-y;
 }
 .slide.active {
   opacity: 1;
@@ -31,11 +33,34 @@
 .image {
   object-fit: cover;
 }
-/* Light text over a photo always sits on a dark gradient, so contrast does not depend on the picture. */
-.withImage::after {
+/* Art-directed mobile image: shown only under 768px, the desktop one hidden there (see the media query below). */
+.mobileImage {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slide.active .image {
+    animation: hero-zoom 8s var(--ease-standard) forwards;
+  }
+}
+@keyframes hero-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+/* Overlay strength (HeroSlide.overlay): a dark gradient behind the caption so its white text stays readable. */
+.overlayLight::after,
+.overlayStrong::after {
   content: '';
   position: absolute;
   inset: 0;
+}
+.overlayLight::after {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.05) 70%);
+}
+.overlayStrong::after {
   background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.1) 70%);
 }
 .withImage .caption {
@@ -155,6 +180,14 @@
 }
 .controls {
   background: linear-gradient(to top, rgb(0 0 0 / 0.35), transparent);
+}
+@media (max-width: 767px) {
+  .desktopImage {
+    display: none;
+  }
+  .mobileImage {
+    display: block;
+  }
 }
 @media (min-width: 768px) {
   .viewport:has(.withImage) {
