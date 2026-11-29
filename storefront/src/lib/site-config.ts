@@ -30,13 +30,18 @@ export interface SiteTheme extends ThemeValues {
   favicon: SiteImage | null;
 }
 
+export type HeroOverlay = 'none' | 'light' | 'strong';
+
 export interface HeroSlide {
   image: SiteImage | null;
+  /** Shown instead of `image` under 768px; falls back to `image` when absent. */
+  mobileImage: SiteImage | null;
   alt: string;
   title: string;
   text: string;
   linkLabel: string;
   link: string | null;
+  overlay: HeroOverlay;
 }
 
 export type ProductRowSource = 'newest' | 'discounted' | 'category' | 'handpicked';
@@ -204,6 +209,8 @@ function parseTheme(raw: unknown): SiteTheme {
   return { ...base, logo, favicon: image(source.favicon) };
 }
 
+const HERO_OVERLAYS: readonly HeroOverlay[] = ['none', 'light', 'strong'];
+
 function parseSlide(raw: unknown): HeroSlide | null {
   if (!isObject(raw)) return null;
   const title = text(raw.title, 80) ?? '';
@@ -211,7 +218,17 @@ function parseSlide(raw: unknown): HeroSlide | null {
   const img = image(raw.image);
   const alt = text(raw.alt, 150) ?? '';
   if (!img && !title && !body) return null;
-  return { image: img && alt ? img : null, alt, title, text: body, linkLabel: text(raw.linkLabel, 30) ?? '', link: link(raw.link) };
+  const overlay = (HERO_OVERLAYS as readonly string[]).includes(raw.overlay as string) ? (raw.overlay as HeroOverlay) : 'strong';
+  return {
+    image: img && alt ? img : null,
+    mobileImage: img && alt ? image(raw.mobileImage) : null,
+    alt,
+    title,
+    text: body,
+    linkLabel: text(raw.linkLabel, 30) ?? '',
+    link: link(raw.link),
+    overlay,
+  };
 }
 
 function parseBlock(raw: unknown): HomeBlock | null {
@@ -221,7 +238,7 @@ function parseBlock(raw: unknown): HomeBlock | null {
   const data = raw.data;
   switch (raw.type) {
     case 'hero': {
-      const slides = list(data.slides, 6).map(parseSlide).filter((s): s is HeroSlide => s !== null);
+      const slides = list(data.slides, 8).map(parseSlide).filter((s): s is HeroSlide => s !== null);
       if (slides.length === 0) return null;
       const seconds = int(data.autoplaySeconds, 0, 12);
       return { id, type: 'hero', data: { autoplaySeconds: seconds === 0 || (seconds !== null && seconds >= 4) ? seconds : 0, slides } };

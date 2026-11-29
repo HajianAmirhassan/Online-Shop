@@ -60,6 +60,19 @@ describe('parseSiteConfig', () => {
     expect(config.chrome.social).toEqual({ aparat: 'https://www.aparat.com/x' });
   });
 
+  it('hero slide: mobile image only kept alongside a valid desktop image, overlay defaults to strong', () => {
+    const base = { title: 'عنوان', image: { url: '/media/site/a.webp', width: 1920, height: 1071 }, alt: 'x' };
+    const config = parseSiteConfig({
+      home: { blocks: [{ id: 'h', type: 'hero', data: { slides: [
+        { ...base, mobileImage: { url: '/media/site/a-m.webp', width: 600, height: 750 }, overlay: 'light' },
+        { title: 'بدون تصویر', mobileImage: { url: '/media/site/b-m.webp', width: 600, height: 750 } },
+      ] } }] },
+    });
+    const hero = config.home.blocks[0];
+    expect(hero.type === 'hero' && hero.data.slides[0]).toMatchObject({ mobileImage: { url: '/media/site/a-m.webp' }, overlay: 'light' });
+    expect(hero.type === 'hero' && hero.data.slides[1]).toMatchObject({ image: null, mobileImage: null, overlay: 'strong' });
+  });
+
   it('validates trust-badge identifiers, Samandehi with two codes', () => {
     const config = parseSiteConfig({ badges: { enamad: { id: '123456', code: 'AbCdEfGh12' }, samandehi: { id: '9', verifyCode: 'abcdefghij', logoCode: 'klmnopqrst' } } });
     expect(config.badges.enamad).toEqual({ id: '123456', code: 'AbCdEfGh12' });

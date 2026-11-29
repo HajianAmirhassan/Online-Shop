@@ -76,12 +76,14 @@ export type LinkState = (typeof LINK_STATES)[number];
 
 export interface HeroSlidePayload {
   mediaId: number | null;
+  mobileMediaId: number | null;
   alt: string;
   title: string;
   text: string;
   linkLabel: string;
   link: string | null;
   entity?: LinkEntity | null;
+  overlay: 'none' | 'light' | 'strong';
 }
 
 export type HomeBlockPayload =
