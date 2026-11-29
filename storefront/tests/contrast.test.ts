@@ -69,6 +69,12 @@ describe('contrastReport', () => {
     expect(report.map((item) => item.id)).toContain('on-accent');
   });
 
+  it('covers the hero overlay (white caption text over a bright worst-case photo)', () => {
+    const report = contrastReport(SEED);
+    expect(report.find((item) => item.id === 'hero-overlay-light')?.ok).toBe(true);
+    expect(report.find((item) => item.id === 'hero-overlay-strong')?.ok).toBe(true);
+  });
+
   it('names the failing pair and the ratio in Persian', () => {
     const report = contrastReport({ ...SEED, primary: '#d8c831' });
     const failing = report.find((item) => item.id === 'primary-background');

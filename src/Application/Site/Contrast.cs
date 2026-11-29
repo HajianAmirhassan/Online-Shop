@@ -71,6 +71,19 @@ public static class Contrast
         Add("warning-background", "api.site.contrast.warning-background", theme.Warning, theme.Background, NormalText);
         Add("danger-background", "api.site.contrast.danger-background", theme.Danger, theme.Background, NormalText);
         Add("focus-background", "api.site.contrast.focus-background", theme.Primary, theme.Background, NonText);
+
+        // Hero caption text is always white, over a black gradient of this strength (HeroSlide.Overlay); checked against
+        // a bright (#ffffff) worst-case photo, since the photo's own colour isn't known here. "none" adds no gradient,
+        // so there is nothing to check — using it on a bright photo is the admin's own call.
+        void AddOverlay(string strength, double alpha)
+        {
+            var composite = (int)Math.Round(255 * (1 - alpha), MidpointRounding.AwayFromZero);
+            Add($"hero-overlay-{strength}", $"api.site.contrast.hero-overlay-{strength}", OnLight, $"#{composite:x2}{composite:x2}{composite:x2}", NormalText);
+        }
+
+        AddOverlay("light", 0.55);
+        AddOverlay("strong", 0.72);
+
         return results;
     }
 
