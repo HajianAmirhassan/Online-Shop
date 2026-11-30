@@ -17,6 +17,11 @@
   }
 }
 
+/* Alternates with the default background between consecutive home page sections, so each reads as its own band. */
+.ui-tint {
+  background: var(--color-surface-muted);
+}
+
 .ui-stack {
   display: flex;
   flex-direction: column;
