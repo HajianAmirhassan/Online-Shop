@@ -16,6 +16,8 @@ export interface ProductCardModel {
   path: string;
   imageUrl: string | null;
   imageAlt?: string;
+  /** The product's second photo, if it has one: the card swaps to it on hover (motion-safe). */
+  secondImageUrl?: string | null;
   brand?: string | null;
   /** Server-calculated sell price; null renders "call for price". */
   price: number | null;
@@ -44,15 +46,21 @@ export function ProductCard({ product, linkQuery = '', priority = false, imageSi
       <article className={`${styles.card} ${product.inStock ? '' : styles.soldOut}`}>
         <div className={styles.media}>
           {product.imageUrl ? (
-            <Image
-              src={product.imageUrl}
-              alt={product.imageAlt ?? ''}
-              sizes={SIZES}
-              width={imageSize}
-              height={imageSize}
-              priority={priority}
-              fetchPriority={priority ? 'high' : undefined}
-            />
+            <>
+              <Image
+                className={product.secondImageUrl ? styles.imageFirst : undefined}
+                src={product.imageUrl}
+                alt={product.imageAlt ?? ''}
+                sizes={SIZES}
+                width={imageSize}
+                height={imageSize}
+                priority={priority}
+                fetchPriority={priority ? 'high' : undefined}
+              />
+              {product.secondImageUrl && (
+                <Image className={styles.imageSecond} src={product.secondImageUrl} alt="" sizes={SIZES} width={imageSize} height={imageSize} loading="lazy" />
+              )}
+            </>
           ) : (
             <Icon name="image" className={styles.placeholder} />
           )}
