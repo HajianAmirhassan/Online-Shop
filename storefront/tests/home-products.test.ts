@@ -52,4 +52,9 @@ describe('cardFromDetail', () => {
     const one = detail({ variants: [{ id: 7, sku: 'a', price: 100, compareAtPrice: null, inStock: true, attributes: {} }] });
     expect(cardFromDetail(one)?.singleVariantId).toBe(7);
   });
+  it('carries the second photo through for the hover swap, null when there is only one', () => {
+    expect(cardFromDetail(detail())?.secondImageUrl).toBeNull();
+    const two = detail({ images: [{ url: '/a.jpg', alt: 'a' }, { url: '/b.jpg', alt: 'b' }] });
+    expect(cardFromDetail(two)?.secondImageUrl).toBe('/b.jpg');
+  });
 });

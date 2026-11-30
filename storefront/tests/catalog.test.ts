@@ -29,6 +29,7 @@ describe('toProductCard', () => {
       imageUrl: '/media/products/2/a.png',
       imageAlt: 'لامپ',
       singleVariantId: null,
+      secondImageUrl: null,
     });
   });
 
@@ -44,6 +45,16 @@ describe('toProductCard', () => {
     expect(withOne.singleVariantId).toBe(42);
     const without = toProductCard({ slug: 's', name: 'نام', path: '/product/s', brand: null, price: 1, compareAtPrice: null, inStock: true, image: null });
     expect(without.singleVariantId).toBeNull();
+  });
+
+  it('carries the second photo through for the hover swap, and defaults it to null when absent', () => {
+    const withTwo = toProductCard({
+      slug: 's', name: 'نام', path: '/product/s', brand: null, price: 1, compareAtPrice: null, inStock: true,
+      image: { url: '/a.webp', alt: 'x' }, secondImage: { url: '/b.webp', alt: 'y' },
+    });
+    expect(withTwo.secondImageUrl).toBe('/b.webp');
+    const withOne = toProductCard({ slug: 's', name: 'نام', path: '/product/s', brand: null, price: 1, compareAtPrice: null, inStock: true, image: { url: '/a.webp', alt: 'x' } });
+    expect(withOne.secondImageUrl).toBeNull();
   });
 });
 

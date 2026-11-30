@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 namespace Shop.IntegrationTests;
 
@@ -195,6 +196,43 @@ public sealed class CatalogPublicTests(ApiFixture fixture) : CatalogTestBase(fix
         Assert.Equal(v.Id, all[s.B].SingleVariantId); // B has exactly one variant: a one-click add is possible
         Assert.Null(all[s.C].SingleVariantId); // A and C each have two variants: no single choice to quick-add
         Assert.Null(all[s.A].SingleVariantId);
+    }
+
+    [Fact]
+    public async Task Cards_CarryTheSecondPhoto_ForTheHomeCardsHoverSwap()
+    {
+        var admin = await LoginAdminAsync();
+        var categorySlug = Unique("cat");
+        var categoryId = (await CreateCategoryAsync(admin, categorySlug)).Id;
+        var withTwo = await CreateProductAsync(admin, categoryId, Unique("two-photos"));
+        var withOne = await CreateProductAsync(admin, categoryId, Unique("one-photo"));
+
+        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0 };
+        async Task UploadAsync(int productId, string fileName)
+        {
+            var csrf = (await admin.GetFromJsonAsync<Envelope<CsrfBody>>("/api/v1/auth/csrf", Json))!.Result!;
+            using var content = new MultipartFormDataContent();
+            var file = new ByteArrayContent(png);
+            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            content.Add(file, "file", fileName);
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/admin/products/{productId}/images") { Content = content };
+            request.Headers.Add(csrf.HeaderName, csrf.Token);
+            Assert.True((await admin.SendAsync(request)).IsSuccessStatusCode);
+        }
+
+        await UploadAsync(withTwo.Id, "first.png");
+        await UploadAsync(withTwo.Id, "second.png");
+        await UploadAsync(withOne.Id, "only.png");
+
+        var list = await ListAsync($"category={categorySlug}");
+        var byTwo = list.Items.Single(i => i.Slug == withTwo.Slug);
+        var byOne = list.Items.Single(i => i.Slug == withOne.Slug);
+
+        Assert.NotNull(byTwo.Image);
+        Assert.NotNull(byTwo.SecondImage);
+        Assert.NotEqual(byTwo.Image!.Url, byTwo.SecondImage!.Url);
+        Assert.NotNull(byOne.Image);
+        Assert.Null(byOne.SecondImage);
     }
 
     [Fact]

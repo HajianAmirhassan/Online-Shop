@@ -52,5 +52,6 @@ export function cardFromDetail(product: ProductDetailDto): ProductCardModel | nu
     imageUrl: image?.url ?? null,
     imageAlt: image?.alt ?? product.name,
     singleVariantId: product.variants.length === 1 ? product.variants[0].id : null,
+    secondImageUrl: product.images[1]?.url ?? null,
   };
 }

@@ -42,6 +42,7 @@ export interface ProductCardDto {
   inStock: boolean;
   image: ImageDto | null;
   singleVariantId?: number | null;
+  secondImage?: ImageDto | null;
 }
 
 export interface FacetOptionDto {
@@ -139,6 +140,7 @@ export function toProductCard(dto: ProductCardDto): ProductCardModel {
     imageUrl: dto.image?.url ?? null,
     imageAlt: dto.image?.alt ?? dto.name,
     singleVariantId: dto.singleVariantId ?? null,
+    secondImageUrl: dto.secondImage?.url ?? null,
   };
 }
 

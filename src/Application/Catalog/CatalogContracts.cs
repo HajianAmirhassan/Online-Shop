@@ -22,8 +22,10 @@ public sealed record ImageDto(string Url, string Alt);
 /// Card in a listing. Price/compare-at are those of the cheapest active variant. <see cref="SingleVariantId"/> is set only when
 /// the product has exactly one active variant (no choice to make), so the storefront can offer a one-click add to cart.
 /// </summary>
+/// <param name="SecondImage">The product's second photo, if it has one: the home page card swaps to it on hover.</param>
 public sealed record ProductCardDto(
-    string Slug, string Name, string Path, string? Brand, long Price, long? CompareAtPrice, bool InStock, ImageDto? Image, int? SingleVariantId = null);
+    string Slug, string Name, string Path, string? Brand, long Price, long? CompareAtPrice, bool InStock, ImageDto? Image, int? SingleVariantId = null,
+    ImageDto? SecondImage = null);
 
 public sealed record FacetOptionDto(string Slug, string Value, int Count);
 
