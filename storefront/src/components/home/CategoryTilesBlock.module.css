@@ -7,13 +7,15 @@
   list-style: none;
 }
 .tile {
+  position: relative;
   display: grid;
-  grid-template-rows: auto 1fr;
+  align-items: end;
+  aspect-ratio: 4 / 3;
   block-size: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--color-surface-muted);
+  color: #ffffff;
   text-decoration: none;
   overflow: hidden;
   transition:
@@ -33,22 +35,30 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.media {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  background: var(--color-surface-muted);
-  color: var(--color-text-subtle);
+/* Light text over a photo always sits on a dark gradient, so contrast does not depend on the picture. */
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.65), rgb(0 0 0 / 0.05) 60%);
 }
-.media img {
+.image {
   object-fit: cover;
   transition: transform var(--duration-slow) var(--ease-standard);
 }
-.tile:hover .media img {
-  transform: scale(1.03);
+.tile:hover .image {
+  transform: scale(1.05);
+}
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-subtle);
 }
 .label {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   min-block-size: var(--control-height);

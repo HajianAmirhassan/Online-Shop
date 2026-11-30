@@ -20,9 +20,7 @@ export async function CategoryTilesBlock({ data, headingId }: { data: Data; head
         {data.items.map((item) => (
           <li key={item.slug}>
             <Link className={styles.tile} href={paths.get(item.slug) ?? `/category/${item.slug}`}>
-              <span className={styles.media}>
-                {item.imageUrl ? <Image src={item.imageUrl} alt="" fill sizes="(min-width: 1024px) 16rem, 50vw" /> : <Icon name="image" />}
-              </span>
+              {item.imageUrl ? <Image className={styles.image} src={item.imageUrl} alt="" fill sizes="(min-width: 1024px) 16rem, 50vw" /> : <Icon name="image" className={styles.placeholder} />}
               <span className={styles.label}>{item.label}</span>
             </Link>
           </li>
