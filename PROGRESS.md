@@ -4,6 +4,7 @@ Resume rule: read this file first, continue from the first unchecked item. Audit
 Update this file in the same commit as each item.
 
 - 2026-12-07: Listing toolbar: remove list markers and default spacing from sort options and active filter chips.
+- 2026-12-07: Typography: explicitly apply the configured Persian font to the document body.
 
 ## Decisions (approved 2026-10-21)
 
