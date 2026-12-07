@@ -16,13 +16,47 @@
 }
 .content { padding: var(--space-6) var(--gutter); max-inline-size: 80rem; inline-size: 100%; margin-inline: auto; display: grid; gap: var(--space-6); align-content: start; }
 
+/* Shared admin surfaces follow the shop theme; the desktop rail stays in reading order. */
+.shell { background: color-mix(in srgb, var(--color-primary-soft) 28%, var(--color-bg)); }
+.topbar { background: var(--color-surface); padding: var(--space-4); }
+.brand { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text); text-decoration: none; }
+.brandMark, .headingIcon { display: grid; place-items: center; flex: none; inline-size: 2.75rem; block-size: 2.75rem; border-radius: var(--radius-md); background: var(--color-primary); color: var(--color-primary-contrast); }
+.nav a { gap: var(--space-3); font-size: var(--font-size-sm); border: 1px solid transparent; }
+.nav a[aria-current='page'] { background: var(--color-primary-soft); color: var(--color-primary); border-color: color-mix(in srgb, var(--color-primary) 20%, transparent); font-weight: var(--font-weight-bold); }
+.nav a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.content { min-inline-size: 0; }
+.dashboardHeading { display: flex; align-items: center; gap: var(--space-4); padding-block: var(--space-3); }
+.headingIcon { inline-size: 3.5rem; block-size: 3.5rem; background: var(--color-primary-soft); color: var(--color-primary); --icon-size: 1.6rem; }
+.eyebrow { margin-block-end: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.metrics { --bs-gutter-x: 1rem; --bs-gutter-y: 1rem; }
+@media (min-width: 1200px) {
+  .shell { grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: 1fr; }
+  .topbar { position: sticky; inset-block-start: 0; align-self: start; block-size: 100svh; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--space-6); overflow-y: auto; border-inline-end: 1px solid var(--color-border); border-block-end: 0; }
+  .navWrap { flex: 1; overflow: visible; }
+  .nav { flex-direction: column; white-space: normal; gap: var(--space-1); }
+  .nav a { inline-size: 100%; }
+  .who { margin-block-start: auto; flex-wrap: wrap; padding-block-start: var(--space-4); border-block-start: 1px solid var(--color-border); }
+  .content { padding: clamp(1.5rem, 3vw, 3rem); }
+}
+@media (max-width: 599px) {
+  .topbar { grid-template-columns: 1fr; }
+  .who { grid-column: 1; grid-row: auto; flex-wrap: wrap; }
+  .navWrap { grid-row: auto; max-inline-size: 100%; }
+}
+
 .cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-.card { display: grid; gap: var(--space-1); padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); text-decoration: none; color: inherit; }
+.card { display: grid; align-content: space-between; gap: var(--space-5); block-size: 100%; min-block-size: 10rem; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); text-decoration: none; color: inherit; box-shadow: 0 4px 18px color-mix(in srgb, var(--color-primary) 4%, transparent); transition: border-color 160ms ease, box-shadow 160ms ease; }
+.cardLabel { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.cardNumber { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .card:hover { border-color: var(--color-border-control); }
 .cardNumber { font-size: var(--font-size-4xl); font-weight: var(--font-weight-bold); line-height: 1.1; }
 .panel { display: grid; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .panel h2 { margin: 0; }
 .quickActions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.quickActions a { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); text-decoration: none; background: var(--color-primary-soft); }
+.tableWrap { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.table thead { background: var(--color-surface-muted); }
+.table tbody tr:hover { background: var(--color-primary-soft); }
 .sparkline { inline-size: 100%; max-inline-size: 24rem; block-size: 2.5rem; }
 .sparkline polyline { stroke: var(--color-primary); stroke-width: 2; }
 
