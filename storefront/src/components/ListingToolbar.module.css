@@ -16,6 +16,9 @@
   gap: var(--space-2);
 }
 .sortList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -38,6 +41,9 @@
   font-weight: var(--font-weight-medium);
 }
 .chipList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

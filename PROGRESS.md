@@ -3,6 +3,8 @@
 Resume rule: read this file first, continue from the first unchecked item. Audit: `docs/05-audit-report.md`.
 Update this file in the same commit as each item.
 
+- 2026-12-07: Listing toolbar: remove list markers and default spacing from sort options and active filter chips.
+
 ## Decisions (approved 2026-10-21)
 
 - Slugs: English, lowercase, hyphenated (`/product/led-bulb-9w-e27-warm`). Immutable: set on create, never edited in the MVP (so no redirect table is needed yet).
