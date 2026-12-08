@@ -7,6 +7,7 @@ Update this file in the same commit as each item.
 - 2026-12-07: Typography: explicitly apply the configured Persian font to the document body.
 - 2026-12-07: Admin styling: refine responsive navigation, metric cards, quick actions and table surfaces using existing theme tokens.
 - 2026-12-08: Buttons: add subtle press feedback using the existing fast motion tokens.
+- 2026-12-08: Variant options: smooth color/border changes and add press feedback without changing selection behavior.
 
 ## Decisions (approved 2026-10-21)
 
