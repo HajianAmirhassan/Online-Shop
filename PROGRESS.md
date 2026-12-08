@@ -8,6 +8,7 @@ Update this file in the same commit as each item.
 - 2026-12-07: Admin styling: refine responsive navigation, metric cards, quick actions and table surfaces using existing theme tokens.
 - 2026-12-08: Buttons: add subtle press feedback using the existing fast motion tokens.
 - 2026-12-08: Variant options: smooth color/border changes and add press feedback without changing selection behavior.
+- 2026-12-08: Home product rows: refine heading spacing, accent marker and the view-all link styling.
 
 ## Decisions (approved 2026-10-21)
 
