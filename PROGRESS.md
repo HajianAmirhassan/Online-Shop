@@ -11,6 +11,7 @@ Update this file in the same commit as each item.
 - 2026-12-08: Home product rows: refine heading spacing, accent marker and the view-all link styling.
 - 2026-12-09: Product cards: refine shadows, image placeholders and brand labels with existing theme tokens.
 - 2026-12-09: Footer: use the primary brand background and contrasting text and links.
+- 2026-12-09: Checkout summary: refine the surface, border and shadow without changing order pricing.
 
 ## Decisions (approved 2026-10-21)
 
