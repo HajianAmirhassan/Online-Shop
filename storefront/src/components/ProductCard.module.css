@@ -1,6 +1,7 @@
 
 .host { display: block; block-size: 100%; }
 .card {
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--color-primary) 4%, transparent);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -28,9 +29,29 @@
 .media {
   position: relative;
   aspect-ratio: 1;
-  background: var(--color-surface-muted);
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 42%, var(--color-surface) 0, transparent 56%),
+    linear-gradient(145deg, var(--color-primary-soft), var(--color-surface-muted));
   display: grid;
   place-items: center;
+}
+.media:has(.placeholder)::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  inline-size: 58%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 7%, transparent), transparent 68%);
+  box-shadow:
+    0 0 0 1.25rem color-mix(in srgb, var(--color-primary) 3%, transparent),
+    inset 0 0 0 1rem color-mix(in srgb, var(--color-primary) 2%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 .media img {
   inline-size: 100%;
@@ -59,8 +80,14 @@
   opacity: 1;
 }
 .placeholder {
-  --icon-size: 2.5rem;
-  color: var(--color-text-subtle);
+  position: relative;
+  z-index: 1;
+  --icon-size: 3rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border));
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--color-primary) 4%, transparent);
+  color: var(--color-primary);
 }
 .flag {
   position: absolute;
@@ -75,8 +102,13 @@
   flex: 1;
 }
 .brand {
+  inline-size: fit-content;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  line-height: var(--line-height-snug);
 }
 .name {
   margin: 0;
