@@ -1,7 +1,7 @@
 // Discount codes (F3, docs/21): an admin creates a fixed-amount code through the form, a guest shopper applies it in the
 // cart, sees the discounted total through checkout, and the placed order keeps the snapshot.
 import { expect, test } from './fixtures';
-import { RUN, axeCheck, check, login, shot } from './helpers';
+import { API, RUN, axeCheck, check, login, shot } from './helpers';
 
 const code = `E2E${RUN}`.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
 
@@ -23,7 +23,7 @@ test('discounts: admin creates a code, a shopper applies it, the order keeps the
   // A fresh, unauthenticated context: a real guest, not the admin session.
   const shopperContext = await browser.newContext();
   const shopperPage = await shopperContext.newPage();
-  const products = await (await shopperContext.request.get('http://127.0.0.1:5167/api/v1/catalog/products?pageSize=60')).json();
+  const products = await (await shopperContext.request.get(`${API}/api/v1/catalog/products?pageSize=60`)).json();
   const product = products.result.items.find((p: any) => p.inStock);
 
   await shopperPage.goto(product.path);

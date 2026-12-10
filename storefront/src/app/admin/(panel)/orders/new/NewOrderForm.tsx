@@ -87,7 +87,7 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
         <p>{t.trackingLink}</p>
         <p>
           <bdi dir="ltr">
-            <code>{link}</code>
+            <code style={{ color: 'var(--color-text)' }}>{link}</code>
           </bdi>
         </p>
         <FormActions>
