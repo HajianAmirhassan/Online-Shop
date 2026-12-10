@@ -35,8 +35,7 @@ test('discounts: admin creates a code, a shopper applies it, the order keeps the
   await shopperPage.fill('input[name="code"]', code);
   await shopperPage.getByRole('button', { name: 'اعمال کد' }).click();
   await shopperPage.waitForLoadState('networkidle');
-  const afterApply = await shopperPage.locator('body').innerText();
-  check('the applied code shows in the cart summary', afterApply.includes(code));
+  await expect(shopperPage.locator('body')).toContainText(code);
   await shot(shopperPage, 'cart-with-discount');
   await axeCheck(shopperPage, '/cart with a discount applied');
 
