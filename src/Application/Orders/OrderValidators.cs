@@ -27,10 +27,16 @@ public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderReq
     {
         RuleFor(x => x.FullName).Must(v => LengthBetween(v, 3, Order.NameMaxLength)).WithMessage("api.validation.order-full-name");
         RuleFor(x => x.Mobile).Must(v => IranianMobile.TryNormalize(v, out _)).WithMessage("api.validation.order-mobile");
-        RuleFor(x => x.Province).Must(v => LengthBetween(v, 2, Order.ProvinceMaxLength)).WithMessage("api.validation.order-province");
-        RuleFor(x => x.City).Must(v => LengthBetween(v, 2, Order.CityMaxLength)).WithMessage("api.validation.order-city");
-        RuleFor(x => x.Address).Must(v => LengthBetween(v, 10, Order.AddressMaxLength)).WithMessage("api.validation.order-address");
-        RuleFor(x => x.PostalCode).Must(v => PostalCodes.TryNormalize(v, out _)).WithMessage("api.validation.order-postal-code");
+        RuleFor(x => x.FulfillmentMethod).IsInEnum().WithMessage("api.validation.order-fulfillment-method");
+
+        // Province, city, address and postal code are needed only when the order is shipped; a pickup order ignores them.
+        When(x => x.FulfillmentMethod == FulfillmentMethod.Shipping, () =>
+        {
+            RuleFor(x => x.Province).Must(v => LengthBetween(v, 2, Order.ProvinceMaxLength)).WithMessage("api.validation.order-province");
+            RuleFor(x => x.City).Must(v => LengthBetween(v, 2, Order.CityMaxLength)).WithMessage("api.validation.order-city");
+            RuleFor(x => x.Address).Must(v => LengthBetween(v, 10, Order.AddressMaxLength)).WithMessage("api.validation.order-address");
+            RuleFor(x => x.PostalCode).Must(v => PostalCodes.TryNormalize(v, out _)).WithMessage("api.validation.order-postal-code");
+        });
         RuleFor(x => x.Note).Must(v => v is null || PersianText.NormalizeLetters(v).Length <= Order.NoteMaxLength)
             .WithMessage(Msg.Of("api.validation.order-note-max", ("max", Order.NoteMaxLength)));
         RuleFor(x => x.PaymentMethod).IsInEnum().WithMessage("api.validation.order-payment-method");
@@ -54,11 +60,27 @@ public sealed class TransferReferenceRequestValidator : AbstractValidator<Transf
     }
 }
 
+public sealed class SetShipmentDetailsRequestValidator : AbstractValidator<SetShipmentDetailsRequest>
+{
+    public SetShipmentDetailsRequestValidator()
+    {
+        RuleFor(x => x.Carrier).Must(v => IsValidText(v, Order.ShipmentCarrierMaxLength))
+            .WithMessage("api.validation.shipment-carrier");
+        RuleFor(x => x.TrackingNumber).Must(v => IsValidText(Digits.ToLatin(v), Order.ShipmentTrackingNumberMaxLength))
+            .WithMessage("api.validation.shipment-tracking-number");
+    }
+
+    private static bool IsValidText(string? value, int maxLength) =>
+        !string.IsNullOrWhiteSpace(value)
+        && value.Length <= maxLength
+        && value.Any(c => !char.IsControl(c));
+}
+
 public static class PostalCodes
 {
     public static bool TryNormalize(string? input, out string postalCode)
     {
         postalCode = Digits.ToLatin(input);
-        return postalCode.Length == 10 && postalCode.All(char.IsAsciiDigit);
+        return string.IsNullOrWhiteSpace(input) || (postalCode.Length == 10 && postalCode.All(char.IsAsciiDigit));
     }
 }

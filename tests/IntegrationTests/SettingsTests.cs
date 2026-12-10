@@ -369,7 +369,7 @@ public sealed class SettingsTests(ApiFixture fixture) : StoreTestBase(fixture)
             var cart = await shopper.CartAsync();
             Assert.Equal(70_000, cart.ShippingFee);
             Assert.Equal(250_000, cart.FreeShippingThreshold);
-            var placed = await PlaceOkAsync(shopper);
+            var placed = await PlaceOkAsync(shopper, method: "cardToCard");
 
             await shopper.AddAsync(variant, 3); // 300 000 ≥ threshold: free
             var free = await shopper.CartAsync();

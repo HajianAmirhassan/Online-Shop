@@ -89,6 +89,7 @@ POST /api/v1/admin/orders/draft/discount | auth: Orders.Create+authenticated | -
 POST /api/v1/admin/orders/draft/items | auth: Orders.Create+authenticated | - | rate: - | -
 POST /api/v1/admin/orders/{id:int}/cancel | auth: Orders.Cancel+authenticated | - | rate: - | -
 POST /api/v1/admin/orders/{id:int}/confirm-payment | auth: Orders.ConfirmPayment+authenticated | - | rate: - | -
+POST /api/v1/admin/orders/{id:int}/shipment | auth: Orders.Update+authenticated | - | rate: - | -
 POST /api/v1/admin/orders/{id:int}/status | auth: Orders.Update+authenticated | - | rate: - | -
 POST /api/v1/admin/products | auth: Catalog.Create+authenticated | - | rate: - | -
 POST /api/v1/admin/products/{id:int}/images | auth: Catalog.Update+authenticated | - | rate: - | -
@@ -112,6 +113,7 @@ POST /api/v1/store/cart/discount | auth:  | anonymous | rate: store-discount | s
 POST /api/v1/store/cart/items | auth:  | anonymous | rate: store-cart | storefront
 POST /api/v1/store/orders | auth:  | anonymous | rate: store-order | storefront
 POST /api/v1/store/orders/{token:length(43)}/transfer-reference | auth:  | anonymous | rate: store-lookup | storefront
+POST /api/v1/store/products/{slug}/view | auth:  | anonymous | rate: store-product-view | storefront
 POST /api/v1/store/reviews | auth:  | anonymous | rate: store-review | storefront
 PUT /api/v1/admin/blog/{id:int} | auth: Blog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/brands/{id:int} | auth: Catalog.Update+authenticated | - | rate: - | -
@@ -119,6 +121,7 @@ PUT /api/v1/admin/categories/{id:int} | auth: Catalog.Update+authenticated | - |
 PUT /api/v1/admin/content-pages/{slug} | auth: Content.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/discounts/{id:int} | auth: Discounts.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/orders/draft/items/{variantId:int} | auth: Orders.Create+authenticated | - | rate: - | -
+PUT /api/v1/admin/products/batch | auth: Catalog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/products/{id:int} | auth: Catalog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/products/{id:int}/attributes | auth: Catalog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/products/{id:int}/images/order | auth: Catalog.Update+authenticated | - | rate: - | -

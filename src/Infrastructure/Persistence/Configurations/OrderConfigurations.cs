@@ -52,6 +52,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             t.HasCheckConstraint("CK_Orders_PaymentStatus", "[PaymentStatus] IN (0, 1)");
             t.HasCheckConstraint("CK_Orders_PaymentMethod", "[PaymentMethod] IN (0, 1)");
             t.HasCheckConstraint("CK_Orders_Source", "[Source] IN (0, 1)");
+            t.HasCheckConstraint("CK_Orders_FulfillmentMethod", "[FulfillmentMethod] IN (0, 1)");
             t.HasCheckConstraint("CK_Orders_Amounts", "[Subtotal] >= 0 AND [ShippingFee] >= 0 AND [DiscountAmount] >= 0 AND [DiscountAmount] <= [Subtotal]");
             t.HasCheckConstraint("CK_Orders_Total", "[Total] = [Subtotal] + [ShippingFee] - [DiscountAmount]");
         });
@@ -74,6 +75,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.TransferTracking).HasMaxLength(Order.TrackingMaxLength);
         builder.Property(x => x.TransferTime).HasMaxLength(Order.TransferTimeMaxLength);
         builder.Property(x => x.TransferCardLast4).HasMaxLength(4).IsUnicode(false).IsFixedLength();
+        builder.Property(x => x.ShipmentCarrier).HasMaxLength(Order.ShipmentCarrierMaxLength);
+        builder.Property(x => x.ShipmentTrackingNumber).HasMaxLength(Order.ShipmentTrackingNumberMaxLength);
         builder.Property(x => x.DiscountCode).HasMaxLength(Shop.Domain.Discounts.DiscountCode.CodeMaxLength).IsUnicode(false);
         builder.Property(x => x.CreatedAtUtc).HasColumnType("datetime2");
         builder.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2");

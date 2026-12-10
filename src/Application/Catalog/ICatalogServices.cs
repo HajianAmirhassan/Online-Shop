@@ -15,6 +15,8 @@ public interface ICatalogService
 
     Task<Result<ProductDetailDto>> GetProductAsync(string slug, CancellationToken ct);
 
+    Task<Result<ProductViewCountDto>> RecordProductViewAsync(string slug, CancellationToken ct);
+
     Task<CatalogSitemapDto> GetSitemapAsync(CancellationToken ct);
 }
 
@@ -37,6 +39,7 @@ public interface ICatalogAdminService
     Task<Result<AdminProductDto>> GetProductAsync(int id, CancellationToken ct);
     Task<Result<AdminProductDto>> CreateProductAsync(ProductRequest request, CancellationToken ct);
     Task<Result<AdminProductDto>> UpdateProductAsync(int id, ProductRequest request, CancellationToken ct);
+    Task<Result<ProductBatchUpdateResult>> UpdateProductsAsync(ProductBatchUpdateRequest request, CancellationToken ct);
 
     Task<Result<AdminVariantDto>> AddVariantAsync(int productId, VariantRequest request, CancellationToken ct);
     Task<Result<AdminVariantDto>> UpdateVariantAsync(int variantId, UpdateVariantRequest request, CancellationToken ct);

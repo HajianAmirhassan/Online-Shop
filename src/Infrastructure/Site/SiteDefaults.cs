@@ -54,7 +54,8 @@ public static class SiteDefaults
         HeaderMenu =
         [
             new MenuItem { Label = "خانه", Link = "/" },
-            new MenuItem { Label = "فروشگاه", Link = "/", AllCategories = true },
+            // AllCategories: every category becomes a header menu of its own here, so this item's own label never renders.
+            new MenuItem { Label = "دسته‌بندی‌ها", Link = "/", AllCategories = true },
             aboutContentPageId is { } aboutId
                 ? new MenuItem { Label = "درباره ما", Entity = new LinkEntity { Type = RouteTargetTypes.ContentPage, Id = aboutId } }
                 : new MenuItem { Label = "درباره ما", Link = "/about" },

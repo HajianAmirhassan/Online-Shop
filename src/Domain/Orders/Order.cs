@@ -13,6 +13,8 @@ public sealed class Order
     public const int NoteMaxLength = 500;
     public const int TrackingMaxLength = 30;
     public const int TransferTimeMaxLength = 50;
+    public const int ShipmentCarrierMaxLength = 100;
+    public const int ShipmentTrackingNumberMaxLength = 64;
     public const int AccessTokenLength = 43;
     public const int ClientIpMaxLength = 45;
 
@@ -31,6 +33,9 @@ public sealed class Order
     public OrderStatus Status { get; private set; }
     public PaymentStatus PaymentStatus { get; private set; }
     public PaymentMethod PaymentMethod { get; private set; }
+
+    /// <summary>Pickup orders have no address (the address columns are empty), no shipping fee and skip the Shipped step.</summary>
+    public FulfillmentMethod FulfillmentMethod { get; private set; }
 
     public string FullName { get; private set; }
     public string Mobile { get; private set; }
@@ -59,6 +64,8 @@ public sealed class Order
     public string? TransferTracking { get; private set; }
     public string? TransferTime { get; private set; }
     public string? TransferCardLast4 { get; private set; }
+    public string? ShipmentCarrier { get; private set; }
+    public string? ShipmentTrackingNumber { get; private set; }
 
     /// <summary>Shop (the customer's own checkout) or Admin (a phone order placed from the admin panel, G3).</summary>
     public OrderSource Source { get; private set; }
@@ -81,11 +88,16 @@ public sealed class Order
         string fullName, string mobile, string province, string city, string address, string postalCode, string? note,
         string clientIp, long subtotal, long shippingFee, string? discountCode, long discountAmount,
         CardSnapshot? card, IEnumerable<OrderItem> items, DateTime utcNow,
-        OrderSource source = OrderSource.Shop, Guid? createdByAdminUserId = null)
+        OrderSource source = OrderSource.Shop, Guid? createdByAdminUserId = null, FulfillmentMethod fulfillment = FulfillmentMethod.Shipping)
     {
         if (!Enum.IsDefined(method))
         {
             throw new ArgumentOutOfRangeException(nameof(method));
+        }
+
+        if (!Enum.IsDefined(fulfillment) || (fulfillment == FulfillmentMethod.Pickup && shippingFee != 0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(fulfillment));
         }
 
         if (subtotal < 0 || shippingFee < 0)
@@ -109,6 +121,7 @@ public sealed class Order
             AccessToken = accessToken,
             IdempotencyKey = idempotencyKey,
             PaymentMethod = method,
+            FulfillmentMethod = fulfillment,
             Status = initial,
             PaymentStatus = PaymentStatus.Unpaid,
             FullName = fullName,
@@ -142,10 +155,26 @@ public sealed class Order
         return order;
     }
 
-    /// <summary>Card-to-card: the admin has seen the transfer. Allowed only while awaiting payment.</summary>
+    /// <summary>
+    /// The admin confirms the money arrived. Card-to-card: allowed only while awaiting payment, and confirms the order.
+    /// Cash on delivery: never automatic; allowed once the order is confirmed, shipped or delivered, and changes only the
+    /// payment status.
+    /// </summary>
     public bool TryConfirmPayment(Guid? adminUserId, DateTime utcNow)
     {
-        if (PaymentMethod != PaymentMethod.CardToCard || Status != OrderStatus.AwaitingPayment)
+        if (PaymentMethod == PaymentMethod.CashOnDelivery)
+        {
+            if (PaymentStatus == PaymentStatus.Paid || Status is not (OrderStatus.Confirmed or OrderStatus.Shipped or OrderStatus.Delivered))
+            {
+                return false;
+            }
+
+            PaymentStatus = PaymentStatus.Paid;
+            UpdatedAtUtc = utcNow;
+            return true;
+        }
+
+        if (Status != OrderStatus.AwaitingPayment)
         {
             return false;
         }
@@ -155,24 +184,21 @@ public sealed class Order
         return true;
     }
 
-    /// <summary>Pending → Confirmed → Shipped → Delivered. Cash on delivery becomes Paid on delivery.</summary>
+    /// <summary>Pending → Confirmed → Shipped → Delivered; a pickup order goes Confirmed → Delivered (handed over at the store).</summary>
     public bool TryAdvance(OrderStatus target, Guid? adminUserId, DateTime utcNow)
     {
+        var pickup = FulfillmentMethod == FulfillmentMethod.Pickup;
         var allowed = (Status, target) switch
         {
             (OrderStatus.Pending, OrderStatus.Confirmed) => true,
-            (OrderStatus.Confirmed, OrderStatus.Shipped) => true,
+            (OrderStatus.Confirmed, OrderStatus.Shipped) => !pickup,
+            (OrderStatus.Confirmed, OrderStatus.Delivered) => pickup,
             (OrderStatus.Shipped, OrderStatus.Delivered) => true,
             _ => false,
         };
         if (!allowed)
         {
             return false;
-        }
-
-        if (target == OrderStatus.Delivered && PaymentMethod == PaymentMethod.CashOnDelivery)
-        {
-            PaymentStatus = PaymentStatus.Paid;
         }
 
         MoveTo(target, adminUserId, utcNow);
@@ -202,6 +228,19 @@ public sealed class Order
         TransferTracking = tracking;
         TransferTime = time;
         TransferCardLast4 = cardLast4;
+        UpdatedAtUtc = utcNow;
+        return true;
+    }
+
+    public bool TrySetShipmentDetails(string carrier, string trackingNumber, DateTime utcNow)
+    {
+        if (FulfillmentMethod == FulfillmentMethod.Pickup || Status is not (OrderStatus.Shipped or OrderStatus.Delivered))
+        {
+            return false;
+        }
+
+        ShipmentCarrier = carrier;
+        ShipmentTrackingNumber = trackingNumber;
         UpdatedAtUtc = utcNow;
         return true;
     }

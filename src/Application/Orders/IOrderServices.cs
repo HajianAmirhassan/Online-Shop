@@ -46,6 +46,8 @@ public interface IAdminOrderService
 
     Task<Result<AdminOrderDto>> SetStatusAsync(int id, OrderStatus status, CancellationToken ct);
 
+    Task<Result<AdminOrderDto>> SetShipmentDetailsAsync(int id, SetShipmentDetailsRequest request, CancellationToken ct);
+
     /// <summary>Cancels and restores the stock in the same transaction; allowed until the order is shipped.</summary>
     Task<Result<AdminOrderDto>> CancelAsync(int id, CancellationToken ct);
 }

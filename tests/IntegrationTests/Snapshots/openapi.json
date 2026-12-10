@@ -406,6 +406,13 @@
         ],
         "type": "object"
       },
+      "FulfillmentMethod": {
+        "default": "shipping",
+        "enum": [
+          "shipping",
+          "pickup"
+        ]
+      },
       "IFormFile": {
         "format": "binary",
         "type": "string"
@@ -489,6 +496,9 @@
               "string"
             ]
           },
+          "fulfillmentMethod": {
+            "$ref": "#/components/schemas/FulfillmentMethod"
+          },
           "fullName": {
             "type": "string"
           },
@@ -535,6 +545,70 @@
         },
         "required": [
           "values"
+        ],
+        "type": "object"
+      },
+      "ProductBatchUpdateItem": {
+        "properties": {
+          "brandId": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "categoryId": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus"
+          }
+        },
+        "required": [
+          "id",
+          "categoryId",
+          "brandId",
+          "name",
+          "description",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ProductBatchUpdateRequest": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductBatchUpdateItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "products"
         ],
         "type": "object"
       },
@@ -951,6 +1025,21 @@
         },
         "required": [
           "status"
+        ],
+        "type": "object"
+      },
+      "SetShipmentDetailsRequest": {
+        "properties": {
+          "carrier": {
+            "type": "string"
+          },
+          "trackingNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "carrier",
+          "trackingNumber"
         ],
         "type": "object"
       },
@@ -2802,6 +2891,47 @@
         ]
       }
     },
+    "/api/v1/admin/orders/{id}/shipment": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetShipmentDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin orders"
+        ]
+      }
+    },
     "/api/v1/admin/orders/{id}/status": {
       "post": {
         "parameters": [
@@ -2914,6 +3044,35 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProductRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/products/batch": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductBatchUpdateRequest"
               }
             }
           },
@@ -5759,6 +5918,35 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Store"
+        ]
+      }
+    },
+    "/api/v1/store/products/{slug}/view": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

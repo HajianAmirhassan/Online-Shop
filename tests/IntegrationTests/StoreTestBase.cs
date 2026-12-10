@@ -23,12 +23,13 @@ public sealed record OrderLineBody(string ProductName, string? VariantLabel, str
 public sealed record PaymentInstructionsBody(string CardNumber, string HolderName, string BankName, long Amount);
 
 public sealed record TransferReferenceBody(string Tracking, string Time, string CardLast4);
+public sealed record ShipmentDetailsBody(string Carrier, string TrackingNumber);
 
 public sealed record OrderBody(
     int Number, string Status, string PaymentStatus, string PaymentMethod, string FullName, string Mobile, string Province, string City,
     string Address, string PostalCode, string? Note, OrderLineBody[] Lines, long Subtotal, long ShippingFee, long Total,
     PaymentInstructionsBody? PaymentInstructions, TransferReferenceBody? TransferReference,
-    string? DiscountCode = null, long DiscountAmount = 0);
+    string? DiscountCode = null, long DiscountAmount = 0, ShipmentDetailsBody? Shipment = null);
 
 public sealed record StatusLogBody(string? From, string To, Guid? AdminUserId);
 
@@ -158,14 +159,14 @@ public abstract class StoreTestBase(ApiFixture fixture) : CatalogTestBase(fixtur
         Fixture.WithDbAsync(async db => await db.ProductVariants.Where(v => v.Id == variantId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.Price, price).SetProperty(v => v.CompareAtPrice, (long?)null)));
 
-    protected static object Checkout(string mobile, string method, long expectedTotal, string? note = null) => new
+    protected static object Checkout(string mobile, string method, long expectedTotal, string? note = null, string postalCode = "1234567890") => new
     {
         fullName = "علی رضایی",
         mobile,
         province = "تهران",
         city = "تهران",
         address = "خیابان ولیعصر، کوچه گل‌ها، پلاک ۱۲",
-        postalCode = "1234567890",
+        postalCode,
         note,
         paymentMethod = method,
         expectedTotal,
@@ -175,7 +176,8 @@ public abstract class StoreTestBase(ApiFixture fixture) : CatalogTestBase(fixtur
     protected static async Task<(HttpResponseMessage Response, Guid Key)> PlaceAsync(
         Shopper shopper, string? mobile = null, string method = "cashOnDelivery", long? expectedTotal = null, Guid? key = null)
     {
-        var total = expectedTotal ?? (await shopper.CartAsync()).Total;
+        var cart = await shopper.CartAsync();
+        var total = expectedTotal ?? (cart.Total - (method == "cashOnDelivery" ? cart.ShippingFee : 0));
         var k = key ?? Guid.NewGuid();
         var response = await shopper.SendAsync(HttpMethod.Post, "/api/v1/store/orders", Checkout(mobile ?? NewMobile(), method, total), k);
         return (response, k);

@@ -7,11 +7,11 @@ public class OrderRulesTests
 {
     private static readonly DateTime Now = new(2026, 10, 24, 12, 0, 0, DateTimeKind.Utc);
 
-    private static Order NewOrder(PaymentMethod method) => Order.Create(
+    private static Order NewOrder(PaymentMethod method, FulfillmentMethod fulfillment = FulfillmentMethod.Shipping) => Order.Create(
         "t".PadRight(43, 'x'), Guid.NewGuid(), method, "علی", "09123456789", "تهران", "تهران", "خیابان ولیعصر پلاک ۱", "1234567890", null,
-        "10.0.0.1", 200_000, 50_000, null, 0,
+        "10.0.0.1", 200_000, fulfillment == FulfillmentMethod.Pickup ? 0 : 50_000, null, 0,
         method == PaymentMethod.CardToCard ? new CardSnapshot("6037991234567893", "رضا احمدی", "ملی") : null,
-        [OrderItem.Create(1, "لامپ", "۹ وات", "SKU-1", 100_000, 2)], Now);
+        [OrderItem.Create(1, "لامپ", "۹ وات", "SKU-1", 100_000, 2)], Now, fulfillment: fulfillment);
 
     // ---- shipping ----
 
@@ -61,8 +61,15 @@ public class OrderRulesTests
     [InlineData("123456789", false)]
     [InlineData("12345678901", false)]
     [InlineData("12345-6789", false)]
-    [InlineData("", false)]
+    [InlineData("", true)]
+    [InlineData("   ", true)]
     public void PostalCode_MustBeTenDigits(string input, bool valid) => Assert.Equal(valid, PostalCodes.TryNormalize(input, out _));
+
+    [Theory]
+    [InlineData(PaymentMethod.CashOnDelivery, 0)]
+    [InlineData(PaymentMethod.CardToCard, 50_000)]
+    public void ShippingFee_UsesPaymentMethod(PaymentMethod method, long expected) =>
+        Assert.Equal(expected, OrderPricing.ShippingFee(200_000, 50_000, null, method));
 
     // ---- order lifecycle ----
 
@@ -82,16 +89,42 @@ public class OrderRulesTests
     }
 
     [Fact]
-    public void ConfirmPayment_OnlyForCardToCardAwaitingPayment()
+    public void ConfirmPayment_ForCardToCard_OnlyWhileAwaitingPayment()
     {
         var card = NewOrder(PaymentMethod.CardToCard);
-        var cod = NewOrder(PaymentMethod.CashOnDelivery);
 
-        Assert.False(cod.TryConfirmPayment(null, Now));
         Assert.True(card.TryConfirmPayment(Guid.NewGuid(), Now));
         Assert.Equal(OrderStatus.Confirmed, card.Status);
         Assert.Equal(PaymentStatus.Paid, card.PaymentStatus);
         Assert.False(card.TryConfirmPayment(null, Now)); // not twice
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Pending, false)] // not before an admin confirms the order itself
+    [InlineData(OrderStatus.Confirmed, true)]
+    [InlineData(OrderStatus.Shipped, true)]
+    [InlineData(OrderStatus.Delivered, true)]
+    [InlineData(OrderStatus.Cancelled, false)]
+    public void ConfirmPayment_ForCashOnDelivery_NeedsAnAdmin_AndLeavesTheStatus(OrderStatus at, bool allowed)
+    {
+        var order = NewOrder(PaymentMethod.CashOnDelivery);
+        Reach(order, at);
+
+        Assert.Equal(allowed, order.TryConfirmPayment(Guid.NewGuid(), Now));
+        Assert.Equal(allowed ? PaymentStatus.Paid : PaymentStatus.Unpaid, order.PaymentStatus);
+        Assert.Equal(at, order.Status); // confirming the money never moves the order
+        Assert.False(order.TryConfirmPayment(null, Now) && allowed); // not twice
+    }
+
+    [Fact]
+    public void CashOnDelivery_StaysUnpaid_UntilAnAdminConfirmsThePayment()
+    {
+        var order = NewOrder(PaymentMethod.CashOnDelivery);
+        Reach(order, OrderStatus.Delivered);
+
+        Assert.Equal(PaymentStatus.Unpaid, order.PaymentStatus);
+        Assert.True(order.TryConfirmPayment(Guid.NewGuid(), Now));
+        Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
     }
 
     [Theory]
@@ -114,16 +147,29 @@ public class OrderRulesTests
         Assert.Equal(allowed ? to : from, order.Status);
     }
 
+    // ---- pickup ----
+
     [Fact]
-    public void CashOnDelivery_BecomesPaid_WhenDelivered()
+    public void Pickup_GoesStraightFromConfirmedToDelivered_AndNeverShips()
     {
-        var order = NewOrder(PaymentMethod.CashOnDelivery);
-        Reach(order, OrderStatus.Shipped);
-        Assert.Equal(PaymentStatus.Unpaid, order.PaymentStatus);
+        var order = NewOrder(PaymentMethod.CashOnDelivery, FulfillmentMethod.Pickup);
 
+        Assert.True(order.TryAdvance(OrderStatus.Confirmed, null, Now));
+        Assert.False(order.TryAdvance(OrderStatus.Shipped, null, Now)); // nothing is shipped
         Assert.True(order.TryAdvance(OrderStatus.Delivered, null, Now));
+        Assert.Equal(OrderStatus.Delivered, order.Status);
+        Assert.False(order.TrySetShipmentDetails("پست", "123", Now)); // no tracking for a pickup
+    }
 
-        Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
+    [Fact]
+    public void Pickup_HasNoShippingFee()
+    {
+        Assert.Equal(0, OrderPricing.ShippingFee(200_000, 50_000, null, PaymentMethod.CardToCard, FulfillmentMethod.Pickup));
+        Assert.Equal(50_000, OrderPricing.ShippingFee(200_000, 50_000, null, PaymentMethod.CardToCard, FulfillmentMethod.Shipping));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Order.Create(
+            "t".PadRight(43, 'x'), Guid.NewGuid(), PaymentMethod.CashOnDelivery, "علی", "09123456789", "", "", "", "", null,
+            "10.0.0.1", 200_000, 50_000, null, 0, null,
+            [OrderItem.Create(1, "لامپ", null, "SKU-1", 100_000, 2)], Now, fulfillment: FulfillmentMethod.Pickup));
     }
 
     [Theory]

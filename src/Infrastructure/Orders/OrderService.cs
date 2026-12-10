@@ -97,7 +97,7 @@ internal sealed class OrderService(
         }
 
         var subtotal = lines.Sum(l => infos[l.VariantId].Price * l.Quantity);
-        var shipping = OrderPricing.ShippingFee(subtotal, store.ShippingFlatFee, store.FreeShippingThreshold);
+        var shipping = OrderPricing.ShippingFee(subtotal, store.ShippingFlatFee, store.FreeShippingThreshold, request.PaymentMethod, request.FulfillmentMethod);
         var now = clock.GetUtcNow().UtcDateTime;
         var (discountCode, discountAmount) = await ResolveDiscountAsync(cart.DiscountCode, subtotal, mobile, now, ct);
         if (subtotal + shipping - discountAmount != request.ExpectedTotal)
@@ -131,15 +131,16 @@ internal sealed class OrderService(
             var info = infos[l.VariantId];
             return OrderItem.Create(l.VariantId, info.ProductName, info.Label, info.Sku, info.Price, l.Quantity, info.CostPrice);
         });
+        var pickup = request.FulfillmentMethod == FulfillmentMethod.Pickup;
         var order = Order.Create(
             Tokens.New(), context.IdempotencyKey, request.PaymentMethod,
             PersianText.Normalize(request.FullName), mobile,
-            PersianText.Normalize(request.Province), PersianText.Normalize(request.City),
-            PersianText.NormalizeLetters(request.Address), postalCode,
+            pickup ? string.Empty : PersianText.Normalize(request.Province), pickup ? string.Empty : PersianText.Normalize(request.City),
+            pickup ? string.Empty : PersianText.NormalizeLetters(request.Address), pickup ? string.Empty : postalCode,
             request.Note is null ? null : PersianText.NormalizeLetters(request.Note),
             ip, subtotal, shipping, discountCode, discountAmount,
             request.PaymentMethod == PaymentMethod.CardToCard ? new CardSnapshot(store.CardNumber, store.CardHolderName, store.BankName) : null,
-            items, now, context.Source, context.AdminUserId);
+            items, now, context.Source, context.AdminUserId, request.FulfillmentMethod);
 
         db.Orders.Add(order);
         db.Carts.Remove(cart);
@@ -304,8 +305,8 @@ internal sealed class OrderService(
 internal static class OrderMapper
 {
     public static OrderDto ToDto(Order order) => new(
-        order.Number, order.Status, order.PaymentStatus, order.PaymentMethod, order.CreatedAtUtc,
-        order.FullName, order.Mobile, order.Province, order.City, order.Address, order.PostalCode, order.Note,
+        order.Number, order.Status, order.PaymentStatus, order.PaymentMethod, order.FulfillmentMethod, order.CreatedAtUtc,
+        order.FullName, order.Mobile, order.Province, order.City, order.Address, order.PostalCode.TrimEnd(), order.Note,
         order.Items.OrderBy(i => i.Id)
             .Select(i => new OrderLineDto(i.ProductName, i.VariantLabel, i.Sku, i.UnitPrice, i.Quantity, i.LineTotal))
             .ToList(),
@@ -316,5 +317,8 @@ internal static class OrderMapper
             : null,
         order.TransferTracking is null
             ? null
-            : new TransferReferenceDto(order.TransferTracking, order.TransferTime ?? string.Empty, order.TransferCardLast4 ?? string.Empty));
+            : new TransferReferenceDto(order.TransferTracking, order.TransferTime ?? string.Empty, order.TransferCardLast4 ?? string.Empty),
+        order.ShipmentCarrier is null || order.ShipmentTrackingNumber is null
+            ? null
+            : new ShipmentDetailsDto(order.ShipmentCarrier, order.ShipmentTrackingNumber));
 }

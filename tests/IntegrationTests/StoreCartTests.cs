@@ -44,6 +44,20 @@ public sealed class StoreCartTests(ApiFixture fixture) : StoreTestBase(fixture)
     }
 
     [Fact]
+    public async Task AddItem_ConcurrentRequests_DoNotLoseQuantityInAnExistingLine()
+    {
+        var admin = await LoginAdminAsync();
+        var variant = await CreateVariantAsync(admin, 100_000, 50);
+        var shopper = NewShopper();
+        await shopper.AddAsync(variant, 1);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => shopper.AddAsync(variant, 1)));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        Assert.Equal(9, Assert.Single((await shopper.CartAsync()).Lines).Quantity);
+    }
+
+    [Fact]
     public async Task AddItem_ClampsToStock_AndToTheConfiguredMaximum()
     {
         var admin = await LoginAdminAsync();

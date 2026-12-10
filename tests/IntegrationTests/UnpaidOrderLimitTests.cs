@@ -83,7 +83,7 @@ public sealed class UnpaidOrderLimitTests(ApiFixture fixture) : StoreTestBase(fi
 
         var totals = await Task.WhenAll(shoppers.Select(s => s.CartAsync()));
         var responses = await Task.WhenAll(shoppers.Select((s, i) =>
-            s.SendAsync(HttpMethod.Post, "/api/v1/store/orders", Checkout(mobile, "cashOnDelivery", totals[i].Total), Guid.NewGuid())));
+            s.SendAsync(HttpMethod.Post, "/api/v1/store/orders", Checkout(mobile, "cashOnDelivery", totals[i].Total - totals[i].ShippingFee), Guid.NewGuid())));
 
         Assert.Equal(2, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
         Assert.Equal(4, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 namespace Shop.IntegrationTests;
 
@@ -23,10 +24,12 @@ public sealed class AdminOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await NewClient().GetAsync("/api/v1/admin/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await NewClient().GetAsync($"/api/v1/admin/orders/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PostAsync(NewClient(), Url(id, "shipment"), new { carrier = "پست", trackingNumber = "123456" })).StatusCode);
 
         var (customer, _, _) = await RegisterCustomerAsync(); // logged in, but no Orders.Manage
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/v1/admin/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(customer, Url(id, "cancel"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(customer, Url(id, "shipment"), new { carrier = "پست", trackingNumber = "123456" })).StatusCode);
 
         // The storefront key is not an admin credential.
         var shopper = NewShopper();
@@ -35,7 +38,41 @@ public sealed class AdminOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
         // Logged in as admin but without the antiforgery header: rejected, and nothing changed.
         var noCsrf = await admin.PostAsync(Url(id, "cancel"), content: null);
         await AssertProblemAsync(noCsrf, 400, "antiforgery_invalid");
+        await AssertProblemAsync(await admin.PostAsync(Url(id, "shipment"), JsonContent.Create(new { carrier = "پست", trackingNumber = "123456" })), 400, "antiforgery_invalid");
         Assert.Equal("pending", (await AdminOrderAsync(admin, id)).Order.Status);
+    }
+
+    [Fact]
+    public async Task ShipmentDetails_CanBeRecordedForShippedOrder_AndAreVisibleToCustomer()
+    {
+        var admin = await LoginAdminAsync();
+        var (placed, id, _) = await NewOrderAsync(admin, "cashOnDelivery");
+        await SendOkAsync<AdminOrderBody>(admin, HttpMethod.Post, Url(id, "status"), new { status = "confirmed" });
+
+        await AssertProblemAsync(
+            await SendAsync(admin, HttpMethod.Post, Url(id, "shipment"), new { carrier = "پست", trackingNumber = "۱۲۳۴۵۶" }),
+            409, "transition_not_allowed");
+        var shipped = await SendOkAsync<AdminOrderBody>(admin, HttpMethod.Post, Url(id, "status"), new { status = "shipped" });
+
+        var saved = await SendOkAsync<AdminOrderBody>(admin, HttpMethod.Post, Url(id, "shipment"),
+            new { carrier = "پست پیشتاز", trackingNumber = "۱۲۳۴۵۶" });
+
+        Assert.Equal("shipped", saved.Order.Status);
+        Assert.Equal(new ShipmentDetailsBody("پست پیشتاز", "123456"), saved.Order.Shipment);
+        Assert.Equal(shipped.StatusLog, saved.StatusLog);
+        Assert.Equal(new ShipmentDetailsBody("پست پیشتاز", "123456"), (await GetOrderAsync(NewShopper(), placed.AccessToken)).Shipment);
+    }
+
+    [Fact]
+    public async Task ShipmentDetails_RejectsEmptyOrOversizedValues()
+    {
+        var admin = await LoginAdminAsync();
+        var (_, id, _) = await NewOrderAsync(admin, "cashOnDelivery");
+        await SendOkAsync<AdminOrderBody>(admin, HttpMethod.Post, Url(id, "status"), new { status = "confirmed" });
+        await SendOkAsync<AdminOrderBody>(admin, HttpMethod.Post, Url(id, "status"), new { status = "shipped" });
+
+        await AssertProblemAsync(await SendAsync(admin, HttpMethod.Post, Url(id, "shipment"), new { carrier = " ", trackingNumber = "123456" }), 400);
+        await AssertProblemAsync(await SendAsync(admin, HttpMethod.Post, Url(id, "shipment"), new { carrier = "پست", trackingNumber = new string('1', 65) }), 400);
     }
 
     [Fact]
@@ -74,7 +111,7 @@ public sealed class AdminOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
     }
 
     [Fact]
-    public async Task CashOnDelivery_FollowsTheStatusFlow_AndIsPaidOnDelivery()
+    public async Task CashOnDelivery_FollowsTheStatusFlow_AndPaymentIsConfirmedExplicitly()
     {
         var admin = await LoginAdminAsync();
         var (_, id, _) = await NewOrderAsync(admin, "cashOnDelivery");
@@ -89,7 +126,9 @@ public sealed class AdminOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
         var delivered = await SendOkAsync<AdminOrderBody>(admin, HttpMethod.Post, Url(id, "status"), new { status = "delivered" });
 
         Assert.Equal("delivered", delivered.Order.Status);
-        Assert.Equal("paid", delivered.Order.PaymentStatus);
+        Assert.Equal("unpaid", delivered.Order.PaymentStatus);
+        var paid = await SendOkAsync<AdminOrderBody>(admin, HttpMethod.Post, Url(id, "confirm-payment"));
+        Assert.Equal("paid", paid.Order.PaymentStatus);
         Assert.Equal(4, delivered.StatusLog.Length);
         await AssertProblemAsync(await SendAsync(admin, HttpMethod.Post, Url(id, "cancel")), 409, "transition_not_allowed");
     }

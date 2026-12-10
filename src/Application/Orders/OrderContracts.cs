@@ -49,7 +49,7 @@ public sealed record UpdateCartItemRequest(int Quantity);
 
 public sealed record PlaceOrderRequest(
     string FullName, string Mobile, string Province, string City, string Address, string PostalCode, string? Note,
-    PaymentMethod PaymentMethod, long ExpectedTotal);
+    PaymentMethod PaymentMethod, long ExpectedTotal, FulfillmentMethod FulfillmentMethod = FulfillmentMethod.Shipping);
 
 /// <summary>
 /// What the transport layer knows: the cart cookie value, the idempotency key header and the client address.
@@ -67,19 +67,22 @@ public sealed record OrderLineDto(string ProductName, string? VariantLabel, stri
 public sealed record PaymentInstructionsDto(string CardNumber, string HolderName, string BankName, long Amount);
 
 public sealed record TransferReferenceDto(string Tracking, string Time, string CardLast4);
+public sealed record ShipmentDetailsDto(string Carrier, string TrackingNumber);
 
 public sealed record OrderDto(
-    int Number, OrderStatus Status, PaymentStatus PaymentStatus, PaymentMethod PaymentMethod, DateTime CreatedAtUtc,
+    int Number, OrderStatus Status, PaymentStatus PaymentStatus, PaymentMethod PaymentMethod, FulfillmentMethod FulfillmentMethod, DateTime CreatedAtUtc,
     string FullName, string Mobile, string Province, string City, string Address, string PostalCode, string? Note,
     IReadOnlyList<OrderLineDto> Lines, long Subtotal, long ShippingFee, string? DiscountCode, long DiscountAmount, long Total,
-    PaymentInstructionsDto? PaymentInstructions, TransferReferenceDto? TransferReference);
+    PaymentInstructionsDto? PaymentInstructions, TransferReferenceDto? TransferReference, ShipmentDetailsDto? Shipment);
 
 public sealed record TransferReferenceRequest(string Tracking, string Time, string CardLast4);
+public sealed record SetShipmentDetailsRequest(string Carrier, string TrackingNumber);
 
 // ---- Orders (admin) ----
 
 public sealed record AdminOrderListItemDto(
     int Id, int Number, OrderStatus Status, PaymentStatus PaymentStatus, PaymentMethod PaymentMethod,
+    FulfillmentMethod FulfillmentMethod, OrderSource Source,
     string FullName, string Mobile, long Total, DateTime CreatedAtUtc, bool HasTransferReference);
 
 public sealed record OrderStatusLogDto(OrderStatus? From, OrderStatus To, Guid? AdminUserId, DateTime AtUtc);

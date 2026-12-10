@@ -266,6 +266,7 @@ internal sealed class CatalogAdminService(
                 p.Variants.Count,
                 p.Variants.Where(v => v.IsActive).Min(v => (long?)v.Price),
                 p.Variants.Sum(v => v.Stock),
+                p.ViewCount,
                 p.UpdatedAtUtc))
             .ToListAsync(ct);
         return new PagedList<AdminProductListItemDto>(items, page, AdminPageSize, total);
@@ -347,6 +348,53 @@ internal sealed class CatalogAdminService(
             request.Status, clock.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(ct);
         return ToDto(product);
+    }
+
+    public async Task<Result<ProductBatchUpdateResult>> UpdateProductsAsync(ProductBatchUpdateRequest request, CancellationToken ct)
+    {
+        if (request.Products.Count is 0 or > ProductBatchUpdateRequest.MaxItems)
+        {
+            return Invalid("products", "api.validation.batch-size");
+        }
+
+        var ids = request.Products.Select(p => p.Id).ToArray();
+        if (ids.Distinct().Count() != ids.Length)
+        {
+            return Invalid("products", "api.validation.ids-unique");
+        }
+
+        var products = await db.Products.Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+        if (products.Count != ids.Length)
+        {
+            return NotFound("product");
+        }
+
+        var categoryIds = request.Products.Select(p => p.CategoryId).Distinct().ToArray();
+        if (await db.Categories.CountAsync(c => categoryIds.Contains(c.Id), ct) != categoryIds.Length)
+        {
+            return Invalid("products.categoryId", "api.validation.product-category-missing");
+        }
+
+        var brandIds = request.Products.Where(p => p.BrandId.HasValue).Select(p => p.BrandId!.Value).Distinct().ToArray();
+        var brandNames = await db.Brands.AsNoTracking()
+            .Where(b => brandIds.Contains(b.Id))
+            .ToDictionaryAsync(b => b.Id, b => b.Name, ct);
+        if (brandNames.Count != brandIds.Length)
+        {
+            return Invalid("products.brandId", "api.validation.product-brand-missing");
+        }
+
+        var byId = products.ToDictionary(p => p.Id);
+        var now = clock.GetUtcNow().UtcDateTime;
+        foreach (var update in request.Products)
+        {
+            byId[update.Id].Update(update.CategoryId, update.BrandId,
+                update.BrandId is { } brandId ? brandNames[brandId] : null,
+                update.Name, update.Description, update.Status, now);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return new ProductBatchUpdateResult(products.Count);
     }
 
     public async Task<Result<AdminVariantDto>> AddVariantAsync(int productId, VariantRequest request, CancellationToken ct)

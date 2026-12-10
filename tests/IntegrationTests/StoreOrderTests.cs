@@ -6,6 +6,22 @@ namespace Shop.IntegrationTests;
 public sealed class StoreOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
 {
     [Fact]
+    public async Task CashOnDelivery_WithoutPostalCode_HasFreeShipping()
+    {
+        var variant = await CreateVariantAsync(await LoginAdminAsync(), 100_000, 2);
+        var shopper = NewShopper();
+        await shopper.AddAsync(variant, 1);
+        var response = await shopper.SendAsync(HttpMethod.Post, "/api/v1/store/orders",
+            Checkout(NewMobile(), "cashOnDelivery", 100_000, postalCode: ""), Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var placed = await Shopper.ReadAsync<PlacedBody>(response);
+        var order = await GetOrderAsync(shopper, placed.AccessToken);
+        Assert.Equal("", order.PostalCode);
+        Assert.Equal(0, order.ShippingFee);
+        Assert.Equal(100_000, order.Total);
+    }
+
+    [Fact]
     public async Task CashOnDelivery_PlacesOrder_SnapshotsLines_DecrementsStock_AndClearsTheCart()
     {
         var admin = await LoginAdminAsync();
@@ -28,8 +44,8 @@ public sealed class StoreOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
         Assert.Equal("cashOnDelivery", order.PaymentMethod);
         Assert.Equal(mobile, order.Mobile);
         Assert.Equal(450_000, order.Subtotal);
-        Assert.Equal(50_000, order.ShippingFee);
-        Assert.Equal(500_000, order.Total);
+        Assert.Equal(0, order.ShippingFee);
+        Assert.Equal(450_000, order.Total);
         Assert.Equal(2, order.Lines.Length);
         Assert.All(order.Lines, l => Assert.False(string.IsNullOrEmpty(l.Sku)));
         Assert.Null(order.PaymentInstructions);
@@ -126,7 +142,7 @@ public sealed class StoreOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
         var problem = await Shopper.ReadStockProblemAsync(response);
         Assert.Equal(409, problem.Status);
         Assert.Equal("price_changed", problem.Code);
-        Assert.Equal(170_000, problem.Total);
+        Assert.Equal(120_000, problem.Total);
         Assert.Equal(5, await StockOfAsync(variant));
         Assert.Single((await shopper.CartAsync()).Lines);
 
@@ -148,7 +164,7 @@ public sealed class StoreOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
         var order = await GetOrderAsync(shopper, placed.AccessToken);
 
         Assert.Equal(100_000, order.Lines.Single().UnitPrice);
-        Assert.Equal(150_000, order.Total);
+        Assert.Equal(100_000, order.Total);
     }
 
     [Fact]
@@ -218,7 +234,8 @@ public sealed class StoreOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
         var variant = await CreateVariantAsync(admin, 100_000, 1);
         var shopper = NewShopper();
         await shopper.AddAsync(variant, 1);
-        var total = (await shopper.CartAsync()).Total;
+        var cart = await shopper.CartAsync();
+        var total = cart.Total - cart.ShippingFee;
         var mobile = NewMobile();
         var key = Guid.NewGuid();
 
@@ -244,8 +261,10 @@ public sealed class StoreOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
             var b = NewShopper();
             await a.AddAsync(variant, 1);
             await b.AddAsync(variant, 1);
-            var totalA = (await a.CartAsync()).Total;
-            var totalB = (await b.CartAsync()).Total;
+            var cartA = await a.CartAsync();
+            var cartB = await b.CartAsync();
+            var totalA = cartA.Total - cartA.ShippingFee;
+            var totalB = cartB.Total - cartB.ShippingFee;
             var start = new TaskCompletionSource();
 
             async Task<HttpResponseMessage> Go(Shopper s, long total)
@@ -283,7 +302,7 @@ public sealed class StoreOrderTests(ApiFixture fixture) : StoreTestBase(fixture)
 
         var totals = await Task.WhenAll(shoppers.Select(s => s.CartAsync()));
         var responses = await Task.WhenAll(shoppers.Select((s, i) =>
-            s.SendAsync(HttpMethod.Post, "/api/v1/store/orders", Checkout(NewMobile(), "cashOnDelivery", totals[i].Total), Guid.NewGuid())));
+            s.SendAsync(HttpMethod.Post, "/api/v1/store/orders", Checkout(NewMobile(), "cashOnDelivery", totals[i].Total - totals[i].ShippingFee), Guid.NewGuid())));
 
         Assert.Equal(4, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
         Assert.Equal(4, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));

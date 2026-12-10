@@ -24,6 +24,8 @@ public static class ReservedPaths
         "fonts",          // storefront/public/fonts
         "gone",           // the page behind every 410 response
         "health",
+        "home",           // storefront/public/home (the home page's own photos)
+        "maintenance",    // the page behind every 503 response while maintenance mode is on
         "media",          // uploaded images pass-through
         "order",          // /order/{token}
         "robots.txt",

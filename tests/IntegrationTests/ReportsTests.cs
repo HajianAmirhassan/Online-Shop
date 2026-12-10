@@ -87,11 +87,11 @@ public sealed class ReportsTests(ApiFixture fixture) : StoreTestBase(fixture)
 
         Assert.Equal(2, report.Summary.OrderCount); // only the two confirmed orders
         Assert.Equal(280_000, report.Summary.Revenue); // 200,000 + 80,000
-        Assert.Equal(100_000, report.Summary.ShippingCollected); // 2 orders × the default flat fee (50,000)
+        Assert.Equal(0, report.Summary.ShippingCollected); // Cash-on-delivery orders ship free.
         Assert.Equal(100_000, report.Summary.CostOfGoods); // only order 1's known-cost line
         Assert.Equal(180_000, report.Summary.GrossProfit); // 280,000 − 100,000
         Assert.Equal(64.3m, report.Summary.MarginPercent); // 180,000 / 280,000
-        Assert.Equal(190_000, report.Summary.AverageOrderValue); // (250,000 + 130,000) / 2
+        Assert.Equal(140_000, report.Summary.AverageOrderValue); // (200,000 + 80,000) / 2; COD shipping is free.
         Assert.Equal(1, report.Summary.OrdersWithoutCost);
         Assert.Equal(1, report.Summary.ItemsWithoutCost);
 

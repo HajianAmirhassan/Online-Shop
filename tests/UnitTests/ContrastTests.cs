@@ -53,7 +53,7 @@ public class ContrastTests
     {
         var results = Contrast.Check(Seed());
 
-        Assert.Equal(13, results.Count);
+        Assert.Equal(14, results.Count);
         Assert.All(results, r => Assert.True(r.Ok, r.Message));
         Assert.Equal(3.0, results.Single(r => r.Id == "focus-background").Min);
     }
@@ -65,6 +65,14 @@ public class ContrastTests
 
         Assert.True(results.Single(r => r.Id == "hero-overlay-light").Ok);
         Assert.True(results.Single(r => r.Id == "hero-overlay-strong").Ok);
+    }
+
+    [Fact]
+    public void HeroCaptionBackdrop_PassesAaStandaloneAgainstABrightPhoto()
+    {
+        var results = Contrast.Check(Seed());
+
+        Assert.True(results.Single(r => r.Id == "hero-caption-backdrop").Ok);
     }
 
     [Fact]

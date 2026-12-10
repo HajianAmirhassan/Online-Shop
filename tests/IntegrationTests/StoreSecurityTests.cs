@@ -93,7 +93,8 @@ public sealed class StoreSecurityTests(ApiFixture fixture) : StoreTestBase(fixtu
             var client = Fixture.Factory.CreateClient();
             var shopper = new Shopper(client, peer);
             await shopper.AddAsync(variant, 1);
-            var total = (await shopper.CartAsync()).Total;
+            var cart = await shopper.CartAsync();
+            var total = cart.Total - cart.ShippingFee;
             using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/store/orders")
             {
                 Content = JsonContent.Create(Checkout(NewMobile(), "cashOnDelivery", total)),

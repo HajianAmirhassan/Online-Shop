@@ -37,7 +37,16 @@ public sealed record AxisBody(string Code, AdminOptionBody[] Options);
 
 public sealed record SpecBody(string Code, string Value);
 
-public sealed record ProductDetailBody(string Slug, string Name, string Status, AxisBody[] Axes, VariantBody[] Variants, SpecBody[] Specs);
+public sealed record ProductDetailBody(string Slug, string Name, string Status, AxisBody[] Axes, VariantBody[] Variants, SpecBody[] Specs, long ViewCount);
+
+public sealed record ProductViewCountBody(long ViewCount);
+
+public sealed record ProductBatchUpdateBody(int UpdatedCount);
+
+public sealed record AdminProductListItemBody(int Id, string Slug, string Name, string Status, string Category, string? Brand,
+    int VariantCount, long? MinPrice, int TotalStock, long ViewCount, DateTime UpdatedAtUtc);
+
+public sealed record AdminProductListBody(AdminProductListItemBody[] Items, int Page, int PageSize, int Total);
 
 public sealed record SitemapEntryBody(string Slug);
 

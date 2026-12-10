@@ -231,7 +231,24 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
 
         return new ProductDetailDto(
             product.Slug, product.Name, routes.PathOf(RouteTargetTypes.Product, product.Id, product.Slug), product.Description, product.Status.ToString().ToLowerInvariant(),
-            brand, breadcrumb, images, axes, variantDtos, specs, product.UpdatedAtUtc);
+            brand, breadcrumb, images, axes, variantDtos, specs, product.UpdatedAtUtc, product.ViewCount);
+    }
+
+    public async Task<Result<ProductViewCountDto>> RecordProductViewAsync(string slug, CancellationToken ct)
+    {
+        var updated = await db.Products
+            .Where(p => p.Slug == slug && p.Status != ProductStatus.Draft)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.ViewCount, p => p.ViewCount + 1), ct);
+        if (updated == 0)
+        {
+            return ProductNotFound;
+        }
+
+        var viewCount = await db.Products.AsNoTracking()
+            .Where(p => p.Slug == slug && p.Status != ProductStatus.Draft)
+            .Select(p => p.ViewCount)
+            .SingleOrDefaultAsync(ct);
+        return new ProductViewCountDto(viewCount);
     }
 
     public async Task<CatalogSitemapDto> GetSitemapAsync(CancellationToken ct)
@@ -346,18 +363,30 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
     private async Task<List<AttributeFacetDto>> AttributeFacetsAsync(
         ListFilter filter, List<AttributeDefinition> attributes, CancellationToken ct)
     {
-        // Attributes without a selection share one query over the fully filtered set; each selected attribute needs
-        // its own query with its selection left out.
         var counts = new Dictionary<int, int>();
         var unselected = attributes.Select(a => a.Id).Where(id => !filter.Attributes.ContainsKey(id)).ToList();
+        IQueryable<ProductAttributeValue>? valueQuery = null;
         if (unselected.Count > 0)
         {
-            await CountOptionsAsync(Apply(filter, except: null), unselected, counts, ct);
+            valueQuery = OptionValues(Apply(filter, except: null), unselected);
         }
 
         foreach (var attributeId in filter.Attributes.Keys)
         {
-            await CountOptionsAsync(Apply(filter, Facet.Attribute, attributeId), [attributeId], counts, ct);
+            var selectedValues = OptionValues(Apply(filter, Facet.Attribute, attributeId), [attributeId]);
+            valueQuery = valueQuery is null ? selectedValues : valueQuery.Concat(selectedValues);
+        }
+
+        if (valueQuery is not null)
+        {
+            var rows = await valueQuery
+                .GroupBy(v => v.OptionId!.Value)
+                .Select(g => new AttributeOptionCount(g.Key, g.Select(v => v.ProductId).Distinct().Count()))
+                .ToListAsync(ct);
+            foreach (var row in rows)
+            {
+                counts[row.OptionId] = row.Count;
+            }
         }
 
         return attributes
@@ -370,30 +399,26 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
             .ToList();
     }
 
-    private async Task CountOptionsAsync(IQueryable<Product> products, List<int> attributeIds, Dictionary<int, int> counts, CancellationToken ct)
+    private IQueryable<ProductAttributeValue> OptionValues(IQueryable<Product> products, List<int> attributeIds)
     {
         var productIds = products.Select(p => p.Id);
-        var rows = await db.ProductAttributeValues.AsNoTracking()
+        return db.ProductAttributeValues.AsNoTracking()
             .Where(v => v.OptionId != null && attributeIds.Contains(v.AttributeId)
                 && (v.VariantId == null || v.Variant!.IsActive)
-                && productIds.Contains(v.ProductId))
-            .GroupBy(v => v.OptionId!.Value)
-            .Select(g => new { OptionId = g.Key, Count = g.Select(v => v.ProductId).Distinct().Count() })
-            .ToListAsync(ct);
-        foreach (var row in rows)
-        {
-            counts[row.OptionId] = row.Count;
-        }
+                && productIds.Contains(v.ProductId));
     }
 
     private async Task<PriceRangeDto?> PriceRangeAsync(ListFilter filter, CancellationToken ct)
     {
-        // Two ordered lookups instead of MIN/MAX: SQL Server can't aggregate over the per-product MIN subquery.
-        var products = Apply(filter, Facet.Price);
-        var min = await products.OrderBy(MinPrice).Select(MinPrice).FirstOrDefaultAsync(ct);
-        var max = await products.OrderByDescending(MinPrice).Select(MinPrice).FirstOrDefaultAsync(ct);
-        return min is null || max is null ? null : new PriceRangeDto(min.Value, max.Value);
+        var range = await Apply(filter, Facet.Price)
+            .Select(MinPrice)
+            .GroupBy(_ => 1)
+            .Select(g => new { Min = g.Min(price => price), Max = g.Max(price => price) })
+            .SingleOrDefaultAsync(ct);
+        return range?.Min is { } min && range.Max is { } max ? new PriceRangeDto(min, max) : null;
     }
+
+    private sealed record AttributeOptionCount(int OptionId, int Count);
 
     private async Task<List<Category>> VisibleCategoriesAsync(CancellationToken ct)
     {

@@ -44,6 +44,12 @@ public sealed class AdminProductsController(ICatalogAdminService catalog) : ApiC
     public async Task<IActionResult> Create([FromBody] ProductRequest request, CancellationToken ct) =>
         Http(await catalog.CreateProductAsync(request, ct), p => Results.Created($"/api/v1/admin/products/{p.Id}", p));
 
+    [HttpPut("batch")]
+    [Authorize(Policy = Permissions.CatalogUpdate)]
+    [ValidateRequest<ProductBatchUpdateRequest>]
+    public async Task<IActionResult> UpdateBatch([FromBody] ProductBatchUpdateRequest request, CancellationToken ct) =>
+        Http(await catalog.UpdateProductsAsync(request, ct), Results.Ok);
+
     [HttpPut("{id:int}")]
     [Authorize(Policy = Permissions.CatalogUpdate)]
     [ValidateRequest<ProductRequest>]

@@ -199,7 +199,7 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
             slides.Add(new SiteHeroSlideDto(picture, mobilePicture, slide.Alt, slide.Title, slide.Text, link is null ? string.Empty : slide.LinkLabel, link, slide.Overlay));
         }
 
-        return slides.Count == 0 ? null : new SiteHeroDataDto(hero.AutoplaySeconds, slides);
+        return slides.Count == 0 ? null : new SiteHeroDataDto(hero.AutoplaySeconds, hero.Transition, hero.AutoFill, hero.MaxSlides, slides);
     }
 
     private async Task<SiteCategoryTilesDataDto?> CompileTilesAsync(

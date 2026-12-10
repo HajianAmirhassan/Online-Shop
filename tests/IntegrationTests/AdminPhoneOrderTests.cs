@@ -80,7 +80,7 @@ public sealed class AdminPhoneOrderTests(ApiFixture fixture) : StoreTestBase(fix
         Assert.Equal(450_000, cart.Subtotal);
 
         var key = Guid.NewGuid();
-        var response = await PlaceDraftAsync(admin, token, key, Checkout(NewMobile(), "cashOnDelivery", cart.Total));
+        var response = await PlaceDraftAsync(admin, token, key, Checkout(NewMobile(), "cashOnDelivery", cart.Total - cart.ShippingFee));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var placed = await Shopper.ReadAsync<PlacedBody>(response);
         Assert.False(placed.Replayed);
@@ -118,7 +118,7 @@ public sealed class AdminPhoneOrderTests(ApiFixture fixture) : StoreTestBase(fix
         // The admin can still place a phone order for that same mobile.
         var add = await AddDraftItemAsync(admin, null, variant, 1);
         var cart = await DraftAsync(admin, add.NewToken);
-        var response = await PlaceDraftAsync(admin, add.NewToken, Guid.NewGuid(), Checkout(mobile, "cashOnDelivery", cart.Total));
+        var response = await PlaceDraftAsync(admin, add.NewToken, Guid.NewGuid(), Checkout(mobile, "cashOnDelivery", cart.Total - cart.ShippingFee));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
@@ -152,7 +152,7 @@ public sealed class AdminPhoneOrderTests(ApiFixture fixture) : StoreTestBase(fix
 
         await SetPriceAsync(variant, 150_000);
 
-        var response = await PlaceDraftAsync(admin, add.NewToken, Guid.NewGuid(), Checkout(NewMobile(), "cashOnDelivery", cart.Total));
+        var response = await PlaceDraftAsync(admin, add.NewToken, Guid.NewGuid(), Checkout(NewMobile(), "cashOnDelivery", cart.Total - cart.ShippingFee));
         var problem = await AssertProblemAsync(response, 409, "price_changed");
         Assert.NotNull(problem);
     }
@@ -177,7 +177,7 @@ public sealed class AdminPhoneOrderTests(ApiFixture fixture) : StoreTestBase(fix
         Assert.NotNull(cart.Discount);
         Assert.Equal(20_000, cart.Discount!.Amount);
 
-        var response = await PlaceDraftAsync(admin, add.NewToken, Guid.NewGuid(), Checkout(NewMobile(), "cashOnDelivery", cart.Total));
+        var response = await PlaceDraftAsync(admin, add.NewToken, Guid.NewGuid(), Checkout(NewMobile(), "cashOnDelivery", cart.Total - cart.ShippingFee));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var placed = await Shopper.ReadAsync<PlacedBody>(response);
         var orders = await GetOkAsync<AdminOrderListBody>(admin, $"/api/v1/admin/orders?q={placed.Number}");

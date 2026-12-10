@@ -43,7 +43,8 @@ internal sealed class AdminOrderService(
             .OrderByDescending(o => o.CreatedAtUtc).ThenByDescending(o => o.Id)
             .Skip((page - 1) * PageSize).Take(PageSize)
             .Select(o => new AdminOrderListItemDto(
-                o.Id, o.Number, o.Status, o.PaymentStatus, o.PaymentMethod, o.FullName, o.Mobile, o.Total, o.CreatedAtUtc,
+                o.Id, o.Number, o.Status, o.PaymentStatus, o.PaymentMethod, o.FulfillmentMethod, o.Source,
+                o.FullName, o.Mobile, o.Total, o.CreatedAtUtc,
                 o.TransferTracking != null))
             .ToListAsync(ct);
         return new PagedList<AdminOrderListItemDto>(items, page, PageSize, total);
@@ -62,6 +63,13 @@ internal sealed class AdminOrderService(
         status is OrderStatus.Confirmed or OrderStatus.Shipped or OrderStatus.Delivered
             ? ChangeAsync(id, (order, now) => order.TryAdvance(status, currentUser.UserId, now), restoreStock: false, ct)
             : Task.FromResult<Result<AdminOrderDto>>(Error.Conflict("status_not_allowed", "api.error.order-status-change-not-allowed"));
+
+    public Task<Result<AdminOrderDto>> SetShipmentDetailsAsync(int id, SetShipmentDetailsRequest request, CancellationToken ct)
+    {
+        var carrier = PersianText.NormalizeLetters(request.Carrier);
+        var trackingNumber = Digits.ToLatin(PersianText.NormalizeLetters(request.TrackingNumber));
+        return ChangeAsync(id, (order, now) => order.TrySetShipmentDetails(carrier, trackingNumber, now), restoreStock: false, ct);
+    }
 
     public Task<Result<AdminOrderDto>> CancelAsync(int id, CancellationToken ct) =>
         ChangeAsync(id, (order, now) => order.TryCancel(currentUser.UserId, now), restoreStock: true, ct);

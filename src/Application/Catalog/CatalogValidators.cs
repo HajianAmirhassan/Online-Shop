@@ -85,6 +85,32 @@ public sealed class ProductRequestValidator : AbstractValidator<ProductRequest>
     }
 }
 
+public sealed class ProductBatchUpdateItemValidator : AbstractValidator<ProductBatchUpdateItem>
+{
+    public ProductBatchUpdateItemValidator()
+    {
+        RuleFor(x => x.Id).GreaterThan(0);
+        RuleFor(x => x.CategoryId).GreaterThan(0);
+        RuleFor(x => x.Name).PersianName(Product.NameMaxLength);
+        RuleFor(x => x.Description).MaximumLength(Product.DescriptionMaxLength);
+        RuleFor(x => x.Status).IsInEnum();
+    }
+}
+
+public sealed class ProductBatchUpdateRequestValidator : AbstractValidator<ProductBatchUpdateRequest>
+{
+    public ProductBatchUpdateRequestValidator()
+    {
+        RuleFor(x => x.Products)
+            .Must(products => products is { Count: > 0 and <= ProductBatchUpdateRequest.MaxItems })
+            .WithMessage("api.validation.batch-size");
+        RuleFor(x => x.Products)
+            .Must(products => products is not null && products.Select(p => p.Id).Distinct().Count() == products.Count)
+            .WithMessage("api.validation.ids-unique");
+        RuleForEach(x => x.Products).SetValidator(new ProductBatchUpdateItemValidator());
+    }
+}
+
 public sealed class ProductAttributesRequestValidator : AbstractValidator<ProductAttributesRequest>
 {
     public ProductAttributesRequestValidator()

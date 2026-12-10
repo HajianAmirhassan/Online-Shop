@@ -481,6 +481,11 @@ namespace Shop.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<long>("ViewCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.HasKey("Id");
 
                     b.HasIndex("BrandId")
@@ -496,6 +501,8 @@ namespace Shop.Infrastructure.Persistence.Migrations
                     b.ToTable("Products", null, t =>
                         {
                             t.HasCheckConstraint("CK_Products_Status", "[Status] IN (0, 1, 2)");
+
+                            t.HasCheckConstraint("CK_Products_ViewCount", "[ViewCount] >= 0");
                         });
                 });
 
@@ -1010,6 +1017,9 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(30)");
 
+                    b.Property<int>("FulfillmentMethod")
+                        .HasColumnType("int");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1070,6 +1080,14 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<string>("ShipmentCarrier")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ShipmentTrackingNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<long>("ShippingFee")
                         .HasColumnType("bigint");
@@ -1132,6 +1150,8 @@ namespace Shop.Infrastructure.Persistence.Migrations
                     b.ToTable("Orders", null, t =>
                         {
                             t.HasCheckConstraint("CK_Orders_Amounts", "[Subtotal] >= 0 AND [ShippingFee] >= 0 AND [DiscountAmount] >= 0 AND [DiscountAmount] <= [Subtotal]");
+
+                            t.HasCheckConstraint("CK_Orders_FulfillmentMethod", "[FulfillmentMethod] IN (0, 1)");
 
                             t.HasCheckConstraint("CK_Orders_PaymentMethod", "[PaymentMethod] IN (0, 1)");
 

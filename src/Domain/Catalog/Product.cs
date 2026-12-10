@@ -39,6 +39,7 @@ public sealed class Product
 
     public string? Description { get; private set; }
     public ProductStatus Status { get; private set; }
+    public long ViewCount { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
 

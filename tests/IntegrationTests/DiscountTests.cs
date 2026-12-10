@@ -83,7 +83,7 @@ public sealed class DiscountTests(ApiFixture fixture) : StoreTestBase(fixture)
         var order = await GetOrderAsync(shopper, placed.AccessToken);
         Assert.Equal(percent.Code, order.DiscountCode);
         Assert.Equal(20_000, order.DiscountAmount);
-        Assert.Equal(230_000, order.Total);
+        Assert.Equal(180_000, order.Total);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class DiscountTests(ApiFixture fixture) : StoreTestBase(fixture)
         await AssertProblemAsync(response, 409, "price_changed");
 
         // Without the discount in the expected total, the same mobile's second order places fine (just without it).
-        var (ok, _) = await PlaceAsync(second, mobile, expectedTotal: quoted.Subtotal + quoted.ShippingFee);
+        var (ok, _) = await PlaceAsync(second, mobile, expectedTotal: quoted.Subtotal);
         Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
     }
 

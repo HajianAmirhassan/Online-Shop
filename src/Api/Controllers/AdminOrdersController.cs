@@ -79,6 +79,12 @@ public sealed class AdminOrdersController(IAdminOrderService orders, IOrderServi
     public async Task<IActionResult> SetStatus(int id, [FromBody] SetOrderStatusRequest body, CancellationToken ct) =>
         Http(await orders.SetStatusAsync(id, body.Status, ct), Results.Ok);
 
+    [HttpPost("{id:int}/shipment")]
+    [Authorize(Policy = Permissions.OrdersUpdate)]
+    [ValidateRequest<SetShipmentDetailsRequest>]
+    public async Task<IActionResult> SetShipmentDetails(int id, [FromBody] SetShipmentDetailsRequest body, CancellationToken ct) =>
+        Http(await orders.SetShipmentDetailsAsync(id, body, ct), Results.Ok);
+
     [HttpPost("{id:int}/cancel")]
     [Authorize(Policy = Permissions.OrdersCancel)]
     public async Task<IActionResult> Cancel(int id, CancellationToken ct) =>

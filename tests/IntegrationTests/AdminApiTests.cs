@@ -421,7 +421,7 @@ public sealed class AdminApiTests(ApiFixture fixture) : StoreTestBase(fixture)
         }
 
         var totals = await Task.WhenAll(shoppers.Select(s => s.CartAsync()));
-        var orders = shoppers.Select((s, i) => s.SendAsync(HttpMethod.Post, "/api/v1/store/orders", Checkout(NewMobile(), "cashOnDelivery", totals[i].Total), Guid.NewGuid()));
+        var orders = shoppers.Select((s, i) => s.SendAsync(HttpMethod.Post, "/api/v1/store/orders", Checkout(NewMobile(), "cashOnDelivery", totals[i].Total - totals[i].ShippingFee), Guid.NewGuid()));
         var adjusts = Enumerable.Range(0, 4).Select(_ => SendAsync(admin, HttpMethod.Post, $"/api/v1/admin/variants/{variant}/stock-adjust", new { delta = 5 }));
 
         var results = await Task.WhenAll(orders.Concat(adjusts));

@@ -50,6 +50,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.Slug).IsRequired().HasMaxLength(Slug.MaxLength).IsUnicode(false);
         builder.Property(x => x.SearchKey).IsRequired().HasMaxLength(Product.SearchKeyMaxLength);
         builder.Property(x => x.Description).HasMaxLength(Product.DescriptionMaxLength);
+        builder.Property(x => x.ViewCount).HasDefaultValue(0L);
         builder.Property(x => x.CreatedAtUtc).HasColumnType("datetime2");
         builder.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2");
 
@@ -62,7 +63,11 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("UX_Products_Slug");
         builder.HasIndex(x => new { x.CategoryId, x.Status }).HasDatabaseName("IX_Products_CategoryId_Status");
         builder.HasIndex(x => x.BrandId).HasDatabaseName("IX_Products_BrandId");
-        builder.ToTable(t => t.HasCheckConstraint("CK_Products_Status", "[Status] IN (0, 1, 2)"));
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_Products_Status", "[Status] IN (0, 1, 2)");
+            t.HasCheckConstraint("CK_Products_ViewCount", "[ViewCount] >= 0");
+        });
     }
 }
 

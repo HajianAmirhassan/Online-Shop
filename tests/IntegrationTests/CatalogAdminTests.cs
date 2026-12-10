@@ -19,6 +19,8 @@ public sealed class CatalogAdminTests(ApiFixture fixture) : CatalogTestBase(fixt
         await AssertProblemAsync(await customer.GetAsync("/api/v1/admin/categories"), 403);
         await AssertProblemAsync(await SendAsync(customer, HttpMethod.Post, "/api/v1/admin/brands",
             new { name = "برند", slug = Unique("b"), isActive = true }), 403);
+        await AssertProblemAsync(await SendAsync(customer, HttpMethod.Put, "/api/v1/admin/products/batch",
+            new { products = Array.Empty<object>() }), 403);
     }
 
     [Fact]
@@ -123,6 +125,53 @@ public sealed class CatalogAdminTests(ApiFixture fixture) : CatalogTestBase(fixt
 
         Assert.Equal(product.Slug, updated.Slug);
         Assert.Equal("نام جدید", updated.Name);
+    }
+
+    [Fact]
+    public async Task BatchProductUpdate_SavesAllAtOnce_AndRejectsInvalidBatchWithoutPartialChanges()
+    {
+        var admin = await LoginAdminAsync();
+        var categoryId = (await CreateCategoryAsync(admin, Unique("cat"))).Id;
+        var first = await CreateProductAsync(admin, categoryId, Unique("first"));
+        var second = await CreateProductAsync(admin, categoryId, Unique("second"));
+
+        var saved = await SendOkAsync<ProductBatchUpdateBody>(admin, HttpMethod.Put, "/api/v1/admin/products/batch", new
+        {
+            products = new[]
+            {
+                new { id = first.Id, categoryId, brandId = (int?)null, name = "نام دسته‌ای یک", description = "ویرایش گروهی", status = "published" },
+                new { id = second.Id, categoryId, brandId = (int?)null, name = "نام دسته‌ای دو", description = "ویرایش گروهی", status = "archived" },
+            },
+        });
+
+        Assert.Equal(2, saved.UpdatedCount);
+        Assert.Equal("نام دسته‌ای یک", (await GetOkAsync<AdminProductBody>(admin, $"/api/v1/admin/products/{first.Id}")).Name);
+        Assert.Equal("archived", (await GetOkAsync<AdminProductBody>(admin, $"/api/v1/admin/products/{second.Id}")).Status);
+
+        var invalid = await SendAsync(admin, HttpMethod.Put, "/api/v1/admin/products/batch", new
+        {
+            products = new[]
+            {
+                new { id = first.Id, categoryId, brandId = (int?)null, name = "نباید ذخیره شود", description = "ویرایش گروهی", status = "published" },
+                new { id = second.Id, categoryId = int.MaxValue, brandId = (int?)null, name = "نام نامعتبر", description = "ویرایش گروهی", status = "published" },
+            },
+        });
+
+        Assert.Contains("products.categoryId", (await AssertProblemAsync(invalid, 400)).Errors!.Keys);
+        Assert.Equal("نام دسته‌ای یک", (await GetOkAsync<AdminProductBody>(admin, $"/api/v1/admin/products/{first.Id}")).Name);
+    }
+
+    [Fact]
+    public async Task BatchProductUpdate_RejectsDuplicateProductIds()
+    {
+        var admin = await LoginAdminAsync();
+        var categoryId = (await CreateCategoryAsync(admin, Unique("cat"))).Id;
+        var product = await CreateProductAsync(admin, categoryId, Unique("p"));
+        var item = new { id = product.Id, categoryId, brandId = (int?)null, name = product.Name, description = "ویرایش", status = "published" };
+
+        var response = await SendAsync(admin, HttpMethod.Put, "/api/v1/admin/products/batch", new { products = new[] { item, item } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

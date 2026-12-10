@@ -24,6 +24,9 @@ public static class SiteValues
     /// <summary>How dark the gradient behind a hero slide's caption is, over the slide's own image.</summary>
     public static readonly IReadOnlyList<string> HeroOverlays = ["none", "light", "strong"];
 
+    /// <summary>How the hero crossfades between slides.</summary>
+    public static readonly IReadOnlyList<string> HeroTransitions = ["fade", "slide", "zoom"];
+
     public const int MaxBlocks = 20;
 
     /// <summary>What a link can point to besides a typed URL (the same names as the route table's target types).</summary>
@@ -93,6 +96,12 @@ public sealed record HeroSlide
 public sealed record HeroData
 {
     public int AutoplaySeconds { get; init; }
+    /// <summary>One of <see cref="SiteValues.HeroTransitions"/>; missing on a payload saved before H4 means "fade".</summary>
+    public string Transition { get; init; } = "fade";
+    /// <summary>With fewer than two usable slides, the storefront fills the rest from the catalog.</summary>
+    public bool AutoFill { get; init; } = true;
+    /// <summary>How many slides the hero shows at most, filled-in ones included (2..8).</summary>
+    public int MaxSlides { get; init; } = 4;
     public List<HeroSlide> Slides { get; init; } = [];
 }
 

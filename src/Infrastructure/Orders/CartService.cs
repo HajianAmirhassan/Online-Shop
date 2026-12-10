@@ -85,13 +85,26 @@ internal sealed class CartService(
         var max = info.MaxQuantity((await settings.GetAsync(ct)).MaxQuantityPerLine);
         var wanted = (line?.Quantity ?? 0) + request.Quantity;
         var quantity = Math.Min(wanted, max);
+        var clamped = wanted > quantity;
         if (line is null)
         {
             cart.Items.Add(CartItem.Create(request.VariantId, quantity, info.Price));
         }
         else
         {
-            line.Set(quantity, info.Price);
+            var updated = await db.CartItems
+                .Where(i => i.CartId == cart.Id && i.VariantId == request.VariantId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(i => i.Quantity, i => i.Quantity + request.Quantity > max ? max : i.Quantity + request.Quantity)
+                    .SetProperty(i => i.SeenPrice, info.Price), ct);
+            if (updated == 0)
+            {
+                return Error.Conflict("concurrent_update", "api.error.cart-concurrent-update");
+            }
+
+            await db.Entry(line).ReloadAsync(ct);
+            quantity = line.Quantity;
+            clamped = wanted > quantity;
         }
 
         cart.Touch(now);
@@ -104,7 +117,7 @@ internal sealed class CartService(
             return Error.Conflict("concurrent_update", "api.error.cart-concurrent-update");
         }
 
-        return new CartMutationDto(newToken, await BuildAsync(cart, ct), Clamped: wanted > quantity);
+        return new CartMutationDto(newToken, await BuildAsync(cart, ct), Clamped: clamped);
     }
 
     public async Task<Result<CartMutationDto>> SetQuantityAsync(string? token, int variantId, int quantity, CancellationToken ct)

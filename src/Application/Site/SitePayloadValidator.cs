@@ -383,6 +383,18 @@ public static partial class SitePayloadValidator
             errors.Add($"{path}.slides", "api.validation.site-hero-slides");
         }
 
+        if (hero.MaxSlides is < 2 or > 8)
+        {
+            errors.Add($"{path}.maxSlides", "api.validation.site-hero-max-slides");
+        }
+
+        var transition = hero.Transition?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (!SiteValues.HeroTransitions.Contains(transition))
+        {
+            errors.Add($"{path}.transition", "api.validation.site-hero-transition");
+            transition = "fade";
+        }
+
         var slides = new List<HeroSlide>();
         for (var i = 0; i < hero.Slides.Count; i++)
         {
@@ -441,7 +453,14 @@ public static partial class SitePayloadValidator
             });
         }
 
-        return new HeroData { AutoplaySeconds = hero.AutoplaySeconds, Slides = slides };
+        return new HeroData
+        {
+            AutoplaySeconds = hero.AutoplaySeconds,
+            Transition = transition,
+            AutoFill = hero.AutoFill,
+            MaxSlides = Math.Clamp(hero.MaxSlides, 2, 8),
+            Slides = slides,
+        };
     }
 
     private static CategoryTilesData ValidateTiles(CategoryTilesData tiles, string path, SiteReferences refs, Errors errors)

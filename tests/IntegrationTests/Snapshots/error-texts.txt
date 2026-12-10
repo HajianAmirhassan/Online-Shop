@@ -113,7 +113,6 @@ order-empty: 400 code= message=یک یا چند مقدار نامعتبر است
     City: شهر را وارد کنید.
     FullName: نام و نام خانوادگی را وارد کنید.
     Mobile: شماره موبایل معتبر نیست (مثال: ۰۹۱۲۳۴۵۶۷۸۹).
-    PostalCode: کد پستی باید ۱۰ رقم باشد.
     Province: استان را وارد کنید.
 order-empty-cart: 409 code=cart_empty message=سبد خرید شما خالی است.
 order-bad-fields: 400 code= message=درخواست نامعتبر است.

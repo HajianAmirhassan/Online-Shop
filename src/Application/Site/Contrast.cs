@@ -75,14 +75,18 @@ public static class Contrast
         // Hero caption text is always white, over a black gradient of this strength (HeroSlide.Overlay); checked against
         // a bright (#ffffff) worst-case photo, since the photo's own colour isn't known here. "none" adds no gradient,
         // so there is nothing to check — using it on a bright photo is the admin's own call.
-        void AddOverlay(string strength, double alpha)
+        void AddOverlay(string id, double alpha)
         {
             var composite = (int)Math.Round(255 * (1 - alpha), MidpointRounding.AwayFromZero);
-            Add($"hero-overlay-{strength}", $"api.site.contrast.hero-overlay-{strength}", OnLight, $"#{composite:x2}{composite:x2}{composite:x2}", NormalText);
+            Add(id, $"api.site.contrast.{id}", OnLight, $"#{composite:x2}{composite:x2}{composite:x2}", NormalText);
         }
 
-        AddOverlay("light", 0.55);
-        AddOverlay("strong", 0.72);
+        AddOverlay("hero-overlay-light", 0.55);
+        AddOverlay("hero-overlay-strong", 0.72);
+
+        // The hero caption's optional dark glass backdrop panel, checked the same way, standalone (it must hold up even
+        // when the slide's own overlay is "none").
+        AddOverlay("hero-caption-backdrop", 0.65);
 
         return results;
     }

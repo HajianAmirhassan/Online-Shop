@@ -64,7 +64,10 @@ public sealed record ProductDetailDto(
     IReadOnlyList<VariantAxisDto> Axes,
     IReadOnlyList<VariantDto> Variants,
     IReadOnlyList<SpecDto> Specs,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    long ViewCount);
+
+public sealed record ProductViewCountDto(long ViewCount);
 
 public sealed record SitemapEntryDto(string Slug, string Path, DateTime? UpdatedAtUtc);
 
@@ -144,6 +147,16 @@ public sealed record ProductRequest(
     int CategoryId, int? BrandId, string Name, string? Slug, string? Description, ProductStatus Status,
     IReadOnlyList<VariantRequest>? Variants, string? Path = null);
 
+public sealed record ProductBatchUpdateItem(
+    int Id, int CategoryId, int? BrandId, string Name, string? Description, ProductStatus Status);
+
+public sealed record ProductBatchUpdateRequest(IReadOnlyList<ProductBatchUpdateItem> Products)
+{
+    public const int MaxItems = 100;
+}
+
+public sealed record ProductBatchUpdateResult(int UpdatedCount);
+
 public sealed record AttributeValueRequest(int AttributeId, int? VariantId, int? OptionId, string? Text);
 
 public sealed record ProductAttributesRequest(IReadOnlyList<AttributeValueRequest> Values);
@@ -173,6 +186,6 @@ public sealed record AdminProductDto(
 
 public sealed record AdminProductListItemDto(
     int Id, string Slug, string Name, ProductStatus Status, string Category, string? Brand,
-    int VariantCount, long? MinPrice, int TotalStock, DateTime UpdatedAtUtc);
+    int VariantCount, long? MinPrice, int TotalStock, long ViewCount, DateTime UpdatedAtUtc);
 
 public sealed record ImageUpload(Stream Content, string FileName, string ContentType, long Length, string? Alt);
