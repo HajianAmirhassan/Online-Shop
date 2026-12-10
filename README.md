@@ -44,6 +44,7 @@ Nothing secret is committed. Provide values with environment variables (use `__`
 | `Database__MigrateOnStartup` | `true` to migrate at startup (default `false` outside Development) |
 | `AllowedHosts` | Real host name(s), `;`-separated. A bare `*` stops a Production start |
 | `SITE_ENV` | `production` \| `staging` \| `development`: anything but `production` sends `X-Robots-Tag: noindex, nofollow` on every response |
+| `MAINTENANCE` | `1` answers every public path with 503 and the `/maintenance` page; `/admin` and `/health` stay reachable |
 | `Auth__RequireSecureCookie` | Defaults to `true`; only `Development` turns it off |
 | `Cors__AllowedOrigins__0` | Allowed browser origins (none by default) |
 | `RateLimiting__AuthPermitLimit`, `RateLimiting__WindowSeconds` | Login/register throttle |

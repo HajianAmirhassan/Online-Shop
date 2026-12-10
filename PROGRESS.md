@@ -15,6 +15,7 @@ Update this file in the same commit as each item.
 - 2026-12-10: Repository hygiene: ignore local review notes, generated screenshots/performance reports and the unused pnpm lockfile; retain all source and bundled home images.
 - 2026-12-10: Catalog/orders/site API: product view counts and detail links, shipment tracking, pickup fulfillment, explicit cash-payment confirmation, optional postal codes and free cash-on-delivery shipping; include migrations, contract snapshots and regression tests. Verification: .NET build, 505 unit tests and 572 integration tests pass.
 - 2026-12-10: Storefront/admin: responsive Bootstrap RTL layouts, GSAP home and scroll motion, photographic collections, product/gallery/review improvements, shipment/pickup/payment forms, printable customer invoices, Jalali date inputs and maintenance/error/permission pages. Source, bundled assets, translations and tests are included; local review evidence is excluded.
+- 2026-12-10: Documentation: record updated catalog, checkout, SEO, deployment and performance behavior. Verified .NET build, 505 unit tests, 572 integration tests, 429 frontend tests, TypeScript, translation bundle sync, production build and npm audit (0 vulnerabilities); browser validation runs against an isolated LocalDB instance.
 
 ## Decisions (approved 2026-10-21)
 

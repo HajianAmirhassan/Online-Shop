@@ -57,6 +57,42 @@ Environment variables (use `__` for `:` in .NET keys). "Secret" = keep out of so
 
 The storefront and the API must agree on one thing: `STOREFRONT_API_KEY` = `Storefront__ApiKey`.
 
+### Online payment provider (not configured)
+
+The repository does not select a bank/payment provider or define its initiation, callback, verification, or refund
+protocol. `IPaymentGateway` is only an application port and is not wired to the order lifecycle. Its current initiation
+request carries a local payment reference, amount, currency code, and return URL; verification accepts a provider
+reference and returns provider reference, status, and amount. There is no persisted online-payment record or callback
+endpoint yet. The deterministic fake is registered for Development/Testing and is deliberately absent in Production.
+Do not enable a fake or accept a browser-reported success in Production.
+
+Before deploying an online adapter, obtain the provider's official integration specification and merchant credentials.
+The adapter must be explicitly registered/configured server-side, keep credentials in the deployment secret store
+(never checked into source control or logged), and make a server-to-server verification request on return/callback.
+The application integration must bind the provider reference to a persisted payment and its order, compare the verified
+amount and currency with the order, require an eligible unpaid state, and serialize/idempotently record the result so
+replayed or concurrent callbacks cannot mutate order or stock twice. The current verification result does not carry
+currency or an order reference, so the port/persistence/callback orchestration must be completed against the selected
+provider's specification. Provider-specific configuration names and callback routes must be added only then; no
+endpoint or response shape is assumed here.
+
+Required before implementation:
+
+- Provider/bank name and the official documentation for payment initiation, server-to-server verification, callback/return
+  handling, and refund/void operations.
+- Sandbox access and merchant test credentials; live merchant credentials must be supplied through the deployment secret
+  store, not source control or logs.
+- The exact allowed return and callback URLs, plus the provider's callback authentication/signature requirements
+  (algorithm, signed fields, key/certificate distribution, timestamp and replay rules).
+- Amount and currency rules: the provider's currency code, whether amounts are Toman or Rial, integer/decimal format,
+  rounding behavior, and any minimum/maximum transaction amount.
+- Verification response semantics, including how the provider reference is bound to the local order, and the documented
+  success, pending, failure, timeout, refund, and void outcomes.
+
+Until these are supplied and the integration is tested against the provider sandbox, production checkout remains limited
+to the existing configured card-to-card and cash-on-delivery methods; do not expose the fake gateway or mark an order paid
+from a browser redirect.
+
 ## 2. First deploy
 
 1. **Database.** Create an empty SQL Server database and a SQL login for the app.
@@ -116,6 +152,7 @@ Also monitor: free disk on the media volume, database backup success, and the AP
 - [ ] `/sitemap.xml` lists categories, products and the five info pages with the real domain (not `localhost`).
 - [ ] Product page → add to cart → checkout (cash on delivery) → order page. Card-to-card shows the card, holder and exact amount. Stock dropped by the ordered quantity.
 - [ ] `/admin` redirects to the login; sign in; the dashboard counts the test order; confirm → ship → deliver; cancel a second test order and check the stock returned.
+- [ ] Mark a test order shipped, enter its carrier and tracking code on the admin detail page, then verify both on the customer's `/order/{token}` page. The app does not contact a carrier API.
 - [ ] Upload a product image of about 4.9 MB (works); a file over 5 MB is rejected with a clear message.
 - [ ] Settings: change the shipping fee (no password), then the card number with a wrong password (refused) and the right one (accepted); the audit log shows both.
 - [ ] Sign out; the previous session cookie no longer works.

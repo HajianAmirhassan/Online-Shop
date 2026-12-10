@@ -37,14 +37,16 @@ Typed columns (`Wattage`, `Base`, `Cct` on the variant) are the simplest for exa
 - `GET /catalog/categories/{slug}` — category, children, breadcrumb
 - `GET /catalog/brands`
 - `GET /catalog/products?category=&q=&brand=a,b&wattage=9w,12w&base=e27&cct=3000k&minPrice=&maxPrice=&inStock=true&sort=newest|price-asc|price-desc&page=` — paged cards + `facets` (brands and filterable attribute options present in the result, min/max price). Attribute filters use attribute codes as query keys (OR within a key, AND across keys); codes may not collide with reserved keys.
-- `GET /catalog/products/{slug}` — product, variants (sku, price, compareAtPrice, inStock, axis values), specs, images, breadcrumb
+- `GET /catalog/products/{slug}` — product, variants (sku, price, compareAtPrice, inStock, axis values), specs, images, breadcrumb and `viewCount`
 - `GET /catalog/sitemap` — published product + category slugs with `updatedAt`
+- `POST /store/products/{slug}/view` — server-to-server, rate-limited increment for a published or archived product; drafts return 404
 
 **Admin (cookie auth, `Catalog.Manage` permission, CSRF):**
 - `GET|POST /admin/categories`, `PUT|DELETE /admin/categories/{id}` (delete only when empty)
 - `GET|POST /admin/brands`, `PUT|DELETE /admin/brands/{id}` (delete only when unused)
 - `GET /admin/attributes` (with options), `POST /admin/attributes/{id}/options` (attributes themselves are seeded in the MVP)
 - `GET /admin/products?q=&status=&page=`, `GET|PUT /admin/products/{id}`, `POST /admin/products` (slug only here)
+- `PUT /admin/products/batch` — atomically update core fields for 1–100 products in one save; requires `Catalog.Update`; variants, attributes, images and URL paths remain separate
 - `POST /admin/products/{id}/variants`, `PUT /admin/variants/{id}` (price, compareAtPrice, stock, active); variants are deactivated, not deleted, once ordered
 - `PUT /admin/products/{id}/attributes` (replace the whole value set)
 - `POST /admin/products/{id}/images` (multipart), `PUT /admin/products/{id}/images/order`, `DELETE /admin/images/{id}`

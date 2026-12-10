@@ -21,7 +21,7 @@ Browser → **Next.js server** (Server Actions and plain `<form method=post>`) �
 |---|---|---|
 | `Cart` | `Id`, `TokenHash` binary(32), `CreatedAt`, `LastActivityAt` | unique `TokenHash`; idx `LastActivityAt`. Expired carts are ignored on read and purged when a new cart is created (no background job). |
 | `CartItem` | `Id`, `CartId`, `VariantId`, `Quantity`, `SeenPrice` bigint | FK cascade to `Cart`, FK to `ProductVariant`; unique `(CartId, VariantId)`; `CHECK (Quantity > 0)`. **(proposed)** `SeenPrice` is the price the customer last saw, used *only* to show the "price changed" notice; it is never charged. |
-| `Order` | `Id`, `Number` int, `AccessToken` varchar(43), `IdempotencyKey` uniqueidentifier, `Status`, `PaymentStatus`, `PaymentMethod`, `FullName`, `Mobile` char(11), `Province`, `City`, `Address`, `PostalCode` char(10), `Note?`, `Subtotal`, `ShippingFee`, `Total` bigint, `TransferTracking?`, `TransferTime?`, `TransferCardLast4?` char(4), `CreatedAt`, `UpdatedAt` | unique `Number` (from SQL `SEQUENCE`, starting at 1001), unique `AccessToken`, unique `IdempotencyKey`; `CHECK (Total = Subtotal + ShippingFee)`, `CHECK (Subtotal >= 0 AND ShippingFee >= 0)`; idx `(Status, CreatedAt)`, `Mobile`. The access token is stored in clear (an idempotent replay must return the same `/order/{token}` link). |
+| `Order` | `Id`, `Number` int, `AccessToken` varchar(43), `IdempotencyKey` uniqueidentifier, `Status`, `PaymentStatus`, `PaymentMethod`, `FullName`, `Mobile` char(11), `Province`, `City`, `Address`, `PostalCode` char(10), `Note?`, `Subtotal`, `ShippingFee`, `Total` bigint, `TransferTracking?`, `TransferTime?`, `TransferCardLast4?` char(4), `ShipmentCarrier?`, `ShipmentTrackingNumber?`, `CreatedAt`, `UpdatedAt` | unique `Number` (from SQL `SEQUENCE`, starting at 1001), unique `AccessToken`, unique `IdempotencyKey`; `CHECK (Total = Subtotal + ShippingFee)`, `CHECK (Subtotal >= 0 AND ShippingFee >= 0)`; idx `(Status, CreatedAt)`, `Mobile`. The access token is stored in clear (an idempotent replay must return the same `/order/{token}` link). |
 | `OrderItem` | `Id`, `OrderId`, `VariantId`, `ProductName`, `VariantLabel`, `Sku`, `UnitPrice` bigint, `Quantity` | FK to `Order` (cascade) and to `ProductVariant` (restrict, so ordered variants can only be deactivated); `CHECK (Quantity > 0 AND UnitPrice > 0)`. Names/prices are snapshots; later catalog edits never change an order. |
 | `OrderStatusLog` **(proposed)** | `Id`, `OrderId`, `FromStatus`, `ToStatus`, `AdminUserId?`, `At` | Cheap audit of who confirmed payment / cancelled. |
 
@@ -38,8 +38,17 @@ Config (`Checkout:*`): `MaxQuantityPerLine`=10, `ShippingFee`, `FreeShippingThre
 
 **Order placement transaction:** validate fields → lock nothing up front → in one transaction, for each line **ordered by `VariantId`** (consistent lock order, no deadlocks) `UPDATE ProductVariant SET Stock = Stock - @q WHERE Id = @id AND Stock >= @q AND IsActive` (existing `IStockService`) and require product `Published`; any miss rolls everything back → `409` listing the failing lines. Then read the price, insert `Order` + `OrderItem` snapshots with `Number = NEXT VALUE FOR`, delete the cart, commit. A unique-key violation on `IdempotencyKey` (two simultaneous submits) is caught and answered with the existing order.
 
-**Admin `/api/v1/admin/orders` (cookie auth, new `Orders.Manage` permission, existing antiforgery):** `GET ?status=&paymentStatus=&q=(number/mobile)&page=`, `GET /{id}`, `POST /{id}/confirm-payment` (card-to-card: `Paid` + `Confirmed`), `POST /{id}/status {Confirmed|Shipped|Delivered}`, `POST /{id}/cancel`.
+**Admin `/api/v1/admin/orders` (cookie auth, existing granular permissions and antiforgery):** `GET ?status=&paymentStatus=&q=(number/mobile)&page=`, `GET /{id}`, `POST /{id}/confirm-payment` (card-to-card: `Paid` + `Confirmed`), `POST /{id}/status {Confirmed|Shipped|Delivered}`, `POST /{id}/shipment {carrier, trackingNumber}` (`Orders.Update`; only when shipped or delivered), `POST /{id}/cancel`.
 Transitions: `AwaitingPayment|Pending → Confirmed → Shipped → Delivered`; cancel allowed from `AwaitingPayment|Pending|Confirmed` only. Every transition is a guarded `UPDATE … WHERE Status = @expected` (0 rows → 409), so cancel restores stock exactly once. **(proposed)** COD becomes `Paid` when marked `Delivered`; cancelling an already-`Paid` card order does not refund (done manually, outside the system; no `Refunded` state in the MVP).
+
+### Shipment tracking (manual carrier entry)
+
+The admin records the carrier name and tracking number through
+`POST /api/v1/admin/orders/{id}/shipment` with `Orders.Update` and the existing antiforgery protection. This is allowed
+only after the order reaches `Shipped` (and remains editable while `Delivered`); it does not change order status or stock.
+The nullable fields are stored on `Orders` and returned by the customer order-token endpoint. The token remains the
+customer's authorization to view the address and shipment. The UI displays carrier and tracking code as escaped text;
+it does not guess carrier tracking URLs or call a shipping provider. No carrier service has been selected.
 
 ## 4. Storefront pages
 
@@ -112,3 +121,11 @@ order is not the same as creating one). Reuses the shop's own pieces end to end,
   SKU, not only the product name/slug, so the new order page's combobox can look up by either.
 - After placing, the page shows the order number and the customer's own `/order/{accessToken}` tracking link with a
   copy button (no SMS — out of scope, no external services).
+
+## Fulfillment and payment updates (2026-12-10)
+
+- `fulfillmentMethod` is `shipping` (default) or `pickup`. Pickup clears address fields, has no shipping fee and moves from confirmed directly to delivered.
+- Postal code is optional for either fulfillment method; when supplied it must normalize to ten digits.
+- Cash-on-delivery shipping is free. Customer and admin checkout summaries use the same payment/fulfillment choice as the server quote validation.
+- Delivery and payment confirmation are separate: cash orders remain unpaid until the administrator explicitly confirms receipt.
+- Customer invoices are available at `/order/{token}/invoice`; the access-token privacy and noindex rules also apply there.

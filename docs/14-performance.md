@@ -30,6 +30,7 @@ JS is the same before and after (167/165 KB transferred, gzip); TTFB was 17-26 m
 | The header logo was a plain `<img>` (300 px, 12.5 KB PNG, shown 176 px wide) | `next/image` with `sizes="176px"`: resized WebP, 13 → 7 KB, preloaded |
 | Next 16 no longer adds `fetchpriority="high"` for `priority` | The LCP candidates (product main image, the first cards of a listing, the first hero slide) pass `fetchPriority="high"` explicitly |
 | The announcement bar was rendered, then removed after hydration for visitors who had closed it (localStorage) | A layout shift for every returning visitor that a fresh-profile lab run never sees. The close button now stores a cookie the **server** reads, so a dismissed bar is never rendered (`lib/announcement.ts`). A bar that was closed before this change shows once more |
+| Secondary catalog sections could hold up the page or appear without loading feedback | Home category/product rows and the product page's related-products section now stream behind Suspense with size-matched skeletons. Product data remains server-rendered for crawlable links; below-fold images keep native lazy loading. This change has not been included in the Lighthouse measurements above. |
 | CLS | 0 on all five pages (images carry width/height or a sized container, the hero and cards reserve their space); nothing to fix, kept as a budget |
 
 ## Complete Vazirmatn as a fallback
