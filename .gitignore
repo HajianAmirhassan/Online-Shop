@@ -45,3 +45,4 @@ dist/
 
 ## npm is the storefront package manager (CI uses package-lock.json)
 /storefront/pnpm-lock.yaml
+/storefront/.e2e-tmp-*/

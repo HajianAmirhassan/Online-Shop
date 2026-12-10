@@ -18,6 +18,7 @@ Update this file in the same commit as each item.
 - 2026-12-10: Documentation: record updated catalog, checkout, SEO, deployment and performance behavior. Verified .NET build, 505 unit tests, 572 integration tests, 429 frontend tests, TypeScript, translation bundle sync, production build and npm audit (0 vulnerabilities); browser validation runs against an isolated LocalDB instance.
 - 2026-12-10: Accessibility: identify the Jalali date field as a combobox with a dialog popup, matching its expanded-state semantics and resolving axe aria-allowed-attr findings.
 - 2026-12-10: Browser regressions: keep rating radios pointer-accessible across their star labels, use theme text contrast for customer tracking links and honor the configured test API endpoint in the discounts scenario.
+- 2026-12-10: Exclude generated Playwright hero-upload fixture folders from version control.
 
 ## Decisions (approved 2026-10-21)
 
