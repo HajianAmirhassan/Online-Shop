@@ -12,6 +12,7 @@ Update this file in the same commit as each item.
 - 2026-12-09: Product cards: refine shadows, image placeholders and brand labels with existing theme tokens.
 - 2026-12-09: Footer: use the primary brand background and contrasting text and links.
 - 2026-12-09: Checkout summary: refine the surface, border and shadow without changing order pricing.
+- 2026-12-10: Repository hygiene: ignore local review notes, generated screenshots/performance reports and the unused pnpm lockfile; retain all source and bundled home images.
 
 ## Decisions (approved 2026-10-21)
 

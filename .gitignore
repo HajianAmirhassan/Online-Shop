@@ -26,3 +26,22 @@ dist/
 
 ## Uploaded media (product images); must be backed up in production
 /src/Api/media/
+
+## Local review notes and generated visual/performance evidence
+/.claude/
+/*-FINAL-REPORT.md
+/g5-lighthouse/
+/h2-lighthouse/
+/h3-lighthouse/
+/g5-screenshots/
+/g5-screens/
+/h2-screenshots/
+/h3-screenshots/
+/bootstrap-gsap-*.png
+/dashboard-bootstrap-*.png
+/home-*-check.png
+/home-editorial-*.png
+/web/review-output/
+
+## npm is the storefront package manager (CI uses package-lock.json)
+/storefront/pnpm-lock.yaml
