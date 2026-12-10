@@ -20,6 +20,7 @@ Update this file in the same commit as each item.
 - 2026-12-10: Browser regressions: keep rating radios pointer-accessible across their star labels, use theme text contrast for customer tracking links and honor the configured test API endpoint in the discounts scenario.
 - 2026-12-10: Exclude generated Playwright hero-upload fixture folders from version control.
 - 2026-12-10: Stabilize discount browser coverage by waiting for the applied code to render instead of sampling before the server action finishes; remove trailing stylesheet whitespace.
+- 2026-12-10: Release verification: all 31 browser scenarios passed across the complete run and targeted reruns on isolated LocalDB with Microsoft Edge; axe checks included admin reports, discounts and phone-order confirmation. Build/typecheck, 505 unit, 572 integration, 429 frontend tests, i18n sync and npm audit passed. A fresh five-run Lighthouse before/after comparison was not performed in this commit session.
 
 ## Decisions (approved 2026-10-21)
 
