@@ -67,7 +67,7 @@
 .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ltr { direction: ltr; text-align: start; }
 
-.row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .grid2 { display: grid; gap: var(--space-4); }
 .pager { display: flex; gap: var(--space-3); align-items: center; }
 .badge { display: inline-block; padding: 0.1rem 0.6rem; border-radius: var(--radius-full); background: var(--color-surface-sunken); font-size: var(--font-size-xs); white-space: nowrap; }

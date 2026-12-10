@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
 
 const { ApiUnavailableError, apiGet } = await import('../src/lib/api');
-const { parseUtc, productListPath, toProductCard, toProductPage } = await import('../src/lib/catalog');
+const { parseUtc, productListPath, relatedProducts, toProductCard, toProductPage } = await import('../src/lib/catalog');
 
 describe('toProductCard', () => {
   it('maps the API card DTO onto the card model', () => {
@@ -62,6 +62,17 @@ describe('toProductPage', () => {
   it('derives the page count from total and page size; an empty listing still has one page', () => {
     expect(toProductPage({ items: [], page: 1, pageSize: 24, total: 49 }).pageCount).toBe(3);
     expect(toProductPage({ items: [], page: 1, pageSize: 24, total: 0 }).pageCount).toBe(1);
+  });
+});
+
+describe('relatedProducts', () => {
+  it('excludes the current item and caps same-category links at four', () => {
+    const items = ['current', 'a', 'b', 'c', 'd', 'e'].map((slug) =>
+      toProductCard({ slug, name: slug, path: `/product/${slug}`, brand: null, price: 1, compareAtPrice: null, inStock: true, image: null }),
+    );
+
+    expect(relatedProducts(items, 'current').map((item) => item.slug)).toEqual(['a', 'b', 'c', 'd']);
+    expect(relatedProducts(items, 'current', 2).map((item) => item.slug)).toEqual(['a', 'b']);
   });
 });
 

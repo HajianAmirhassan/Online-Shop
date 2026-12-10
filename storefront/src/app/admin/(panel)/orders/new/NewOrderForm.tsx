@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { ComboField, Form, FormActions, FormGrid, SelectField, TextAreaField, TextField } from '@/components/form';
 import { adminMessages } from '@/lib/admin/messages';
 import { formatNumber } from '@/lib/format';
+import { messages } from '@/lib/messages';
 import type { CartDto } from '@/lib/store-types';
 import {
   addDraftItemAction,
@@ -34,6 +35,11 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
   const [postalCode, setPostalCode] = useState('');
   const [note, setNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'cardToCard' | 'cashOnDelivery'>(cart.paymentMethods.cardToCard ? 'cardToCard' : 'cashOnDelivery');
+  const [fulfillmentMethod, setFulfillmentMethod] = useState<'shipping' | 'pickup'>('shipping');
+  const needsAddress = fulfillmentMethod === 'shipping';
+  // Same rule as the server (OrderPricing): no shipping fee for cash on delivery or pickup.
+  const shippingFee = paymentMethod === 'cashOnDelivery' || !needsAddress ? 0 : cart.shippingFee;
+  const total = cart.total - cart.shippingFee + shippingFee;
 
   function applyOutcome(outcome: { ok: true; value: CartDto } | { ok: false; message: string }) {
     if (outcome.ok) {
@@ -63,7 +69,7 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
 
   function place() {
     startTransition(async () => {
-      const outcome = await placeDraftOrderAction({ fullName, mobile, province, city, address, postalCode, note, paymentMethod, expectedTotal: cart.total });
+      const outcome = await placeDraftOrderAction({ fullName, mobile, province, city, address, postalCode, note, paymentMethod, fulfillmentMethod, expectedTotal: total });
       if (outcome.ok) {
         setPlaced({ number: outcome.value.number, accessToken: outcome.value.accessToken });
         setError(null);
@@ -97,6 +103,11 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
           >
             {copied ? t.copied : t.copyLink}
           </button>
+          {/* The invoice of a phone order: the same printable sheet as the admin print screen, reached with the order's own
+              token, so it needs no order id and is the very link the customer gets. */}
+          <Link href={`/order/${placed.accessToken}/invoice`} className="ui-control" target="_blank" rel="noopener">
+            {messages.viewInvoice}
+          </Link>
           <Link href="/admin/orders/new" className="ui-control">
             {t.another}
           </Link>
@@ -177,7 +188,7 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
         </FormGrid>
 
         <p>
-          {t.subtotal}: {formatNumber(cart.subtotal)} — {t.shippingFee}: {formatNumber(cart.shippingFee)} — <strong>{t.total}: {formatNumber(cart.total)}</strong>
+          {t.subtotal}: {formatNumber(cart.subtotal)} — {t.shippingFee}: {formatNumber(shippingFee)} — <strong>{t.total}: {formatNumber(total)}</strong>
         </p>
       </section>
 
@@ -185,21 +196,30 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
         <FormGrid columns="pair">
           <TextField name="fullName" label={t.fullName} required value={fullName} onChange={(e) => setFullName(e.target.value)} />
           <TextField name="mobile" label={t.mobile} required ltr value={mobile} onChange={(e) => setMobile(e.target.value)} />
-          <TextField name="province" label={t.province} required value={province} onChange={(e) => setProvince(e.target.value)} />
-          <TextField name="city" label={t.city} required value={city} onChange={(e) => setCity(e.target.value)} />
-        </FormGrid>
-        <TextAreaField name="address" label={t.address} required value={address} onChange={(e) => setAddress(e.target.value)} />
-        <FormGrid columns="pair">
-          <TextField name="postalCode" label={t.postalCode} required ltr value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
+          <SelectField name="fulfillmentMethod" label={messages.fulfillmentMethod} value={fulfillmentMethod} onChange={(e) => setFulfillmentMethod(e.target.value as 'shipping' | 'pickup')}>
+            <option value="shipping">{messages.fulfillments.shipping}</option>
+            <option value="pickup">{messages.fulfillments.pickup}</option>
+          </SelectField>
           <SelectField name="paymentMethod" label={t.paymentMethod} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'cardToCard' | 'cashOnDelivery')}>
             {cart.paymentMethods.cardToCard && <option value="cardToCard">{t.cardToCard}</option>}
             {cart.paymentMethods.cashOnDelivery && <option value="cashOnDelivery">{t.cashOnDelivery}</option>}
           </SelectField>
         </FormGrid>
+        {/* Address fields only for a shipped order; a pickup order has no address. */}
+        {needsAddress && (
+          <>
+            <FormGrid columns="pair">
+              <TextField name="province" label={t.province} required value={province} onChange={(e) => setProvince(e.target.value)} />
+              <TextField name="city" label={t.city} required value={city} onChange={(e) => setCity(e.target.value)} />
+            </FormGrid>
+            <TextAreaField name="address" label={t.address} required value={address} onChange={(e) => setAddress(e.target.value)} />
+            <TextField name="postalCode" label={t.postalCode} ltr value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
+          </>
+        )}
         <TextAreaField name="note" label={t.note} value={note} onChange={(e) => setNote(e.target.value)} />
 
         <FormActions>
-          <Button type="button" loading={pending} onClick={place} disabled={pending || cart.lines.length === 0 || !fullName || !mobile || !province || !city || !address || !postalCode}>
+          <Button type="button" loading={pending} onClick={place} disabled={pending || cart.lines.length === 0 || !fullName || !mobile || (needsAddress && (!province || !city || !address))}>
             {pending ? t.placing : t.place}
           </Button>
         </FormActions>

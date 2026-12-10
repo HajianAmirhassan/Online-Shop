@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { HomeBlocks } from '@/components/home/HomeBlocks';
+import { HomeExperience } from '@/components/home/HomeExperience';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductCard } from '@/components/ProductCard';
 import { getCategoryTree, getProducts } from '@/lib/catalog';
@@ -20,7 +21,7 @@ const NEWEST_COUNT = 8;
 async function HomeJsonLd() {
   const info = await getStoreInfo();
   if (!info) return null;
-  return <JsonLd data={contactJsonLd({ phone: info.storePhone, address: info.storeAddress, hours: info.workingHours, instagram: info.instagramHandle })} />;
+  return <JsonLd data={contactJsonLd({ phone: info.storePhone, address: info.storeAddress, instagram: info.instagramHandle })} />;
 }
 
 export default async function HomePage() {
@@ -28,23 +29,25 @@ export default async function HomePage() {
   // The configured blocks, in order; with none configured (or the API unreachable) the built-in home page below.
   if (home.blocks.length > 0) {
     return (
-      <>
+      <HomeExperience>
+        <span id="home-start" />
         <h1 className="ui-visually-hidden">{seo.siteName}</h1>
         <HomeJsonLd />
         <HomeBlocks blocks={home.blocks} />
-      </>
+      </HomeExperience>
     );
   }
 
   const [categories, newest] = await Promise.all([getCategoryTree(), getProducts({ inStock: true, pageSize: NEWEST_COUNT })]);
 
   return (
-    <div className="ui-container ui-section ui-stack">
+    <HomeExperience>
+    <div id="home-start" className="ui-container ui-section ui-stack">
       <HomeJsonLd />
       <h1 className="ui-heading-1">{site.name}</h1>
       <p className="ui-text-muted">{site.description}</p>
 
-      <section aria-labelledby="cats">
+      <section data-home-block aria-labelledby="cats">
         <h2 id="cats" className="ui-heading-3">
           {messages.categories}
         </h2>
@@ -70,5 +73,6 @@ export default async function HomePage() {
         </section>
       )}
     </div>
+    </HomeExperience>
   );
 }

@@ -1,4 +1,4 @@
-import type { OrderDto, OrderStatus, PaymentMethod, PaymentStatus } from '../store-types';
+import type { FulfillmentMethod, OrderDto, OrderStatus, PaymentMethod, PaymentStatus } from '../store-types';
 
 /** DTOs of `/api/v1/admin/*` (enums are camelCase strings). */
 
@@ -44,6 +44,9 @@ export interface AdminOrderListItem {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  fulfillmentMethod: FulfillmentMethod;
+  /** "shop" (the customer's own checkout) or "admin" (a phone order placed from the admin panel, G3). */
+  source: 'shop' | 'admin';
   fullName: string;
   mobile: string;
   total: number;
@@ -153,6 +156,7 @@ export interface AdminProductListItem {
   variantCount: number;
   minPrice: number | null;
   totalStock: number;
+  viewCount: number;
   updatedAtUtc: string;
 }
 

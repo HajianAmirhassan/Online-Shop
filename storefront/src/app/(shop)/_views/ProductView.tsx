@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { addToCartAction } from '@/app/(shop)/cart/actions';
@@ -11,20 +12,56 @@ import { Price } from '@/components/Price';
 import { ProductGallery } from '@/components/ProductGallery';
 import { SpecsTable, type SpecRow } from '@/components/SpecsTable';
 import { VariantSelector } from '@/components/VariantSelector';
-import { getProduct, type ProductDetailDto, type VariantDto } from '@/lib/catalog';
+import { ProductCard, ProductCardsSkeleton } from '@/components/ProductCard';
+import { getProduct, getProducts, relatedProducts, type ProductDetailDto, type VariantDto } from '@/lib/catalog';
 import { messages } from '@/lib/messages';
 import type { SearchParams } from '@/lib/paging';
-import { absoluteUrl, pageMetadata, productJsonLd, withSeoOverrides, type Availability } from '@/lib/seo';
+import { absoluteUrl, entityMetaDescription, pageMetadata, productJsonLd, withSeoOverrides, type Availability } from '@/lib/seo';
 import { getEntitySeo } from '@/lib/entity-seo';
 import { CompareButton } from '@/components/CompareButton';
-import { ReviewsSection } from '@/components/ReviewsSection';
+import { ProductAssurances } from '@/components/ProductAssurances';
+import { ReviewStars, ReviewsSection } from '@/components/ReviewsSection';
 import { getProductReviews } from '@/lib/reviews';
 import { FaqSection } from '@/components/FaqSection';
 import { seoDefaults } from '@/lib/site-config';
 import { getStoreInfo } from '@/lib/store-info';
 import { pickVariant, selectionFromParams, variantQuery } from '@/lib/variants';
+import { formatNumber } from '@/lib/format';
+import { reviewMessages } from '@/lib/review-messages';
+import styles from './ProductView.module.css';
+import { ProductViewCounter } from './ProductViewCounter';
 
 type Props = { slug: string; searchParams: SearchParams };
+
+async function RelatedProducts({ categorySlug, currentSlug }: { categorySlug: string; currentSlug: string }) {
+  const page = await getProducts({ category: categorySlug, pageSize: 8 }).catch(() => null);
+  const items = relatedProducts(page?.items ?? [], currentSlug);
+  if (items.length === 0) return null;
+
+  return (
+    <section className="ui-stack" aria-labelledby="related-products-heading" data-reveal>
+      <h2 id="related-products-heading" className="ui-heading-3">
+        {messages.relatedProducts}
+      </h2>
+      <div className="ui-product-grid">
+        {items.map((item) => (
+          <ProductCard key={item.slug} product={item} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function RelatedProductsSkeleton() {
+  return (
+    <section className="ui-stack" aria-labelledby="related-products-heading" aria-busy="true">
+      <h2 id="related-products-heading" className="ui-heading-3">
+        {messages.relatedProducts}
+      </h2>
+      <ProductCardsSkeleton count={4} />
+    </section>
+  );
+}
 
 export async function productMetadata({ slug }: Props): Promise<Metadata> {
   const product = await getProduct(slug);
@@ -37,7 +74,7 @@ export async function productMetadata({ slug }: Props): Promise<Metadata> {
       {
         siteName: defaults.siteName,
         title: product.name,
-        description: product.description ?? product.name,
+        description: entityMetaDescription(product.description, product.name),
         path: product.path,
         image: product.images[0] ? absoluteUrl(product.images[0].url) : defaults.image,
       },
@@ -75,7 +112,7 @@ export async function ProductView({ slug, searchParams }: Props) {
       <JsonLd
         data={productJsonLd({
           name: product.name,
-          description: product.description ?? product.name,
+          description: product.description,
           path: basePath,
           images: product.images.map((image) => absoluteUrl(image.url)),
           brand: product.brand?.name,
@@ -97,12 +134,29 @@ export async function ProductView({ slug, searchParams }: Props) {
         ]}
       />
 
-      <div className="ui-product-layout">
+      <div className="ui-product-layout" data-reveal>
         <ProductGallery images={product.images} name={product.name} />
 
-        <div className="ui-stack">
-          <h1 className="ui-heading-2">{product.name}</h1>
-          {product.brand && <p className="ui-text-muted">{product.brand.name}</p>}
+        <div className={`ui-stack ${styles.detailsPanel}`}>
+          <div className={styles.productHeader}>
+            <h1 className={`ui-heading-2 ${styles.productTitle}`}>{product.name}</h1>
+            <div className={styles.productMeta}>
+              {product.brand && <p className={styles.brand}>{product.brand.name}</p>}
+              <ProductViewCounter slug={product.slug} initialCount={product.viewCount} className={styles.viewCount} />
+              {product.status === 'published' && (
+                <a className={styles.reviewLink} href="#reviews">
+                  {reviews.count > 0 ? (
+                    <>
+                      <ReviewStars rating={reviews.average} />
+                      <span>{reviewMessages.summary(formatNumber(reviews.average), formatNumber(reviews.count))}</span>
+                    </>
+                  ) : (
+                    reviewMessages.none
+                  )}
+                </a>
+              )}
+            </div>
+          </div>
 
           {archived ? (
             <Alert variant="warning" heading={messages.discontinued}>
@@ -111,7 +165,7 @@ export async function ProductView({ slug, searchParams }: Props) {
             </Alert>
           ) : (
             variant && (
-              <>
+              <div className={styles.purchaseDetails}>
                 {product.axes.length > 0 && (
                   <VariantSelector basePath={basePath} axes={product.axes} variants={product.variants} selected={variant} />
                 )}
@@ -129,13 +183,15 @@ export async function ProductView({ slug, searchParams }: Props) {
                 ) : (
                   <Badge>{messages.outOfStock}</Badge>
                 )}
-              </>
+              </div>
             )
           )}
 
           <CompareButton slug={product.slug} returnTo={basePath} />
 
-          <section aria-labelledby="specs" className="ui-stack">
+          {!archived && <ProductAssurances info={storeInfo} />}
+
+          <section aria-labelledby="specs" className={`ui-stack ${styles.specs}`}>
             <h2 id="specs" className="ui-heading-4">
               {messages.specs}
             </h2>
@@ -145,13 +201,18 @@ export async function ProductView({ slug, searchParams }: Props) {
       </div>
 
       {product.description && (
-        <section aria-labelledby="desc" className="ui-prose">
+        <section aria-labelledby="desc" className={`ui-prose ${styles.description}`}>
           <h2 id="desc">{messages.description}</h2>
           <p>{product.description}</p>
         </section>
       )}
       <FaqSection items={seo.faq} />
       {product.status === 'published' && <ReviewsSection productSlug={product.slug} reviews={reviews} />}
+      {category && (
+        <Suspense fallback={<RelatedProductsSkeleton />}>
+          <RelatedProducts categorySlug={category.slug} currentSlug={product.slug} />
+        </Suspense>
+      )}
     </div>
   );
 }

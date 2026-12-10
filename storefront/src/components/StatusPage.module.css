@@ -1,0 +1,94 @@
+/* Status pages (404, 410, 500, 503): one centred card, a status badge, the headline, then the ways on.
+   Swiss/minimal: whitespace and hierarchy do the work, no illustration to load. Logical properties only. */
+.root {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+}
+
+/* A badge states the code; it is text, not a decorative numeral, so a screen reader reads it with everything else. */
+.code {
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.title {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.text {
+  margin: 0;
+  max-inline-size: 34rem;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.search {
+  inline-size: min(24rem, 100%);
+  text-align: start;
+}
+
+.actions {
+  justify-content: center;
+}
+
+/* "Useful links" as chips: a dead URL usually means the visitor wanted one of these. */
+.links {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height-sm);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    background var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
+}
+
+.links a:hover {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.linksTitle {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.divider {
+  inline-size: 100%;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--color-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .links a {
+    transition: none;
+  }
+}

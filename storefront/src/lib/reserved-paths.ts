@@ -16,6 +16,8 @@ export const RESERVED_SEGMENTS = [
   'fonts',
   'gone',
   'health',
+  'home',
+  'maintenance',
   'media',
   'order',
   'robots.txt',

@@ -180,7 +180,8 @@ export async function adminGet<T>(path: string): Promise<T | null> {
   const result = await adminFetch<T>('GET', path);
   if (result.ok) return result.body;
   if (result.status === 404) return null;
-  if (result.status === 403) throw new Error('Your account lacks the permission for this page.');
+  // A missing permission is not a failure to report as "something went wrong": the page says which account lacks what.
+  if (result.status === 403) redirect('/admin/forbidden');
   throw new Error(`GET ${path} returned ${result.status}`);
 }
 

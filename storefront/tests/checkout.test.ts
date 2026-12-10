@@ -119,11 +119,12 @@ describe('form input parsing', () => {
 describe('indexing rules', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('robots.txt (production) disallows the cart, checkout and order pages', () => {
+  it('robots.txt keeps public noindex pages crawlable and disallows private order pages', () => {
     vi.stubEnv('SITE_ENV', 'production');
     const rules = robots().rules;
     const disallow = ([] as string[]).concat(...(Array.isArray(rules) ? rules : [rules]).map((r) => r.disallow ?? []));
-    expect(disallow).toEqual(expect.arrayContaining(['/cart', '/checkout', '/order']));
+    expect(disallow).toEqual(expect.arrayContaining(['/order']));
+    for (const path of ['/cart', '/checkout', '/account', '/search']) expect(disallow).not.toContain(path);
   });
 
   it('the dev server does not log order URLs (they contain the access token)', () => {

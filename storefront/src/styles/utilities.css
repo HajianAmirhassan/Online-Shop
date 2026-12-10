@@ -163,8 +163,55 @@
 
 .ui-surface {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
+  /* The hairline is the ring, not a border, so the soft shadow can sit outside it without a visible seam. */
+  box-shadow: var(--ring-soft), var(--shadow-soft);
+}
+
+/* Panels that react to the pointer (cards, tiles, clickable rows): raise on hover, settle back on press. */
+.ui-surface--lift {
+  transition:
+    box-shadow var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-spring);
+}
+
+.ui-surface--lift:hover {
+  box-shadow: var(--ring-soft), var(--shadow-pop);
+  transform: translateY(-3px);
+}
+
+.ui-surface--lift:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* Lists in the interface are never bulleted: a marker adds noise and mirrors badly in RTL. Add `.ui-list-rows` for a
+   key/value list, where each row is separated by a hairline instead. */
+.ui-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ui-list-rows {
+  gap: 0;
+}
+
+.ui-list-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.ui-list-rows > li:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
 }
 
 /* Mirror directional icons (previous/next chevrons) in RTL. */

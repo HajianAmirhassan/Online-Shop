@@ -2,8 +2,11 @@
   position: sticky;
   inset-block-start: 0;
   z-index: var(--z-header);
-  background: var(--color-surface);
-  border-block-end: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  border-block-end: 1px solid color-mix(in srgb, var(--color-primary) 12%, var(--color-border));
+  box-shadow: var(--shadow-sm);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .bar {
@@ -163,25 +166,68 @@
   padding: 0;
   list-style: none;
 }
+.primary ul {
+  min-block-size: 3.5rem;
+  align-items: center;
+  gap: var(--space-1);
+}
 
 .primary a {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--control-height);
-  padding-inline: var(--space-3);
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-full);
   color: var(--color-text-muted);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
-  border-block-end: 2px solid transparent;
+  transition: background var(--duration-base) var(--ease-standard), color var(--duration-base) var(--ease-standard);
 }
 
 .primary a:hover,
 .primary a.active {
   color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
-.primary a.active {
-  border-block-end-color: var(--color-primary);
+/* A menu with a submenu is one pill, not a link next to a loose arrow: the row paints the highlight and the link and the
+   arrow inside it stay transparent, so hovering either one lights the whole item. */
+.primary .hasSub {
+  border-radius: var(--radius-full);
+  transition: background var(--duration-base) var(--ease-standard);
+}
+
+.primary .hasSub:hover,
+.primary .hasSub:focus-within,
+.primary .hasSub:has(.subToggle[aria-expanded='true']) {
+  background: var(--color-primary-soft);
+}
+
+.primary .hasSub:hover a,
+.primary .hasSub:focus-within a,
+.primary .hasSub:has(.subToggle[aria-expanded='true']) a,
+.primary .hasSub a.active {
+  color: var(--color-primary);
+  background: transparent;
+}
+
+.primary .hasSub > a {
+  padding-inline-end: var(--space-1);
+}
+
+.primary .subToggle {
+  min-inline-size: 0;
+  padding-inline: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  transition: background var(--duration-base) var(--ease-standard), color var(--duration-base) var(--ease-standard);
+}
+
+.chevron {
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.subToggle[aria-expanded='true'] .chevron {
+  transform: rotate(-135deg) translateY(-2px);
 }
 
 .drawerNav {
@@ -255,13 +301,32 @@
   inline-size: max-content;
   min-inline-size: 14rem;
   max-inline-size: 22rem;
-  margin: 0;
+  margin-block-start: var(--space-1);
   padding: var(--space-2);
   list-style: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: dropdownIn var(--duration-fast) var(--ease-standard);
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary .hasSub,
+  .chevron {
+    transition: none;
+  }
+
+  .primary .dropdown {
+    animation: none;
+  }
 }
 
 .primary .dropdown a,

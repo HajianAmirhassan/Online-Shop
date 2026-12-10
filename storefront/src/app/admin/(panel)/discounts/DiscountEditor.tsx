@@ -5,6 +5,7 @@ import { INITIAL_FORM_STATE } from '@/lib/admin/form-state';
 import { adminMessages } from '@/lib/admin/messages';
 import type { AdminDiscount, DiscountType } from '@/lib/admin/types';
 import { CheckField, Form, FormActions, FormGrid, FormSection, RequiredNote, SelectField, SubmitButton, TextField } from '@/components/form';
+import { JalaliDateInput } from '@/components/JalaliDateInput';
 import { FormBanner } from '../../_components/FormBits';
 import { deleteDiscountAction, saveDiscountAction } from './actions';
 
@@ -47,7 +48,7 @@ export function DiscountEditor({ discount }: { discount?: AdminDiscount }) {
           <label htmlFor="expiresAt" className="ui-label">
             {t.expiresAt}
           </label>
-          <input id="expiresAt" type="date" name="expiresAt" className="ui-control" defaultValue={discount?.expiresAtUtc?.slice(0, 10) ?? ''} dir="ltr" />
+          <JalaliDateInput id="expiresAt" name="expiresAt" className="ui-control" defaultValue={discount?.expiresAtUtc?.slice(0, 10)} />
           <p className="ui-hint">{t.expiresAtHint}</p>
         </div>
 

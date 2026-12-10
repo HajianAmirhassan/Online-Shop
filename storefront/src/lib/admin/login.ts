@@ -51,19 +51,23 @@ export async function apiAdminLogin(username: string, password: string): Promise
 }
 
 async function fetchPermissions(auth: string, forwarded: Record<string, string>): Promise<string[] | null> {
+  let response: Response;
   try {
-    const response = await fetch(`${apiBaseUrl()}/api/v1/admin/me`, {
+    response = await fetch(`${apiBaseUrl()}/api/v1/admin/me`, {
       headers: { ...forwarded, accept: 'application/json', cookie: `shop_auth=${auth}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!response.ok) return null;
-    const body = (await response.json()) as { result?: { permissions?: string[] } };
-    const list = body.result?.permissions;
-    return Array.isArray(list) && list.length > 0 ? list : null;
-  } catch {
-    return null;
+  } catch (error) {
+    throw new ApiUnavailableError('GET /admin/me failed', { cause: error });
   }
+  if (response.status === 401 || response.status === 403) return null;
+  if (response.status >= 500) throw new ApiUnavailableError(`GET /admin/me returned ${response.status}`);
+  if (!response.ok) throw new Error(`GET /admin/me returned ${response.status}`);
+
+  const body = (await response.json()) as { result?: { permissions?: string[] } };
+  const list = body.result?.permissions;
+  return Array.isArray(list) && list.length > 0 ? list : null;
 }
 
 async function endSession(auth: string, forwarded: Record<string, string>) {

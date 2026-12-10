@@ -10,6 +10,7 @@ import {
   BLOCK_TYPES,
   FEATURE_ICONS,
   HERO_OVERLAYS,
+  HERO_TRANSITIONS,
   HOME_LIMITS,
   ROW_LIMIT_OPTIONS,
   ROW_SOURCES,
@@ -30,6 +31,9 @@ import {
   type RowSource,
 } from '@/lib/admin/site-home-model';
 import { siteEditorMessages } from '@/lib/admin/site-messages';
+
+/** The hero's slide cap, matching the API's 2..8 range. */
+const MAX_SLIDES_OPTIONS = [2, 3, 4, 5, 6, 7, 8] as const;
 import type { AdminSiteDocument, HomePayload, SiteMediaInfo } from '@/lib/admin/site-types';
 import { formatNumber } from '@/lib/format';
 import { LinkField } from '../_components/LinkField';
@@ -118,6 +122,29 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
             {AUTOPLAY_OPTIONS.map((s) => (
               <option key={s} value={s}>
                 {s === 0 ? t.heroAutoplayOff : t.heroAutoplaySec(formatNumber(s))}
+              </option>
+            ))}
+          </SelectField>
+          <CheckField
+            name={`${base}.autoFill`}
+            label={t.heroAutoFill}
+            hint={t.heroAutoFillHint}
+            checked={data.autoFill}
+            onChange={(e) => set({ ...data, autoFill: e.target.checked })}
+          />
+          {data.autoFill && (
+            <SelectField name={`${base}.maxSlides`} label={t.heroMaxSlides} value={data.maxSlides} onChange={(e) => set({ ...data, maxSlides: Number(e.target.value) })}>
+              {MAX_SLIDES_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {formatNumber(n)}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          <SelectField name={`${base}.transition`} label={t.heroTransition} hint={t.heroTransitionHint} value={data.transition} onChange={(e) => set({ ...data, transition: e.target.value as typeof data.transition })}>
+            {HERO_TRANSITIONS.map((tr) => (
+              <option key={tr} value={tr}>
+                {t.transitions[tr]}
               </option>
             ))}
           </SelectField>

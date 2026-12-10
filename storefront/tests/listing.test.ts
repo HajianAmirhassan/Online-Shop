@@ -149,6 +149,13 @@ describe('robots and canonical rules', () => {
     expect(pageMetadata({ title: 't', description: 'd', path: '/search', noindex: true }).robots).toEqual({ index: false, follow: false });
   });
 
+  it('omits empty descriptions instead of duplicating a product or category name', () => {
+    const meta = pageMetadata({ title: 'کالای نمونه', description: '', path: '/product/sample' });
+    expect(meta).not.toHaveProperty('description');
+    expect(meta.openGraph).not.toHaveProperty('description');
+    expect(meta.twitter).not.toHaveProperty('description');
+  });
+
   it('hasFiltersOrSort treats sort as a non-indexable param', () => {
     expect(hasFiltersOrSort(parseListing({ sort: 'price-desc' }, allowed).state)).toBe(true);
     expect(hasFiltersOrSort(parseListing({ page: '4' }, allowed).state)).toBe(false);

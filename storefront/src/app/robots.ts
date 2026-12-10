@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
   // Anything that is not the production site tells every crawler to stay away.
   if (!isProductionSite()) return { rules: { userAgent: '*', disallow: '/' } };
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/cart', '/checkout', '/order', '/account', '/search', '/admin', '/api'] },
+    rules: { userAgent: '*', allow: '/', disallow: ['/order', '/admin', '/api'] },
     sitemap: absoluteUrl('/sitemap.xml'),
   };
 }

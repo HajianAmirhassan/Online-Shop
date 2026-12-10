@@ -75,6 +75,11 @@ describe('contrastReport', () => {
     expect(report.find((item) => item.id === 'hero-overlay-strong')?.ok).toBe(true);
   });
 
+  it('covers the hero caption backdrop panel standalone', () => {
+    const report = contrastReport(SEED);
+    expect(report.find((item) => item.id === 'hero-caption-backdrop')?.ok).toBe(true);
+  });
+
   it('names the failing pair and the ratio in Persian', () => {
     const report = contrastReport({ ...SEED, primary: '#d8c831' });
     const failing = report.find((item) => item.id === 'primary-background');

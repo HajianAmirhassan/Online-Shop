@@ -4,6 +4,7 @@ import { adminMessages } from '@/lib/admin/messages';
 import type { Dashboard } from '@/lib/admin/types';
 import { formatNumber, formatToman } from '@/lib/format';
 import styles from '../admin.module.css';
+import { Icon } from '@/components/Icon';
 
 const t = adminMessages.dashboard;
 
@@ -58,13 +59,18 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1 className="ui-heading-2">{adminMessages.nav.dashboard}</h1>
-      <div className={styles.cards}>
+      <header className={styles.dashboardHeading}>
+        <span className={styles.headingIcon}><Icon name="home" /></span>
+        <div><p className={styles.eyebrow}>{adminMessages.title}</p><h1 className="ui-heading-2">{adminMessages.nav.dashboard}</h1></div>
+      </header>
+      <div className={`row g-3 ${styles.metrics}`}>
         {cards.map((card) => (
-          <Link key={card.label} href={card.href} className={styles.card}>
+          <div key={card.label} className="col-12 col-sm-6 col-xl-4">
+          <Link href={card.href} className={styles.card}>
+            <span className={styles.cardLabel}>{card.label}<Icon name="chevron-start" /></span>
             <span className={styles.cardNumber}>{card.value}</span>
-            <span>{card.label}</span>
           </Link>
+          </div>
         ))}
       </div>
 
@@ -78,9 +84,9 @@ export default async function DashboardPage() {
       <nav className={styles.panel} aria-label={t.quickActions}>
         <h2 className="ui-heading-4">{t.quickActions}</h2>
         <div className={styles.quickActions}>
-          {data.draftProducts !== null && <Link href="/admin/products/new">{t.newProduct}</Link>}
-          {data.orders && <Link href="/admin/orders">{t.viewOrders}</Link>}
-          {data.draftProducts !== null && <Link href="/admin/products/transfer">{t.transferProducts}</Link>}
+          {data.draftProducts !== null && <Link href="/admin/products/new"><Icon name="plus" />{t.newProduct}</Link>}
+          {data.orders && <Link href="/admin/orders"><Icon name="package" />{t.viewOrders}</Link>}
+          {data.draftProducts !== null && <Link href="/admin/products/transfer"><Icon name="refresh" />{t.transferProducts}</Link>}
         </div>
       </nav>
     </>

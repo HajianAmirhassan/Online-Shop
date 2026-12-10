@@ -227,3 +227,26 @@ input.ui-check:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Lists in the interface carry no bullet: a marker is noise next to a link or a key/value row, and it mirrors badly in
+   RTL. Written content keeps its real bullets, so the markdown inside .ui-prose opts back in. */
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-prose ul,
+.ui-prose ol {
+  padding-inline-start: 1.5em;
+  list-style: revert;
+}
+
+/* Printing any page (an invoice, a page saved as PDF): only the page content belongs on paper, never the site header,
+   footer, announcement bar or admin sidebar. Every page puts its content inside <main>. */
+@media print {
+  body > *:not(main) {
+    display: none;
+  }
+}

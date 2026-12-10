@@ -7,19 +7,36 @@ const categories = [
 ];
 
 describe('buildMenu', () => {
-  it('is today\'s menu (categories + blog) when nothing is configured', () => {
+  it('is the categories plus the blog when nothing is configured', () => {
     expect(buildMenu([], categories)).toEqual([
-      { label: 'لامپ', href: '/category/lamps' },
+      { label: 'لامپ', href: '/category/lamps', children: [{ label: 'ال‌ای‌دی', href: '/category/led' }] },
       { label: 'لوستر', href: '/shop/chandeliers' },
       { label: 'وبلاگ', href: '/blog' },
     ]);
   });
 
-  it('expands an "all categories" entry into the category tree and ignores its own children', () => {
+  it('replaces an "all categories" entry with one top-level menu per category, dropping its own label and children', () => {
     const menu = buildMenu([{ label: 'فروشگاه', link: '/', allCategories: true, children: [{ label: 'x', link: '/x' }] }], categories);
-    expect(menu).toHaveLength(1);
-    expect(menu[0].children?.map((c) => c.href)).toEqual(['/category/lamps', '/shop/chandeliers']);
-    expect(menu[0].children?.[0].children).toEqual([{ label: 'ال‌ای‌دی', href: '/category/led' }]);
+    expect(menu.map((node) => node.label)).toEqual(['لامپ', 'لوستر']);
+    expect(menu[0].children).toEqual([{ label: 'ال‌ای‌دی', href: '/category/led' }]);
+    // A category with no subcategories is a plain link, not an empty dropdown.
+    expect(menu[1].children).toBeUndefined();
+  });
+
+  it('keeps the entries around an "all categories" one in order', () => {
+    const menu = buildMenu(
+      [
+        { label: 'خانه', link: '/', allCategories: false, children: [] },
+        { label: 'فروشگاه', link: '/', allCategories: true, children: [] },
+        { label: 'تماس', link: '/contact', allCategories: false, children: [] },
+      ],
+      categories,
+    );
+    expect(menu.map((node) => node.label)).toEqual(['خانه', 'لامپ', 'لوستر', 'تماس']);
+  });
+
+  it('drops an "all categories" entry when there are no categories', () => {
+    expect(buildMenu([{ label: 'فروشگاه', link: '/', allCategories: true, children: [] }], [])).toEqual([]);
   });
 
   it('keeps configured links and one level of children', () => {

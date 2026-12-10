@@ -22,12 +22,13 @@ import {
 } from '@/lib/listing';
 import { messages } from '@/lib/messages';
 import { isPageInRange, type SearchParams } from '@/lib/paging';
-import { collectionPageJsonLd, pageMetadata, withSeoOverrides } from '@/lib/seo';
+import { collectionPageJsonLd, entityMetaDescription, pageMetadata, withSeoOverrides } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { EMPTY_SEO, getEntitySeo } from '@/lib/entity-seo';
 import { renderMarkdown } from '@/lib/markdown';
 import { FaqSection } from '@/components/FaqSection';
 import { seoDefaults } from '@/lib/site-config';
+import styles from './CategoryView.module.css';
 
 /** `path` is the category's current public path (the listing's base: filters, sort and paging are appended to it). */
 type Props = { slug: string; path: string; searchParams: SearchParams };
@@ -71,7 +72,7 @@ export async function categoryMetadata(props: Props): Promise<Metadata> {
         siteName: defaults.siteName,
         image: defaults.image,
         title: result.page > 1 ? messages.listingPageTitle(category.name, formatNumber(result.page)) : category.name,
-        description: category.description || category.name,
+        description: entityMetaDescription(category.description, category.name),
         path: listingHref(basePath, state),
         ...listingIndexing(state),
       },
@@ -99,21 +100,23 @@ export async function CategoryView(props: Props) {
         ]}
       />
       {result.items.length > 0 && <JsonLd data={collectionPageJsonLd(result.items.map((p) => ({ name: p.name, path: p.path })))!} />}
-      <h1 className="ui-heading-2">{category.name}</h1>
-      {category.description && <p className="ui-text-muted">{category.description}</p>}
-      {category.children.length > 0 && (
-        <nav aria-label={messages.subcategories}>
-          <ul className="ui-cluster">
-            {category.children.map((child) => (
-              <li key={child.slug}>
-                <Link href={child.path}>{child.name}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <header className={styles.intro} data-reveal>
+        <h1 className={`ui-heading-2 ${styles.title}`}>{category.name}</h1>
+        {category.description && <p className={`ui-text-muted ${styles.description}`}>{category.description}</p>}
+        {category.children.length > 0 && (
+          <nav aria-label={messages.subcategories}>
+            <ul className={styles.subcategories}>
+              {category.children.map((child) => (
+                <li key={child.slug}>
+                  <Link href={child.path}>{child.name}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </header>
 
-      <div className="ui-listing-layout">
+      <div className="ui-listing-layout" data-reveal>
         <aside aria-label={messages.filters}>
           <ListingFilters basePath={basePath} state={state} facets={result.facets} allFacets={allFacets} />
         </aside>
@@ -149,7 +152,7 @@ export async function CategoryView(props: Props) {
       </div>
 
       {seo.intro && (
-        <section aria-labelledby="guide" className="ui-stack">
+        <section aria-labelledby="guide" className="ui-stack" data-reveal>
           <h2 id="guide" className="ui-heading-3">
             {messages.guideTitle}
           </h2>

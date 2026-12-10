@@ -14,6 +14,7 @@ const product = (over: Partial<ProductDetailDto> & { slug: string }): ProductDet
   variants: [{ id: 1, sku: `${over.slug}-1`, price: 100_000, compareAtPrice: null, inStock: true, attributes: {} }],
   specs: [],
   updatedAtUtc: '2026-11-01T00:00:00',
+  viewCount: 0,
   ...over,
 });
 

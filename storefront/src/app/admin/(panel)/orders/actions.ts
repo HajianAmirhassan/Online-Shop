@@ -30,6 +30,17 @@ export async function advanceStatusAction(_previous: FormState, formData: FormDa
   return post(id, 'status', { status }, submittedFrom(formData));
 }
 
+export async function setShipmentDetailsAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const id = orderId(formData);
+  if (id === null) return failState(adminMessages.failed);
+  return post(
+    id,
+    'shipment',
+    { carrier: String(formData.get('carrier') ?? ''), trackingNumber: String(formData.get('trackingNumber') ?? '') },
+    submittedFrom(formData),
+  );
+}
+
 /** Cancelling a PAID order needs the explicit acknowledgement, enforced here and not only in the browser. */
 export async function cancelOrderAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const id = orderId(formData);

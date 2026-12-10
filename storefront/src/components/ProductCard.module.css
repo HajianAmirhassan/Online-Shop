@@ -1,27 +1,26 @@
 
 .host { display: block; block-size: 100%; }
 .card {
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--color-primary) 4%, transparent);
   position: relative;
   display: flex;
   flex-direction: column;
   block-size: 100%;
   overflow: hidden;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  /* The hairline is part of the shadow (see .ui-surface), so the card's shell has no hard edge. */
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
+  box-shadow: var(--ring-soft), var(--shadow-soft);
   transition:
-    box-shadow var(--duration-base) var(--ease-standard),
-    border-color var(--duration-base) var(--ease-standard),
-    transform var(--duration-base) var(--ease-standard);
+    box-shadow var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-spring);
 }
 .card:hover {
-  border-color: var(--color-border-control);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+  box-shadow: var(--ring-soft), var(--shadow-pop);
+  transform: translateY(-4px);
 }
 .card:active {
-  transform: scale(0.98);
+  transform: translateY(0) scale(0.98);
 }
 .card:focus-within {
   box-shadow: var(--focus-ring);
@@ -57,6 +56,10 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+.card:hover .media img {
+  transform: scale(1.05);
 }
 .soldOut .media img {
   opacity: 0.45;
@@ -143,7 +146,7 @@
   opacity: 0.7;
 }
   
-.skeleton { overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.skeleton { overflow: hidden; border: 1px solid transparent; border-radius: var(--radius-lg); box-shadow: var(--ring-soft); background: var(--color-surface); }
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }

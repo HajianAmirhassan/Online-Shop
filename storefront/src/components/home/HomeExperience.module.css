@@ -1,0 +1,55 @@
+.home {
+  --color-bg: #faf8f4;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1eee8;
+  --color-primary-soft: #f3edf2;
+  --color-text: #28252b;
+  --color-text-muted: #625b65;
+  --radius-lg: 1rem;
+  padding-block-end: clamp(2rem, 5vw, 5rem);
+  background: var(--color-bg);
+}
+.home :global([data-home-block]) { scroll-margin-block-start: 7rem; }
+.home :global([data-home-block] > .ui-container) { padding-block: clamp(2.5rem, 6vw, 6rem); }
+.home :global([data-home-block] h2) { letter-spacing: -0.035em; font-size: clamp(1.6rem, 3.4vw, 2.75rem); line-height: 1.45; }
+/* Alternating bands keep the long page readable; the tint stays faint so product photos lead. */
+.home :global(.ui-tint) { background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface-muted) 55%, transparent), var(--color-surface-muted)); }
+.home :global([data-home-block] .ui-product-grid) { gap: clamp(1rem, 2vw, 1.75rem); }
+.backTop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  inline-size: fit-content;
+  margin: 2rem auto 0;
+  padding-inline: 1.5rem;
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  text-decoration: none;
+}
+.backTop:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.progress { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.home) { scroll-behavior: smooth; }
+}
+@supports (animation-timeline: scroll()) {
+  .progress {
+    display: block;
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 3px;
+    background: var(--color-primary);
+    transform-origin: right;
+    z-index: 100;
+    animation: reading linear both;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes reading { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+/* The parallax scales the hero image past its frame at every width, so the frame clips it. */
+@media (prefers-reduced-motion: no-preference) {
+  .home :global([data-home-hero]) { overflow: clip; }
+}
+@media (prefers-reduced-motion: reduce) { .progress { display: none; } }

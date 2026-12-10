@@ -1,17 +1,24 @@
 .hero {
+  inline-size: calc(100% - 2 * var(--space-4));
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--color-primary) 16%, transparent);
   position: relative;
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
   background: var(--color-primary);
   color: var(--color-primary-contrast);
+  --hero-duration: 700ms;
 }
 .viewport {
   position: relative;
   overflow: hidden;
 }
 .viewport:has(.withImage) {
-  aspect-ratio: 4 / 3;
+  block-size: clamp(24rem, 54svh, 34rem);
 }
 .viewport:not(:has(.withImage)) {
-  min-block-size: 16rem;
+  min-block-size: 20rem;
 }
 .slide {
   position: absolute;
@@ -20,35 +27,122 @@
   align-items: end;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 450ms var(--ease-standard);
+  transform: translate3d(calc(var(--side) * 100%), 0, 0);
+  transition: opacity var(--hero-duration) cubic-bezier(.22, .61, .36, 1), transform var(--hero-duration) cubic-bezier(.22, .61, .36, 1);
   touch-action: pan-y;
 }
 .slide.active {
   opacity: 1;
+  transform: translate3d(0, 0, 0);
   pointer-events: auto;
+  z-index: 1;
+}
+.slide.entering {
+  opacity: 0;
+  transition: none;
+}
+.slide.outgoing {
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.tFade .slide,
+.tFade .slide.active,
+.tFade .slide.outgoing {
+  transform: none;
+}
+.tZoom .slide {
+  transform: scale(1.12);
+}
+.tZoom .slide.active {
+  transform: scale(1);
+}
+.tZoom .slide.outgoing {
+  transform: scale(.96);
+}
+.tSlide .slide.outgoing {
+  opacity: .8;
 }
 .textOnly {
   align-items: center;
+  background:
+    radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--color-primary-contrast) 12%, transparent), transparent 36%),
+    linear-gradient(125deg, var(--color-primary-active), var(--color-primary) 56%, var(--color-primary-hover));
+}
+.textOnly::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset-inline-start: -7rem;
+  inset-block-start: 50%;
+  inline-size: min(70vw, 28rem);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--color-primary-contrast) 24%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5rem color-mix(in srgb, var(--color-primary-contrast) 4%, transparent),
+    0 0 0 4rem color-mix(in srgb, var(--color-primary-contrast) 3%, transparent);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.textOnly::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset-inline-end: clamp(1.5rem, 8vw, 8rem);
+  inset-block-start: 50%;
+  inline-size: min(36vw, 18rem);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--color-primary-contrast) 12%, transparent);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-primary-contrast) 10%, transparent), transparent 70%);
+  box-shadow:
+    0 0 0 1rem color-mix(in srgb, var(--color-primary-contrast) 3%, transparent),
+    0 0 0 3rem color-mix(in srgb, var(--color-primary-contrast) 2%, transparent);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.textOnly .caption {
+  position: relative;
+  z-index: 1;
+  padding-block: clamp(2rem, 7vw, 3rem);
+}
+.textOnly .captionBox {
+  position: relative;
+  max-inline-size: 43rem;
+  padding-inline-start: var(--space-5);
+}
+.textOnly .accent {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0.25rem;
+  inline-size: 0.25rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-contrast);
+  opacity: 0.8;
+}
+.textOnly .title {
+  max-inline-size: 16ch;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.25;
+}
+.textOnly .text {
+  max-inline-size: 32rem;
+  color: color-mix(in srgb, var(--color-primary-contrast) 86%, transparent);
+  font-size: clamp(1rem, 2.5vw, var(--font-size-lg));
 }
 .image {
   object-fit: cover;
 }
+.imageFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: transform var(--hero-duration) cubic-bezier(.22, .61, .36, 1);
+}
 /* Art-directed mobile image: shown only under 768px, the desktop one hidden there (see the media query below). */
 .mobileImage {
   display: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .slide.active .image {
-    animation: hero-zoom 8s var(--ease-standard) forwards;
-  }
-}
-@keyframes hero-zoom {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.06);
-  }
 }
 /* Overlay strength (HeroSlide.overlay): a dark gradient behind the caption so its white text stays readable. */
 .overlayLight::after,
@@ -61,7 +155,7 @@
   background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.05) 70%);
 }
 .overlayStrong::after {
-  background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.1) 70%);
+  background: linear-gradient(to left, rgb(0 0 0 / .78), rgb(0 0 0 / .25) 65%, transparent);
 }
 .withImage .caption {
   position: relative;
@@ -80,7 +174,9 @@
 }
 .title {
   margin: 0;
-  font-size: var(--font-size-3xl);
+  font-size: clamp(2rem, 4.5vw, 4rem);
+  text-wrap: balance;
+  letter-spacing: -0.035em;
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
 }
@@ -91,24 +187,37 @@
 .cta {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--control-height);
-  padding-inline: var(--space-5);
-  border-radius: var(--radius-md);
+  gap: var(--space-3);
+  min-block-size: 3rem;
+  padding-inline: var(--space-6);
+  border-radius: var(--radius-full);
   background: var(--color-primary-contrast);
   color: var(--color-primary);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
+  box-shadow: var(--shadow-md);
+  transition: transform var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
 .withImage .cta {
   background: #ffffff;
   color: #1a1a1a;
 }
 .cta:hover {
-  text-decoration: underline;
+  color: var(--color-primary);
+  text-decoration: none;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
 }
 .cta:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: 2px;
+}
+.ctaArrow {
+  --icon-size: 0.875rem;
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+.cta:hover .ctaArrow {
+  transform: translateX(-2px);
 }
 .controls {
   position: absolute;
@@ -191,9 +300,35 @@
 }
 @media (min-width: 768px) {
   .viewport:has(.withImage) {
-    aspect-ratio: 21 / 8;
+    block-size: clamp(25rem, 50svh, 34rem);
   }
   .caption {
     padding-block: var(--space-12);
   }
+  .viewport:not(:has(.withImage)) {
+    min-block-size: min(72svh, 42rem);
+  }
+}
+
+/* The active photo drifts slowly (Ken Burns) so a hero that sits on one slide still feels alive. */
+@media (prefers-reduced-motion: no-preference) {
+  .slide.active .image {
+    animation: kenBurns 18s ease-out both;
+  }
+  /* Same rule as the scroll parallax: the drift stays inside what the zoom hides, so no edge is ever uncovered. */
+  @keyframes kenBurns {
+    from { transform: scale(1.06) translate3d(0, 0, 0); }
+    to { transform: scale(1.14) translate3d(1.5%, -1.5%, 0); }
+  }
+}
+/* On a slide change the caption's accent, title, text and button arrive one after another, all of it inside the
+   700ms the `.enter` class lives (see TRANSITION_MS), so nothing snaps when the class comes off. */
+.enter > * {
+  animation: captionIn 480ms cubic-bezier(.22, .61, .36, 1) both;
+}
+.enter > :nth-child(2) { animation-delay: 70ms; }
+.enter > :nth-child(3) { animation-delay: 140ms; }
+.enter > :nth-child(4) { animation-delay: 210ms; }
+@keyframes captionIn {
+  from { opacity: 0; transform: translate3d(0, 1.5rem, 0); }
 }

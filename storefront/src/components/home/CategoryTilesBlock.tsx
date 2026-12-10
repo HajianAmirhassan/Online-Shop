@@ -20,10 +20,25 @@ export async function CategoryTilesBlock({ data, headingId }: { data: Data; head
         {data.items.map((item) => (
           <li key={item.slug}>
             <Link className={styles.tile} href={paths.get(item.slug) ?? `/category/${item.slug}`}>
-              {item.imageUrl ? <Image className={styles.image} src={item.imageUrl} alt="" fill sizes="(min-width: 1024px) 16rem, 50vw" /> : <Icon name="image" className={styles.placeholder} />}
+              {item.imageUrl || ['lamps', 'chandeliers', 'wall-lights'].includes(item.slug) ? <Image className={styles.image} src={item.imageUrl || (item.slug === 'lamps' ? '/home/lamps.webp' : item.slug === 'chandeliers' ? '/home/gallery.webp' : '/home/interior.webp')} alt="" fill sizes="(min-width: 1024px) 40rem, 50vw" /> : <span className={styles.placeholder}><Icon name="image" /></span>}
               <span className={styles.label}>{item.label}</span>
             </Link>
           </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function CategoryTilesSkeleton({ data, headingId }: { data: Data; headingId: string }) {
+  return (
+    <section className="ui-container ui-section" aria-labelledby={`${headingId}-loading`} aria-busy="true">
+      <h2 id={`${headingId}-loading`} className="ui-heading-3">
+        {messages.categories}
+      </h2>
+      <ul className={styles.tiles} aria-hidden="true">
+        {data.items.map((item) => (
+          <li key={item.slug} className={styles.skeleton} />
         ))}
       </ul>
     </section>

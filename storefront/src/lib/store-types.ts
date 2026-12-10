@@ -44,7 +44,8 @@ export interface CartMutationDto {
 }
 
 export type PaymentMethod = 'cardToCard' | 'cashOnDelivery';
-export type OrderStatus = 'awaitingPayment' | 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+export type FulfillmentMethod = 'shipping' | 'pickup';
+export type OrderStatus ='awaitingPayment' | 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
 export type PaymentStatus = 'unpaid' | 'paid';
 
 export interface PlacedOrderDto {
@@ -58,6 +59,7 @@ export interface OrderDto {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  fulfillmentMethod: FulfillmentMethod;
   createdAtUtc: string;
   fullName: string;
   mobile: string;
@@ -74,6 +76,7 @@ export interface OrderDto {
   total: number;
   paymentInstructions: { cardNumber: string; holderName: string; bankName: string; amount: number } | null;
   transferReference: { tracking: string; time: string; cardLast4: string } | null;
+  shipment: { carrier: string; trackingNumber: string } | null;
 }
 
 export interface ShortageLine {

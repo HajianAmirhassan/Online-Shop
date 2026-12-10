@@ -94,6 +94,7 @@ export interface PlaceDraftOrderInput {
   postalCode: string;
   note: string;
   paymentMethod: 'cardToCard' | 'cashOnDelivery';
+  fulfillmentMethod: 'shipping' | 'pickup';
   expectedTotal: number;
 }
 

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Alert } from '@/components/Alert';
 import { ButtonLink } from '@/components/Button';
+import { Icon } from '@/components/Icon';
 import { Form, SubmitButton, TextField } from '@/components/form';
 import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
@@ -38,7 +39,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
   const shortNames = cart.lines.filter((l) => shortIds.has(l.variantId)).map((l) => l.productName);
 
   return (
-    <div className="ui-container ui-section ui-stack">
+    <div className="ui-container ui-section ui-stack" data-reveal>
       <h1 className="ui-heading-2">{messages.cart}</h1>
 
       {errorKey && messages.cartErrors[errorKey] && (
@@ -54,9 +55,14 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
       {noticeKey && messages.notices[noticeKey] && <Alert variant="info">{messages.notices[noticeKey]}</Alert>}
 
       {cart.lines.length === 0 ? (
-        <div className="ui-stack">
-          <h2 className="ui-heading-4">{messages.cartEmptyTitle}</h2>
-          <p className="ui-text-muted">{messages.cartEmptyText}</p>
+        <div className={styles.emptyState}>
+          <span className={styles.emptyIcon} aria-hidden="true">
+            <Icon name="cart" />
+          </span>
+          <div className={styles.emptyCopy}>
+            <h2 className="ui-heading-4">{messages.cartEmptyTitle}</h2>
+            <p className="ui-text-muted">{messages.cartEmptyText}</p>
+          </div>
           <div>
             <ButtonLink href="/">{messages.continueShopping}</ButtonLink>
           </div>

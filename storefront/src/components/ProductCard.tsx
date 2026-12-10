@@ -102,3 +102,13 @@ export function ProductCardSkeleton() {
     </div>
   );
 }
+
+export function ProductCardsSkeleton({ count }: { count: number }) {
+  return (
+    <div className="ui-product-grid" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <ProductCardSkeleton key={index} />
+      ))}
+    </div>
+  );
+}

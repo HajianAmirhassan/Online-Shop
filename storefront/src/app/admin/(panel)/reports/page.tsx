@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Form, SubmitButton } from '@/components/form';
+import { JalaliDateInput } from '@/components/JalaliDateInput';
 import { adminGet } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import { lastNDaysRangeUtc, tehranDayRangeUtc, tehranIsoDate } from '@/lib/admin/tehran';
@@ -51,11 +52,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Form method="get" className={styles.customForm} inline>
           <label>
             {t.from}
-            <input type="date" name="from" defaultValue={tehranIsoDate(fromUtc)} required />
+            <JalaliDateInput name="from" defaultValue={tehranIsoDate(fromUtc)} required />
           </label>
           <label>
             {t.to}
-            <input type="date" name="to" defaultValue={tehranIsoDate(new Date(toUtc.getTime() - 24 * 3600_000))} required />
+            <JalaliDateInput name="to" defaultValue={tehranIsoDate(new Date(toUtc.getTime() - 24 * 3600_000))} required />
           </label>
           <SubmitButton variant="secondary">{t.apply}</SubmitButton>
         </Form>

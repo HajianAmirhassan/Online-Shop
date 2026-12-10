@@ -87,7 +87,7 @@ export interface HeroSlidePayload {
 }
 
 export type HomeBlockPayload =
-  | { id: string; type: 'hero'; enabled: boolean; data: { autoplaySeconds: number; slides: HeroSlidePayload[] } }
+  | { id: string; type: 'hero'; enabled: boolean; data: { autoplaySeconds: number; transition: string; autoFill: boolean; maxSlides: number; slides: HeroSlidePayload[] } }
   | { id: string; type: 'categoryTiles'; enabled: boolean; data: { items: { categoryId: number; label: string | null }[] } }
   | {
       id: string;

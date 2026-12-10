@@ -35,6 +35,8 @@ export const HOME_LIMITS = {
 export const AUTOPLAY_OPTIONS = [0, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export const HERO_OVERLAYS = ['none', 'light', 'strong'] as const;
 export type HeroOverlay = (typeof HERO_OVERLAYS)[number];
+export const HERO_TRANSITIONS = ['fade', 'slide', 'zoom'] as const;
+export type HeroTransition = (typeof HERO_TRANSITIONS)[number];
 export const ROW_SOURCES = ['newest', 'discounted', 'category', 'handpicked'] as const;
 export type RowSource = (typeof ROW_SOURCES)[number];
 export const BANNER_HEIGHTS = ['sm', 'md', 'lg'] as const;
@@ -54,6 +56,10 @@ export interface SlideState {
 }
 export interface HeroState {
   autoplaySeconds: number;
+  transition: HeroTransition;
+  /** Fill the hero up to `maxSlides` from the catalog when fewer than two slides are set up here. */
+  autoFill: boolean;
+  maxSlides: number;
   slides: SlideState[];
 }
 export interface TileState {
@@ -111,7 +117,8 @@ export const newSlide = (): SlideState => ({ mediaId: null, mobileMediaId: null,
 export function newBlock(type: BlockType, id: string): BlockState {
   switch (type) {
     case 'hero':
-      return { id, type, enabled: true, data: { autoplaySeconds: 0, slides: [newSlide()] } };
+      // A new hero rotates by default; the editor can switch it off (0) like any other autoplay value.
+      return { id, type, enabled: true, data: { autoplaySeconds: 6, transition: 'fade', autoFill: true, maxSlides: 4, slides: [newSlide()] } };
     case 'categoryTiles':
       return { id, type, enabled: true, data: { items: [] } };
     case 'productRow':
@@ -167,6 +174,9 @@ export function fromPayload(payload: HomePayload | null | undefined): BlockState
           enabled: block.enabled,
           data: {
             autoplaySeconds: block.data.autoplaySeconds,
+            transition: (HERO_TRANSITIONS as readonly string[]).includes(block.data.transition) ? (block.data.transition as HeroTransition) : 'fade',
+            autoFill: block.data.autoFill !== false,
+            maxSlides: block.data.maxSlides >= 2 && block.data.maxSlides <= 8 ? block.data.maxSlides : 4,
             slides: block.data.slides.map((s) => ({
               mediaId: s.mediaId,
               mobileMediaId: s.mobileMediaId,
@@ -219,7 +229,13 @@ export function toPayload(blocks: readonly BlockState[]): HomePayload {
             id: block.id,
             type: 'hero',
             enabled: block.enabled,
-            data: { autoplaySeconds: block.data.autoplaySeconds, slides: block.data.slides.map((s) => ({ ...s, ...optionalLink({ link: s.link, entity: s.entity }) })) },
+            data: {
+              autoplaySeconds: block.data.autoplaySeconds,
+              transition: block.data.transition,
+              autoFill: block.data.autoFill,
+              maxSlides: block.data.maxSlides,
+              slides: block.data.slides.map((s) => ({ ...s, ...optionalLink({ link: s.link, entity: s.entity }) })),
+            },
           };
         case 'categoryTiles':
           return { id: block.id, type: 'categoryTiles', enabled: block.enabled, data: { items: block.data.items.map((i) => ({ categoryId: i.categoryId, label: orNull(i.label) })) } };

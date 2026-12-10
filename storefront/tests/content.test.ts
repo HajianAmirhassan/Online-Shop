@@ -110,19 +110,19 @@ describe('info page metadata', () => {
 });
 
 describe('contact structured data', () => {
-  it('is a Store (LocalBusiness subtype) only when an address is set, with its real opening hours', () => {
-    const withAddress = contactJsonLd({ phone: '02112345678', address: 'تهران، خیابان آزادی', hours: '۹ تا ۱۸', instagram: 'myshop' });
+  it('is a Store (LocalBusiness subtype) only when an address is set, without unstructured opening hours', () => {
+    const withAddress = contactJsonLd({ phone: '02112345678', address: 'تهران، خیابان آزادی', instagram: 'myshop' });
     expect(withAddress['@type']).toBe('Store');
     expect(withAddress).toMatchObject({
       telephone: '02112345678',
       address: { '@type': 'PostalAddress', streetAddress: 'تهران، خیابان آزادی', addressCountry: 'IR' },
-      openingHours: '۹ تا ۱۸',
       sameAs: ['https://www.instagram.com/myshop/'],
     });
+    expect(withAddress).not.toHaveProperty('openingHours');
   });
 
   it('is a plain Organization (with a contact point) without an address', () => {
-    const data = contactJsonLd({ phone: '02112345678', address: '  ', hours: '', instagram: '' });
+    const data = contactJsonLd({ phone: '02112345678', address: '  ', instagram: '' });
     expect(data['@type']).toBe('Organization');
     expect(data).toMatchObject({ contactPoint: { '@type': 'ContactPoint', telephone: '02112345678' } });
     expect(data).not.toHaveProperty('address');
@@ -131,7 +131,7 @@ describe('contact structured data', () => {
   });
 
   it('leaves out everything that is empty instead of inventing it', () => {
-    const data = contactJsonLd({ phone: '', address: '', hours: '', instagram: '' });
+    const data = contactJsonLd({ phone: '', address: '', instagram: '' });
     expect(Object.keys(data).sort()).toEqual(['@context', '@type', 'name', 'url']);
   });
 

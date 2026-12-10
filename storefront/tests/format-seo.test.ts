@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatNumber, formatToman } from '../src/lib/format';
-import { IRR_PER_TOMAN, productJsonLd } from '../src/lib/seo';
+import { entityMetaDescription, IRR_PER_TOMAN, productJsonLd } from '../src/lib/seo';
 
 describe('price formatting', () => {
   it('uses Persian digits and Persian thousands separators', () => {
@@ -56,5 +56,22 @@ describe('productJsonLd', () => {
     const json = JSON.stringify(productJsonLd({ ...base, offers: [{ sku: 'A', priceToman: 1, availability: 'InStock', path: base.path }] }));
 
     expect(json).not.toMatch(/aggregateRating|AggregateRating|review/i);
+  });
+
+  it('omits a missing description instead of repeating the product name', () => {
+    const ld = productJsonLd({ ...base, description: null, offers: [{ sku: 'A', priceToman: 1, availability: 'InStock', path: base.path }] });
+
+    expect(ld).not.toHaveProperty('description');
+  });
+});
+
+describe('entityMetaDescription', () => {
+  it('uses the entity name when its own description is missing or blank', () => {
+    expect(entityMetaDescription(null, 'لامپ LED')).toBe('لامپ LED');
+    expect(entityMetaDescription('  ', 'لامپ LED')).toBe('لامپ LED');
+  });
+
+  it('preserves a real entity description', () => {
+    expect(entityMetaDescription('روشنایی گرم برای اتاق', 'لامپ LED')).toBe('روشنایی گرم برای اتاق');
   });
 });

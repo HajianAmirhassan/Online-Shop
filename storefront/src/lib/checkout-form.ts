@@ -3,7 +3,7 @@ import { messages } from './messages';
 export const CHECKOUT_TEXT_FIELDS = ['fullName', 'mobile', 'province', 'city', 'address', 'postalCode', 'note'] as const;
 
 export type CheckoutField = (typeof CHECKOUT_TEXT_FIELDS)[number];
-export type CheckoutValues = Record<CheckoutField, string> & { paymentMethod: string };
+export type CheckoutValues = Record<CheckoutField, string> & { paymentMethod: string; fulfillmentMethod: string };
 
 export interface CheckoutState {
   values: CheckoutValues;
@@ -21,6 +21,7 @@ export const EMPTY_CHECKOUT_VALUES: CheckoutValues = {
   postalCode: '',
   note: '',
   paymentMethod: '',
+  fulfillmentMethod: 'shipping',
 };
 
 export const INITIAL_CHECKOUT_STATE: CheckoutState = { values: EMPTY_CHECKOUT_VALUES, errors: {}, formError: null };
@@ -40,6 +41,7 @@ export function readCheckoutValues(formData: FormData): CheckoutValues {
     postalCode: read('postalCode'),
     note: read('note'),
     paymentMethod: read('paymentMethod'),
+    fulfillmentMethod: read('fulfillmentMethod') === 'pickup' ? 'pickup' : 'shipping',
   };
 }
 

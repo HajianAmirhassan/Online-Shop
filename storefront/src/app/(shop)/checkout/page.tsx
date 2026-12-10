@@ -6,6 +6,7 @@ import { pageMetadata } from '@/lib/seo';
 import { getCart } from '@/lib/store';
 import type { PaymentMethod } from '@/lib/store-types';
 import { CheckoutForm } from './CheckoutForm';
+import { CheckoutAmount, CheckoutPricing } from './CheckoutPricing';
 import styles from './checkout.module.css';
 
 export async function generateMetadata() {
@@ -23,10 +24,10 @@ export default async function CheckoutPage() {
   ];
 
   return (
-    <div className="ui-container ui-section ui-stack">
+    <div className="ui-container ui-section ui-stack" data-reveal>
       <h1 className="ui-heading-2">{messages.checkout}</h1>
-      <div className={styles.layout}>
-        <CheckoutForm idempotencyKey={randomUUID()} expectedTotal={cart.total} methods={methods} />
+      <CheckoutPricing className={styles.layout} initialMethod={methods.length === 1 ? methods[0] : ''}>
+        <CheckoutForm idempotencyKey={randomUUID()} expectedTotal={cart.total} shippingFee={cart.shippingFee} methods={methods} />
 
         <aside className={styles.summary} aria-label={messages.orderSummary}>
           <h2 className="ui-heading-4">{messages.orderSummary}</h2>
@@ -49,7 +50,7 @@ export default async function CheckoutPage() {
           </div>
           <div className={styles.row}>
             <span>{messages.shipping}</span>
-            <span>{cart.shippingFee === 0 ? messages.shippingFree : `${formatNumber(cart.shippingFee)} ${messages.currencyUnit}`}</span>
+            <CheckoutAmount amount={cart.shippingFee} shippingFee={cart.shippingFee} shipping />
           </div>
           {cart.discount && cart.discount.amount > 0 && (
             <div className={styles.row}>
@@ -64,11 +65,11 @@ export default async function CheckoutPage() {
           <div className={`${styles.row} ${styles.totalRow}`}>
             <span>{messages.total}</span>
             <span>
-              {formatNumber(cart.total)} {messages.currencyUnit}
+              <CheckoutAmount amount={cart.total} shippingFee={cart.shippingFee} />
             </span>
           </div>
         </aside>
-      </div>
+      </CheckoutPricing>
     </div>
   );
 }

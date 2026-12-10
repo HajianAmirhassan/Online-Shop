@@ -43,6 +43,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <p>
             {messages.statuses[order.status]} — {messages.methods[order.paymentMethod]} — {messages.paymentStatuses[order.paymentStatus]}
           </p>
+          <p>
+            {adminMessages.orders.fulfillment}: {messages.fulfillments[order.fulfillmentMethod]}
+          </p>
           <p className={styles.muted}>
             {adminMessages.orders.date}: {formatJalaliDate(order.createdAtUtc)}
           </p>
@@ -57,12 +60,19 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <p>
             {order.fullName} — <span className={styles.ltr}>{order.mobile}</span>
           </p>
-          <p>
-            {[order.province, order.city, order.address].join(adminMessages.listSeparator)}
-          </p>
-          <p>
-            {messages.postalCode}: <span className={styles.ltr}>{order.postalCode}</span>
-          </p>
+          {/* Empty address columns for a pickup order: say so rather than render three blanks. */}
+          {order.fulfillmentMethod === 'pickup' ? (
+            <p className={styles.muted}>{adminMessages.orders.pickupNoAddress}</p>
+          ) : (
+            <>
+              <p>
+                {[order.province, order.city, order.address].join(adminMessages.listSeparator)}
+              </p>
+              <p>
+                {messages.postalCode}: <span className={styles.ltr}>{order.postalCode}</span>
+              </p>
+            </>
+          )}
           {order.note && <p className={styles.muted}>{order.note}</p>}
         </section>
       </div>
@@ -73,18 +83,22 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             {adminMessages.orders.transfer}
           </h2>
           {order.transferReference ? (
-            <ul>
+            <ul className="ui-list ui-list-rows">
               <li>
-                {messages.transferTracking}: <bdi dir="ltr">{order.transferReference.tracking}</bdi>
+                <span className={styles.muted}>{messages.transferTracking}</span>
+                <bdi dir="ltr">{order.transferReference.tracking}</bdi>
               </li>
               <li>
-                {messages.transferTime}: {order.transferReference.time}
+                <span className={styles.muted}>{messages.transferTime}</span>
+                <span>{order.transferReference.time}</span>
               </li>
               <li>
-                {messages.transferLast4}: <bdi dir="ltr">{order.transferReference.cardLast4}</bdi>
+                <span className={styles.muted}>{messages.transferLast4}</span>
+                <bdi dir="ltr">{order.transferReference.cardLast4}</bdi>
               </li>
               <li>
-                {messages.exactAmount}: {toman(order.total)}
+                <span className={styles.muted}>{messages.exactAmount}</span>
+                <strong>{toman(order.total)}</strong>
               </li>
             </ul>
           ) : (
@@ -142,17 +156,21 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         </div>
       </section>
 
-      <OrderActions id={data.id} status={order.status} paymentStatus={order.paymentStatus} paymentMethod={order.paymentMethod} />
+      <OrderActions id={data.id} status={order.status} paymentStatus={order.paymentStatus} paymentMethod={order.paymentMethod} fulfillmentMethod={order.fulfillmentMethod} shipment={order.shipment} />
 
       <section className={styles.panel} aria-labelledby="log">
         <h2 id="log" className="ui-heading-4">
           {adminMessages.orders.log}
         </h2>
-        <ul>
+        <ul className="ui-list ui-list-rows">
           {data.statusLog.map((entry, i) => (
             <li key={i}>
-              {formatJalaliDate(entry.atUtc)} — {entry.from ? `${messages.statuses[entry.from]} ← ` : ''}
-              {messages.statuses[entry.to]} {entry.adminUserId ? '' : `(${adminMessages.orders.byCustomer})`}
+              <span>
+                {entry.from ? `${messages.statuses[entry.from]} ← ` : ''}
+                {messages.statuses[entry.to]}
+                {entry.adminUserId ? '' : ` (${adminMessages.orders.byCustomer})`}
+              </span>
+              <span className={styles.muted}>{formatJalaliDate(entry.atUtc)}</span>
             </li>
           ))}
         </ul>

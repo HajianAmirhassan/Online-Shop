@@ -18,9 +18,14 @@ export const site = {
 
 export const absoluteUrl = (path: string) => `${site.url}${path.startsWith('/') ? path : `/${path}`}`;
 
+/** A factual entity name is preferable to inheriting the site's generic description when an entity has no summary. */
+export function entityMetaDescription(description: string | null | undefined, name: string): string {
+  return description?.trim() || name;
+}
+
 interface PageMetaInput {
   title: string;
-  description: string;
+  description?: string;
   /** Path starting with "/", used for the canonical link. */
   path: string;
   image?: string | null;
@@ -41,19 +46,19 @@ export function pageMetadata({ title, description, path, image, type = 'website'
   const url = absoluteUrl(path);
   return {
     title,
-    description,
     ...(canonical ? { alternates: { canonical: url } } : {}),
     ...(noindex ? { robots: { index: false, follow: noindex === 'follow' } } : {}),
+    ...(description ? { description } : {}),
     openGraph: {
       title,
-      description,
+      ...(description ? { description } : {}),
       url,
       siteName: siteName ?? site.name,
       locale: site.locale,
       type,
       images: image ? [{ url: image }] : undefined,
     },
-    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, images: image ? [image] : undefined },
+    twitter: { card: image ? 'summary_large_image' : 'summary', title, ...(description ? { description } : {}), images: image ? [image] : undefined },
   };
 }
 
@@ -122,7 +127,7 @@ export interface ReviewsInput {
 
 interface ProductJsonLdInput {
   name: string;
-  description: string;
+  description?: string | null;
   path: string;
   images: readonly string[];
   brand?: string | null;
@@ -148,7 +153,7 @@ export function productJsonLd(p: ProductJsonLdInput) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: p.name,
-    description: p.description,
+    ...(p.description ? { description: p.description } : {}),
     url: absoluteUrl(p.path),
     ...(p.images.length > 0 ? { image: p.images } : {}),
     ...(p.offers.length === 1 ? { sku: p.offers[0].sku } : {}),
@@ -193,7 +198,6 @@ export function productJsonLd(p: ProductJsonLdInput) {
 export interface ContactInfo {
   phone: string;
   address: string;
-  hours: string;
   /** Instagram handle without the @. */
   instagram: string;
 }
@@ -201,13 +205,12 @@ export interface ContactInfo {
 /**
  * Structured data for the home and contact pages: a Store (a LocalBusiness subtype) only when a street address is
  * set (it needs one to be valid), otherwise a plain Organization with a customer-service phone. `openingHours` is
- * the store's own free-text hours (there is no structured open/close time anywhere in the settings); geo is never
- * invented and left out since no coordinates are stored anywhere. Empty fields are left out, never invented.
+ * omitted because the settings only store free-text hours, not a structured schedule; geo is never invented and
+ * left out since no coordinates are stored anywhere. Empty fields are left out, never invented.
  */
 export function contactJsonLd(info: ContactInfo) {
   const address = info.address.trim();
   const phone = info.phone.trim();
-  const hours = info.hours.trim();
   const base = {
     '@context': 'https://schema.org',
     '@type': address ? 'Store' : 'Organization',
@@ -219,7 +222,6 @@ export function contactJsonLd(info: ContactInfo) {
     ...(phone && address ? { telephone: phone } : {}),
     ...(phone && !address ? { contactPoint: { '@type': 'ContactPoint', telephone: phone, contactType: 'customer service', availableLanguage: 'fa' } } : {}),
     ...(address ? { address: { '@type': 'PostalAddress', streetAddress: address, addressCountry: 'IR' } } : {}),
-    ...(address && hours ? { openingHours: hours } : {}),
     ...(info.instagram ? { sameAs: [`https://www.instagram.com/${info.instagram}/`] } : {}),
   };
 }

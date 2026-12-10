@@ -31,7 +31,7 @@ export async function InfoPageView({ slug }: Props) {
   const hasDetails = info && (info.storePhone || info.storeAddress || info.workingHours || info.instagramHandle);
 
   return (
-    <div className="ui-container ui-section ui-stack">
+    <div className="ui-container ui-section ui-stack" data-reveal>
       <Breadcrumb items={[{ label: messages.home, href: '/' }, { label: page.title }]} />
       <h1 className="ui-heading-2">{page.title}</h1>
       {/* Safe by construction: raw HTML is disabled and links are filtered (see lib/markdown.ts). */}
@@ -43,7 +43,6 @@ export async function InfoPageView({ slug }: Props) {
             data={contactJsonLd({
               phone: info.storePhone,
               address: info.storeAddress,
-              hours: info.workingHours,
               instagram: info.instagramHandle,
             })}
           />

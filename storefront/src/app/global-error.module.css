@@ -1,0 +1,22 @@
+/* The last-resort page: the root layout failed, so this is the only styling it gets. */
+.page {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: var(--space-12) var(--gutter);
+}
+
+.card {
+  inline-size: min(32rem, 100%);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}

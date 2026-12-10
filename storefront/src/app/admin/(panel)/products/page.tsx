@@ -70,6 +70,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 <th>{adminMessages.products.variants}</th>
                 <th>{adminMessages.products.price}</th>
                 <th>{adminMessages.products.stock}</th>
+                <th>{adminMessages.products.views}</th>
                 <th>{adminMessages.orders.date}</th>
               </tr>
             </thead>
@@ -87,6 +88,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                   <td className={styles.num}>{formatNumber(p.variantCount)}</td>
                   <td className={styles.num}>{p.minPrice === null ? adminMessages.none : formatNumber(p.minPrice)}</td>
                   <td className={styles.num}>{formatNumber(p.totalStock)}</td>
+                  <td className={styles.num}>{formatNumber(p.viewCount)}</td>
                   <td className={styles.num}>{formatJalaliDate(p.updatedAtUtc)}</td>
                 </tr>
               ))}

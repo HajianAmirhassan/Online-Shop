@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ProductCard, type ProductCardModel } from '@/components/ProductCard';
+import { ProductCard, ProductCardsSkeleton, type ProductCardModel } from '@/components/ProductCard';
 import { getProduct, getProducts } from '@/lib/catalog';
 import { cardFromDetail, rowQuery, rowTitle } from '@/lib/home-products';
 import { messages } from '@/lib/messages';
@@ -44,6 +44,20 @@ export async function ProductRowBlock({ data, headingId, firstRow }: { data: Dat
           <ProductCard key={product.slug} product={product} priority={firstRow && i < 4} />
         ))}
       </div>
+    </section>
+  );
+}
+
+export function ProductRowSkeleton({ data, headingId }: { data: Data; headingId: string }) {
+  return (
+    <section className="ui-container ui-section" aria-labelledby={`${headingId}-loading`} aria-busy="true">
+      <div className={styles.head}>
+        <h2 id={`${headingId}-loading`} className="ui-heading-3">
+          {rowTitle(data)}
+        </h2>
+        {data.viewAllHref && <span className={styles.all} aria-hidden="true">{messages.viewAll}</span>}
+      </div>
+      <ProductCardsSkeleton count={data.limit} />
     </section>
   );
 }

@@ -60,7 +60,6 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
     document.addEventListener('pointerdown', onPointer);
     return () => document.removeEventListener('pointerdown', onPointer);
   }, [openSub]);
-
   const linkClass = (href: string | null) => (href && isActive(href) ? styles.active : undefined);
 
   const desktopItem = (node: MenuNode, index: number) => {
@@ -163,7 +162,18 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
   };
 
   return (
-    <header className={styles.header}>
+    <header
+      className={styles.header}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen) {
+          event.preventDefault();
+          const menuButton = event.currentTarget.querySelector<HTMLButtonElement>(`.${styles.menuBtn}`);
+          setMenuOpen(false);
+          // Wait for the conditional drawer to unmount before restoring focus.
+          window.setTimeout(() => menuButton?.focus(), 0);
+        }
+      }}
+    >
       <a className="ui-skip-link" href="#main">
         {messages.skipToContent}
       </a>
@@ -218,7 +228,11 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
       </nav>
 
       {menuOpen && (
-        <nav id="mobile-menu" className={`${styles.menuPanel} ui-container`} aria-label={messages.mainNavigation}>
+        <nav
+          id="mobile-menu"
+          className={`${styles.menuPanel} ui-container`}
+          aria-label={messages.mainNavigation}
+        >
           <ul className={styles.drawerNav}>{menu.map(drawerItem)}</ul>
         </nav>
       )}

@@ -2,7 +2,7 @@
 // while the target is a draft or deleted (the editor names it and its state), back when published again.
 // Ported from the former scripts/smoke-entity-links.cjs. It publishes a header/footer version and changes a category path.
 import type { Page } from '@playwright/test';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { BASE, RUN, api, axeCheck, check, eq, hrefs, login, raw, shot } from './helpers';
 
 /** Picks an entity in the searchable select named `name`: choose the kind, type, wait for the list, click the first option. */
@@ -143,4 +143,58 @@ test('entity links: picked, current path, hidden until published, deleted warnin
   await shot(page, '14-home-editor-links');
   await axeCheck(page, '/admin/site/home (link fields)');
 
+});
+
+test('mobile navigation closes on Escape and restores focus to its toggle', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/`);
+
+  const toggle = page.getByRole('button', { name: 'منو' });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+
+  await toggle.press('Enter');
+  const link = page.locator('#mobile-menu').getByRole('link').first();
+  await link.focus();
+  await page.keyboard.press('Escape');
+
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+});
+
+test('product gallery can select and zoom images with keyboard dismissal', async ({ page }) => {
+  await page.goto(`${BASE}/product/modern-led-wall-light-12w`);
+
+  const mainImage = page.getByRole('button', { name: /بزرگ‌نمایی تصویر/ });
+  if (!(await mainImage.count())) {
+    await expect(page.locator('main [role="img"]').first()).toBeVisible();
+    test.skip(true, 'The fixture product has no images to exercise the gallery.');
+  }
+  await expect(mainImage).toBeVisible();
+  const thumbnails = page.getByRole('button', { name: /نمایش تصویر/ });
+  if ((await thumbnails.count()) > 1) {
+    await thumbnails.nth(1).click();
+    await expect(thumbnails.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  }
+
+  await mainImage.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(mainImage).toBeFocused();
+});
+
+test('product review rating uses accessible one-to-five star choices', async ({ page }) => {
+  await page.goto(`${BASE}/product/modern-led-wall-light-12w`);
+  await page.locator('section[aria-labelledby="reviews"] details > summary').click();
+
+  const fourStars = page.getByRole('radio', { name: '۴ ستاره' });
+  await page.locator('label', { has: fourStars }).click();
+  await expect(fourStars).toBeChecked();
 });

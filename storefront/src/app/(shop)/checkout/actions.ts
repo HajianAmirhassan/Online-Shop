@@ -15,10 +15,12 @@ import type { PlacedOrderDto } from '@/lib/store-types';
 export async function placeOrderAction(_previous: CheckoutState, formData: FormData): Promise<CheckoutState> {
   const values = readCheckoutValues(formData);
   const idempotencyKey = formData.get('idempotencyKey');
-  const expectedTotal = Number(formData.get('expectedTotal'));
+  const baseTotal = Number(formData.get('expectedTotal'));
+  const shippingFee = Number(formData.get('expectedShippingFee'));
+  const expectedTotal = values.paymentMethod === 'cashOnDelivery' || values.fulfillmentMethod === 'pickup' ? baseTotal - shippingFee : baseTotal;
   const fail = (formError: string, errors: Record<string, string> = {}): CheckoutState => ({ values, errors, formError });
 
-  if (!isIdempotencyKey(idempotencyKey) || !Number.isSafeInteger(expectedTotal) || expectedTotal < 0) {
+  if (!isIdempotencyKey(idempotencyKey) || !Number.isSafeInteger(shippingFee) || shippingFee < 0 || !Number.isSafeInteger(expectedTotal) || expectedTotal < 0) {
     return fail(messages.checkoutFailed);
   }
   if (values.paymentMethod !== 'cardToCard' && values.paymentMethod !== 'cashOnDelivery') {
@@ -32,6 +34,7 @@ export async function placeOrderAction(_previous: CheckoutState, formData: FormD
     body: {
       fullName: values.fullName,
       mobile: values.mobile,
+      fulfillmentMethod: values.fulfillmentMethod,
       province: values.province,
       city: values.city,
       address: values.address,

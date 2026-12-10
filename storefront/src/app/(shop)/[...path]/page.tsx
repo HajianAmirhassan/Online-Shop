@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { isInfoSlug } from '@/lib/content';
+import { messages } from '@/lib/messages';
 import type { SearchParams } from '@/lib/paging';
 import { pathFromSegments, redirectUrl, resolvePath, type Resolution } from '@/lib/routes';
 import { BlogPostView, blogPostMetadata } from '../_views/BlogPostView';
@@ -32,7 +33,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     case 'blogPost':
       return blogPostMetadata({ slug: resolution.slug });
     default:
-      return {};
+      // The page 404s below; without a title of its own the tab would read like the home page.
+      return { title: messages.notFoundTitle, robots: { index: false, follow: false } };
   }
 }
 

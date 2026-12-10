@@ -72,6 +72,20 @@ async function isGone(pathname: string): Promise<boolean> {
   }
 }
 
+/**
+ * Maintenance mode: `MAINTENANCE=1` makes every public path answer 503 with the /maintenance page, which is what a search
+ * engine and a CDN should see while the shop is off. An env var on purpose - the switch has to work when the API or the
+ * database is the thing that is down. The admin panel and /health stay reachable so the owner can fix and watch.
+ */
+function inMaintenance(pathname: string): boolean {
+  return (
+    process.env.MAINTENANCE === '1'
+    && pathname !== '/maintenance'
+    && pathname !== '/health'
+    && !(pathname === '/admin' || pathname.startsWith('/admin/'))
+  );
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
@@ -86,10 +100,16 @@ export async function proxy(request: NextRequest) {
   forward.set('content-security-policy', csp);
   const response = isAdmin
     ? adminGate(request, forward)
-    : readOnly && (await isGone(pathname))
-      ? NextResponse.rewrite(new URL('/gone', request.url), { status: 410, request: { headers: forward } })
-      : NextResponse.next({ request: { headers: forward } });
+    : inMaintenance(pathname)
+      ? NextResponse.rewrite(new URL('/maintenance', request.url), { status: 503, request: { headers: forward } })
+      : readOnly && (await isGone(pathname))
+        ? NextResponse.rewrite(new URL('/gone', request.url), { status: 410, request: { headers: forward } })
+        : NextResponse.next({ request: { headers: forward } });
   response.headers.set('Content-Security-Policy', csp);
+  if (inMaintenance(pathname)) {
+    response.headers.set('Retry-After', '600');
+    response.headers.set('Cache-Control', 'no-store');
+  }
 
   for (const [name, value] of Object.entries(securityHeaders(pathname))) response.headers.set(name, value);
   // A draft preview is for one admin only: never cached, never indexed.

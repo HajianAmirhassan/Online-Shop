@@ -100,6 +100,7 @@ function ChromeFields({ doc }: { doc: AdminSiteDocument<ChromePayload> }) {
                   <LinkField name={`headerMenu[${i}].link`} label={t.link} value={{ link: item.link, entity: item.entity ?? null }} known={known} onChange={(v) => setItem({ ...item, ...v })} />
                 </FormGrid>
                 <CheckField name={`headerMenu[${i}].allCategories`} label={t.allCategories} checked={item.allCategories} onChange={(e) => setItem({ ...item, allCategories: e.target.checked })} />
+                {item.allCategories && <p className="ui-hint">{t.allCategoriesHint}</p>}
                 {item.children.map((child, j) => (
                   <FormGrid key={j}>
                     <TextField name={`headerMenu[${i}].children[${j}].label`} label={`${t.child(formatNumber(j + 1))} — ${t.label}`} value={child.label} onChange={(e) => setItem({ ...item, children: replaceAt(item.children, j, { ...child, label: e.target.value }) })} maxLength={CHROME_LIMITS.menuLabel} />

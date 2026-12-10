@@ -46,7 +46,7 @@ describe('JSON-LD of each page type matches the schema.org shapes', () => {
     expect(validateJsonLd(broken).join(' ')).toContain('only the last item may omit');
   });
 
-  it('Organization, WebSite and the contact/home page (Store subtype, real hours only)', () => {
+  it('Organization, WebSite and the contact/home page (Store subtype, no unstructured hours)', () => {
     valid(organizationJsonLd());
     expect(organizationJsonLd().logo).toMatch(/^https?:\/\/.+\/brand\/logo\.png$/); // the fallback logo, absolute
     valid(organizationJsonLd({ sameAs: ['https://www.instagram.com/shop/'] }));
@@ -54,15 +54,15 @@ describe('JSON-LD of each page type matches the schema.org shapes', () => {
     expect(organizationJsonLd({ logoUrl: '/media/site/logo.webp' }).logo).toMatch(/^https?:\/\/.+\/media\/site\/logo\.webp$/);
     expect(organizationJsonLd({ sameAs: [] })).not.toHaveProperty('sameAs'); // no social links set: left out, not an empty array
     valid(websiteJsonLd());
-    valid(contactJsonLd({ phone: '021-123', address: 'تهران', hours: '', instagram: 'shop' }));
-    valid(contactJsonLd({ phone: '021-123', address: '', hours: '', instagram: '' }));
+    valid(contactJsonLd({ phone: '021-123', address: 'تهران', instagram: 'shop' }));
+    valid(contactJsonLd({ phone: '021-123', address: '', instagram: '' }));
 
-    const withAddress = contactJsonLd({ phone: '021-123', address: 'تهران، خیابان آزادی', hours: 'شنبه تا پنجشنبه ۹ تا ۱۸', instagram: 'shop' });
+    const withAddress = contactJsonLd({ phone: '021-123', address: 'تهران، خیابان آزادی', instagram: 'shop' });
     expect(withAddress['@type']).toBe('Store'); // a LocalBusiness subtype, not plain Organization, once there is a real address
-    expect(withAddress.openingHours).toBe('شنبه تا پنجشنبه ۹ تا ۱۸');
+    expect(withAddress).not.toHaveProperty('openingHours');
     valid(withAddress);
-    // No address: no openingHours either (it would be meaningless without a place), and no invented geo ever appears.
-    const noAddress = contactJsonLd({ phone: '021-123', address: '', hours: 'شنبه تا پنجشنبه ۹ تا ۱۸', instagram: '' });
+    // No address, no schedule or coordinates are ever invented.
+    const noAddress = contactJsonLd({ phone: '021-123', address: '', instagram: '' });
     expect(noAddress).not.toHaveProperty('openingHours');
     expect(noAddress).not.toHaveProperty('geo');
   });

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Alert } from '@/components/Alert';
 import { formatJalaliDate, formatNumber } from '@/lib/format';
@@ -32,6 +33,11 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
         </p>
         <p>{messages.orderPlacedText}</p>
       </Alert>
+
+      {/* The invoice carries the same token, so the customer can print or save it without an account. */}
+      <p>
+        <Link href={`/order/${token}/invoice`}>{messages.viewInvoice}</Link>
+      </p>
 
       <div className={styles.layout}>
         <div className="ui-stack">
@@ -111,6 +117,24 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
             </dl>
           </section>
 
+          {order.shipment && (
+            <section className={styles.card} aria-labelledby="shipment">
+              <h2 id="shipment" className="ui-heading-4">
+                {messages.shipmentTitle}
+              </h2>
+              <dl>
+                <div>
+                  <dt>{messages.shippingCarrier}</dt>
+                  <dd>{order.shipment.carrier}</dd>
+                </div>
+                <div>
+                  <dt>{messages.shippingTrackingNumber}</dt>
+                  <dd className={styles.ltr}><bdi dir="ltr">{order.shipment.trackingNumber}</bdi></dd>
+                </div>
+              </dl>
+            </section>
+          )}
+
           <section className={styles.card} aria-labelledby="items">
             <h2 id="items" className="ui-heading-4">
               {messages.orderItems}
@@ -150,17 +174,24 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
 
           <section className={styles.card} aria-labelledby="address">
             <h2 id="address" className="ui-heading-4">
-              {messages.deliveryAddress}
+              {order.fulfillmentMethod === 'pickup' ? messages.fulfillmentMethod : messages.deliveryAddress}
             </h2>
             <p>
               {order.fullName} — <span className={styles.ltr}>{order.mobile}</span>
             </p>
-            <p>
-              {[order.province, order.city, order.address].join(messages.listSeparator)}
-            </p>
-            <p>
-              {messages.postalCode}: <span className={styles.ltr}>{order.postalCode}</span>
-            </p>
+            {/* A pickup order has no address: the columns are empty, so show what the customer chose instead. */}
+            {order.fulfillmentMethod === 'pickup' ? (
+              <p>{messages.fulfillments.pickup}</p>
+            ) : (
+              <>
+                <p>
+                  {[order.province, order.city, order.address].join(messages.listSeparator)}
+                </p>
+                <p>
+                  {messages.postalCode}: <span className={styles.ltr}>{order.postalCode}</span>
+                </p>
+              </>
+            )}
           </section>
         </div>
       </div>

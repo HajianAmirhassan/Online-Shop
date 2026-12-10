@@ -5,7 +5,7 @@ import { reviewMessages as t } from '@/lib/review-messages';
 import type { ProductReviews } from '@/lib/reviews';
 
 /** Five stars, filled up to the rating; the number is the accessible text, the stars are decoration. */
-function Stars({ rating }: { rating: number }) {
+export function ReviewStars({ rating }: { rating: number }) {
   return (
     <span role="img" aria-label={t.stars(formatNumber(Math.round(rating * 10) / 10))} style={{ display: 'inline-flex', gap: '0.1rem', color: 'var(--color-warning, #b8860b)' }}>
       {[1, 2, 3, 4, 5].map((n) => (
@@ -30,13 +30,13 @@ export function ReviewsSection({ productSlug, reviews }: { productSlug: string; 
       {reviews.count > 0 ? (
         <>
           <p>
-            <Stars rating={reviews.average} /> {t.summary(formatNumber(reviews.average), formatNumber(reviews.count))}
+            <ReviewStars rating={reviews.average} /> {t.summary(formatNumber(reviews.average), formatNumber(reviews.count))}
           </p>
           <ul className="ui-stack" style={{ listStyle: 'none', padding: 0 }}>
             {reviews.items.map((review, index) => (
               <li key={`${review.createdAtUtc}-${index}`}>
                 <p>
-                  <strong>{review.name}</strong> <Stars rating={review.rating} />{' '}
+                  <strong>{review.name}</strong> <ReviewStars rating={review.rating} />{' '}
                   <time dateTime={review.createdAtUtc.slice(0, 10)} className="ui-text-muted">
                     {formatJalaliDate(review.createdAtUtc.endsWith('Z') ? review.createdAtUtc : `${review.createdAtUtc}Z`)}
                   </time>

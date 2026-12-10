@@ -106,7 +106,8 @@ describe('robots.txt', () => {
     const rule = Array.isArray(result.rules) ? result.rules[0] : result.rules;
 
     expect(rule.allow).toBe('/');
-    expect(rule.disallow).toEqual(expect.arrayContaining(['/cart', '/checkout', '/order', '/admin']));
+    expect(rule.disallow).toEqual(expect.arrayContaining(['/order', '/admin', '/api']));
+    for (const path of ['/cart', '/checkout', '/account', '/search']) expect(rule.disallow).not.toContain(path);
     expect(result.sitemap).toMatch(/\/sitemap\.xml$/);
   });
 

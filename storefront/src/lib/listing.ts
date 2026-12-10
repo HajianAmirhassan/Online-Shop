@@ -117,9 +117,10 @@ export function serializeRequest(params: SearchParams): string {
     .join('&');
 }
 
+/** `basePath` may already carry a query of its own (the search page's `?q=`); the listing's keys are appended to it. */
 export const listingHref = (basePath: string, state: ListingState): string => {
   const qs = serializeListing(state);
-  return qs ? `${basePath}?${qs}` : basePath;
+  return qs ? `${basePath}${basePath.includes('?') ? '&' : '?'}${qs}` : basePath;
 };
 
 /** Any filter or sort in the URL: such pages are `noindex, follow` and have no canonical. */

@@ -3,13 +3,13 @@
 import { useActionState, useRef } from 'react';
 import { Alert } from '@/components/Alert';
 import { Button } from '@/components/Button';
-import { CheckField, Form, FormActions, FormSection, SubmitButton } from '@/components/form';
+import { CheckField, Form, FormActions, FormSection, SubmitButton, TextField } from '@/components/form';
 import { INITIAL_FORM_STATE } from '@/lib/admin/form-state';
 import { adminMessages } from '@/lib/admin/messages';
 import { messages } from '@/lib/messages';
-import type { OrderStatus, PaymentMethod, PaymentStatus } from '@/lib/store-types';
+import type { FulfillmentMethod, OrderStatus, PaymentMethod, PaymentStatus } from '@/lib/store-types';
 import { FormBanner } from '../../../_components/FormBits';
-import { advanceStatusAction, cancelOrderAction, confirmPaymentAction } from '../actions';
+import { advanceStatusAction, cancelOrderAction, confirmPaymentAction, setShipmentDetailsAction } from '../actions';
 import styles from '../../../admin.module.css';
 
 interface Props {
@@ -17,6 +17,8 @@ interface Props {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  fulfillmentMethod: FulfillmentMethod;
+  shipment: { carrier: string; trackingNumber: string } | null;
 }
 
 const NEXT: Partial<Record<OrderStatus, 'confirmed' | 'shipped' | 'delivered'>> = {
@@ -26,18 +28,24 @@ const NEXT: Partial<Record<OrderStatus, 'confirmed' | 'shipped' | 'delivered'>> 
 };
 
 /** The valid next steps only; everything is also checked again on the server. */
-export function OrderActions({ id, status, paymentStatus, paymentMethod }: Props) {
+export function OrderActions({ id, status, paymentStatus, paymentMethod, fulfillmentMethod, shipment }: Props) {
   const [confirmState, confirmAction] = useActionState(confirmPaymentAction, INITIAL_FORM_STATE);
   const [advanceState, advanceAction] = useActionState(advanceStatusAction, INITIAL_FORM_STATE);
+  const [shipmentState, shipmentAction] = useActionState(setShipmentDetailsAction, INITIAL_FORM_STATE);
   const [cancelState, cancelAction] = useActionState(cancelOrderAction, INITIAL_FORM_STATE);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  const canConfirmPayment = paymentMethod === 'cardToCard' && status === 'awaitingPayment';
-  const next = NEXT[status];
-  const canCancel = status === 'awaitingPayment' || status === 'pending' || status === 'confirmed';
   const paid = paymentStatus === 'paid';
+  const pickup = fulfillmentMethod === 'pickup';
+  const canConfirmPayment = paymentMethod === 'cardToCard' && status === 'awaitingPayment';
+  // Cash on delivery is never marked paid automatically: an admin confirms the money arrived.
+  const canConfirmCod = paymentMethod === 'cashOnDelivery' && !paid && (status === 'confirmed' || status === 'shipped' || status === 'delivered');
+  // A pickup order is handed over at the store, so it skips Shipped and its tracking fields.
+  const next = pickup && status === 'confirmed' ? 'delivered' : NEXT[status];
+  const canCancel = status === 'awaitingPayment' || status === 'pending' || status === 'confirmed';
+  const canSetShipment = !pickup && (status === 'shipped' || status === 'delivered');
 
-  if (!canConfirmPayment && !next && !canCancel) return null;
+  if (!canConfirmPayment && !canConfirmCod && !next && !canCancel && !canSetShipment) return null;
 
   return (
     <FormSection card title={adminMessages.orders.detail}>
@@ -52,6 +60,17 @@ export function OrderActions({ id, status, paymentStatus, paymentMethod }: Props
         </Form>
       )}
 
+      {canConfirmCod && (
+        <Form action={confirmAction} errors={confirmState.errors} banner={<FormBanner state={confirmState} />}>
+          <input type="hidden" name="id" value={id} />
+          <FormSection hint={adminMessages.orders.confirmCodPaymentHint}>
+            <FormActions>
+              <SubmitButton>{adminMessages.orders.confirmCodPayment}</SubmitButton>
+            </FormActions>
+          </FormSection>
+        </Form>
+      )}
+
       {next && (
         <Form action={advanceAction} errors={advanceState.errors} banner={<FormBanner state={advanceState} />}>
           <input type="hidden" name="id" value={id} />
@@ -59,6 +78,19 @@ export function OrderActions({ id, status, paymentStatus, paymentMethod }: Props
           <FormActions>
             <SubmitButton>{adminMessages.orders.advanceTo(messages.statuses[next])}</SubmitButton>
           </FormActions>
+        </Form>
+      )}
+
+      {canSetShipment && (
+        <Form action={shipmentAction} errors={shipmentState.errors} banner={<FormBanner state={shipmentState} />}>
+          <input type="hidden" name="id" value={id} />
+          <FormSection title={adminMessages.orders.shipmentTitle}>
+            <TextField name="carrier" label={adminMessages.orders.carrier} required maxLength={100} defaultValue={shipment?.carrier} />
+            <TextField name="trackingNumber" label={adminMessages.orders.trackingNumber} required maxLength={64} ltr defaultValue={shipment?.trackingNumber} />
+            <FormActions>
+              <SubmitButton>{adminMessages.orders.saveShipment}</SubmitButton>
+            </FormActions>
+          </FormSection>
         </Form>
       )}
 

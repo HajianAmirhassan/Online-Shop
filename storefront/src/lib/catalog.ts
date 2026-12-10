@@ -97,6 +97,7 @@ export interface ProductDetailDto {
   variants: VariantDto[];
   specs: { code: string; name: string; value: string; unit: string | null }[];
   updatedAtUtc: string;
+  viewCount: number;
 }
 
 interface SitemapDto {
@@ -153,6 +154,11 @@ export function toProductPage(dto: ProductListDto): ProductPage {
     facets: dto.facets ?? { brands: [], attributes: [], price: null },
     fuzzyMatched: dto.fuzzyMatched === true,
   };
+}
+
+/** Same-category cross-links for a product page; never link the current product back to itself. */
+export function relatedProducts(items: readonly ProductCardModel[], currentSlug: string, limit = 4): ProductCardModel[] {
+  return items.filter((product) => product.slug !== currentSlug).slice(0, limit);
 }
 
 // ---- reads (React cache() dedupes repeated calls within one render, e.g. layout + page) ----

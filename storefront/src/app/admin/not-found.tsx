@@ -1,11 +1,15 @@
-import Link from 'next/link';
+import { ButtonLink } from '@/components/Button';
 import { adminMessages } from '@/lib/admin/messages';
+import { AdminStatus } from './_components/AdminStatus';
 
+/** An admin URL that does not exist, or a record that was deleted. */
 export default function AdminNotFound() {
   return (
-    <main style={{ padding: '2rem', maxWidth: '40rem', margin: '0 auto' }}>
-      <h1 className="ui-heading-3">{adminMessages.notFound}</h1>
-      <Link href="/admin">{adminMessages.nav.dashboard}</Link>
-    </main>
+    <AdminStatus
+      code={404}
+      title={adminMessages.notFound}
+      text={adminMessages.notFoundText}
+      actions={<ButtonLink href="/admin">{adminMessages.nav.dashboard}</ButtonLink>}
+    />
   );
 }

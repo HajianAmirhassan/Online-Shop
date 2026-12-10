@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { adminMessages } from '@/lib/admin/messages';
 import styles from '../admin.module.css';
+import { Icon } from '@/components/Icon';
+import type { IconName } from '@/lib/icons';
+
+const navIcons: Record<string, IconName> = { orders: 'cart', products: 'package', categories: 'menu', brands: 'star', content: 'info', blog: 'mail', site: 'home', redirects: 'compare', translations: 'info', settings: 'filter', reviews: 'star', reports: 'compare', discounts: 'plus', staff: 'user', account: 'user' };
 
 /** `permission`: the item shows only for accounts that hold it (no `permission`: everyone). The API checks every call anyway. */
 const items = (): { href: string; label: string; exact?: boolean; permission?: string }[] => [
@@ -35,6 +39,7 @@ export function Nav({ permissions }: { permissions?: string[] }) {
           return (
             <li key={item.href}>
               <Link href={item.href} aria-current={current ? 'page' : undefined}>
+                <Icon name={navIcons[item.href.split('/')[2]] ?? 'home'} />
                 {item.label}
               </Link>
             </li>

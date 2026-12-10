@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     // Product images come through the /media pass-through route (see src/app/media), never from other hosts.
-    localPatterns: [{ pathname: '/media/**', search: '' }],
+    localPatterns: [{ pathname: '/media/**', search: '' }, { pathname: '/home/**', search: '' }],
   },
 };
 

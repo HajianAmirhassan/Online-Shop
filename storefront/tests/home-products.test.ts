@@ -32,7 +32,7 @@ const detail = (over: Partial<ProductDetailDto> = {}): ProductDetailDto => ({
     { id: 1, sku: 'a', price: 200, compareAtPrice: 250, inStock: true, attributes: {} },
     { id: 2, sku: 'b', price: 100, compareAtPrice: null, inStock: false, attributes: {} },
     { id: 3, sku: 'c', price: 150, compareAtPrice: null, inStock: true, attributes: {} },
-  ], specs: [], updatedAtUtc: '', ...over,
+  ], specs: [], updatedAtUtc: '', viewCount: 0, ...over,
 });
 
 describe('cardFromDetail', () => {

@@ -5,6 +5,7 @@ import { Analytics } from '@/components/Analytics';
 import { COMPARE_COOKIE, parseCompare } from '@/lib/compare';
 import { JsonLd } from '@/components/JsonLd';
 import { PreviewBanner } from '@/components/PreviewBanner';
+import { Reveal } from '@/components/Reveal';
 import { SiteFooter, type FooterGroup } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TrustBadges } from '@/components/TrustBadges';
@@ -50,7 +51,7 @@ export async function ShopChrome({ children }: { children: ReactNode }) {
       {showAnnouncement && <AnnouncementBar text={announcement.text} href={announcement.link} style={announcement.style} dismissible={announcement.dismissible} />}
       <SiteHeader brandName={seo.siteName} logo={theme.logo} menu={buildMenu(chrome.headerMenu, categories)} cartCount={cartCount} compareCount={compareCount} />
       <main id="main" tabIndex={-1}>
-        {children}
+        <Reveal>{children}</Reveal>
       </main>
       <SiteFooter
         brandName={seo.siteName}

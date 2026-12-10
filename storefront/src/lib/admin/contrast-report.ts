@@ -25,6 +25,8 @@ const PAIRS: readonly PairSpec[] = [
   // worst-case photo, same as the API's Contrast.Check. "none" adds no gradient, so there is nothing to check.
   { id: 'hero-overlay-light', foreground: () => WHITE, background: () => heroOverlayComposite(0.55), min: 4.5 },
   { id: 'hero-overlay-strong', foreground: () => WHITE, background: () => heroOverlayComposite(0.72), min: 4.5 },
+  // The hero caption's optional dark glass backdrop panel, standalone (it must hold up even when the slide's overlay is "none").
+  { id: 'hero-caption-backdrop', foreground: () => WHITE, background: () => heroOverlayComposite(0.65), min: 4.5 },
 ];
 
 function heroOverlayComposite(alpha: number): string {

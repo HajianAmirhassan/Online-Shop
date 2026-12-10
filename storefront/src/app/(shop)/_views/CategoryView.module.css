@@ -1,0 +1,48 @@
+.intro {
+  display: grid;
+  gap: var(--space-3);
+  padding: clamp(var(--space-5), 4vw, var(--space-8));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 14%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--color-primary-soft) 85%, transparent), transparent 58%),
+    var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.title {
+  color: var(--color-primary);
+}
+
+.description {
+  max-inline-size: 65ch;
+  margin: 0;
+}
+
+.subcategories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subcategories a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--duration-base) var(--ease-standard), background var(--duration-base) var(--ease-standard), color var(--duration-base) var(--ease-standard);
+}
+
+.subcategories a:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}

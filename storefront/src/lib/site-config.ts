@@ -31,6 +31,7 @@ export interface SiteTheme extends ThemeValues {
 }
 
 export type HeroOverlay = 'none' | 'light' | 'strong';
+export type HeroTransition = 'fade' | 'slide' | 'zoom';
 
 export interface HeroSlide {
   image: SiteImage | null;
@@ -47,7 +48,7 @@ export interface HeroSlide {
 export type ProductRowSource = 'newest' | 'discounted' | 'category' | 'handpicked';
 
 export type HomeBlock =
-  | { id: string; type: 'hero'; data: { autoplaySeconds: number; slides: HeroSlide[] } }
+  | { id: string; type: 'hero'; data: { autoplaySeconds: number; transition: HeroTransition; autoFill: boolean; maxSlides: number; slides: HeroSlide[] } }
   | { id: string; type: 'categoryTiles'; data: { items: { label: string; slug: string; imageUrl: string | null }[] } }
   | {
       id: string;
@@ -210,6 +211,7 @@ function parseTheme(raw: unknown): SiteTheme {
 }
 
 const HERO_OVERLAYS: readonly HeroOverlay[] = ['none', 'light', 'strong'];
+const HERO_TRANSITIONS: readonly HeroTransition[] = ['fade', 'slide', 'zoom'];
 
 function parseSlide(raw: unknown): HeroSlide | null {
   if (!isObject(raw)) return null;
@@ -241,7 +243,15 @@ function parseBlock(raw: unknown): HomeBlock | null {
       const slides = list(data.slides, 8).map(parseSlide).filter((s): s is HeroSlide => s !== null);
       if (slides.length === 0) return null;
       const seconds = int(data.autoplaySeconds, 0, 12);
-      return { id, type: 'hero', data: { autoplaySeconds: seconds === 0 || (seconds !== null && seconds >= 4) ? seconds : 0, slides } };
+      const transition = (HERO_TRANSITIONS as readonly string[]).includes(data.transition as string) ? (data.transition as HeroTransition) : 'fade';
+      // Older payloads have neither field: filling in from the catalog stays on, with the same cap as the editor's default.
+      const maxSlides = int(data.maxSlides, 2, 8) ?? 4;
+      const autoFill = data.autoFill !== false;
+      return {
+        id,
+        type: 'hero',
+        data: { autoplaySeconds: seconds === 0 || (seconds !== null && seconds >= 4) ? seconds : 0, transition, autoFill, maxSlides, slides },
+      };
     }
     case 'categoryTiles': {
       const items = list(data.items, 12).flatMap((item) => {

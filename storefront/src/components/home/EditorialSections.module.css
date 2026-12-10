@@ -1,0 +1,24 @@
+.section { padding-block: clamp(2rem, 4vw, 4rem); }
+.head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-block-end: 1.75rem; }
+.head h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); }
+.head a, .sceneCopy a { display: inline-flex; align-items: center; gap: .75rem; min-block-size: 44px; font-weight: 600; text-decoration: none; }
+.eyebrow { color: var(--color-primary); font-size: .85rem; margin-block-end: .5rem; }
+.products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.spotlight { grid-template-columns: minmax(0, 1fr); padding: clamp(1rem, 3vw, 2.5rem); border: 1px solid var(--color-border); border-radius: 1.5rem; background: var(--color-surface); }
+.spotlight > :first-child { inline-size: 100%; max-inline-size: 24rem; margin-inline: auto; }
+.selectionCopy { display: grid; gap: 1.25rem; align-content: center; padding: clamp(1rem, 3vw, 3rem); }
+.selectionCopy > p { line-height: 2; color: var(--color-text-muted); }
+.selectionCopy a { display: inline-flex; align-items: center; gap: .75rem; min-block-size: 44px; text-decoration: none; }
+.sceneCopy small { line-height: 1.9; color: var(--color-text-muted); }
+.scene { display: grid; overflow: hidden; border-radius: 1.5rem; background: #eee8df; }
+.photo { position: relative; min-block-size: 19rem; }
+.photo img { object-fit: cover; }
+.sceneCopy { display: grid; align-content: center; justify-items: start; gap: 1rem; padding: clamp(1.5rem, 4vw, 3.5rem); }
+.sceneCopy h2 { line-height: 1.6; }
+.sceneCopy > p:not(.eyebrow) { color: var(--color-text-muted); line-height: 2; }
+.trust { display: grid; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+.trust li { display: grid; gap: 1rem; align-content: start; padding: 1.75rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+.trust li p { margin: 0; line-height: 2; }
+.trustIcon { display: grid; place-items: center; inline-size: 3rem; block-size: 3rem; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary); --icon-size: 1.4rem; }
+@media (min-width: 900px) { .products { grid-template-columns: repeat(4, minmax(0, 1fr)); } .scene { grid-template-columns: 1.4fr 1fr; } .photo { min-block-size: 25rem; } .trust { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .spotlight { grid-template-columns: 1fr 1.4fr; } }

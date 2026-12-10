@@ -101,6 +101,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <th>{adminMessages.orders.number}</th>
                 <th>{adminMessages.orders.customer}</th>
                 <th>{adminMessages.orders.mobile}</th>
+                <th>{adminMessages.orders.source}</th>
                 <th>{adminMessages.orders.method}</th>
                 <th>{adminMessages.orders.status}</th>
                 <th>{adminMessages.orders.payment}</th>
@@ -116,6 +117,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   </td>
                   <td>{o.fullName}</td>
                   <td className={`${styles.num} ${styles.ltr}`}>{o.mobile}</td>
+                  {/* Orders placed on the site and by phone share this list; the cell says which, and how it is delivered. */}
+                  <td>
+                    {adminMessages.orders.sources[o.source]}
+                    <br />
+                    <span className={styles.muted}>{messages.fulfillments[o.fulfillmentMethod]}</span>
+                  </td>
                   <td>{messages.methods[o.paymentMethod]}</td>
                   <td>
                     <span className={`${styles.badge} ${o.status === 'awaitingPayment' || o.status === 'pending' ? styles.flag : ''}`}>

@@ -1,0 +1,44 @@
+.rating {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.stars {
+  display: flex;
+  inline-size: fit-content;
+  gap: var(--space-2);
+}
+.starOption {
+  position: relative;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.starInput {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.star {
+  --icon-size: 1.5rem;
+  color: var(--color-star-empty);
+}
+.selected {
+  color: var(--color-star);
+}
+.starInput:focus-visible + .star {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+.starOption:hover .star {
+  color: var(--color-warning);
+}
