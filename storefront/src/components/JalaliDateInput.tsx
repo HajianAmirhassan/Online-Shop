@@ -110,6 +110,8 @@ export function JalaliDateInput({ name, id, defaultValue, required, className }:
         required={required}
         value={text}
         aria-invalid={invalid}
+        role="combobox"
+        aria-autocomplete="none"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? popupId : undefined}
