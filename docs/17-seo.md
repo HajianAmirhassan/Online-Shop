@@ -29,7 +29,7 @@ Product (one Offer per variant, IRR), `BreadcrumbList` on **every** entity page 
 
 ## Internal discovery and related products
 
-The header/footer and category pages expose crawlable links to categories, subcategories, products and information pages. When an offer is out of stock, the product stays indexable by default and its Offer uses `OutOfStock`. The detail page shows up to four in-stock alternatives from its category first and then its parent category where available. Related products and alternatives use current product paths and stream after the main product content.
+The header/footer and category pages expose crawlable links to categories, subcategories, products and information pages. Clean category pages link sequentially through `?page=N` and each paginated URL has its own canonical. When an offer is out of stock, the product stays indexable by default and its Offer uses `OutOfStock`. The detail page shows up to four in-stock alternatives from its category first and then its parent category where available. Related products and alternatives use current product paths and stream after the main product content.
 
 ## Search Console and GA4 (site SEO editor)
 

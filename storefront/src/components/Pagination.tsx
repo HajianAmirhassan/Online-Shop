@@ -31,10 +31,11 @@ interface PaginationProps {
   /** Builds each page's URL instead (filtered listings use their normalized URL form). */
   hrefFor?: (page: number) => string;
   label?: string;
+  nofollow?: boolean;
 }
 
 /** Every page is a real link so crawlers can follow it. */
-export function Pagination({ page, pageCount, basePath, query = {}, hrefFor, label }: PaginationProps) {
+export function Pagination({ page, pageCount, basePath, query = {}, hrefFor, label, nofollow }: PaginationProps) {
   if (pageCount <= 1) return null;
   const href =
     hrefFor ??
@@ -49,7 +50,7 @@ export function Pagination({ page, pageCount, basePath, query = {}, hrefFor, lab
       <ul className={styles.list}>
         <li>
           {page > 1 ? (
-            <Link className={styles.item} rel="prev" href={href(page - 1)} aria-label={messages.previousPage}>
+            <Link className={styles.item} rel={nofollow ? 'prev nofollow' : 'prev'} href={href(page - 1)} aria-label={messages.previousPage}>
               <Icon name="chevron-start" />
             </Link>
           ) : (
@@ -66,6 +67,7 @@ export function Pagination({ page, pageCount, basePath, query = {}, hrefFor, lab
               <Link
                 className={`${styles.item} ${item === page ? styles.current : ''}`}
                 href={href(item)}
+                rel={nofollow ? 'nofollow' : undefined}
                 aria-current={item === page ? 'page' : undefined}
                 aria-label={messages.page(formatNumber(item))}
               >
@@ -76,7 +78,7 @@ export function Pagination({ page, pageCount, basePath, query = {}, hrefFor, lab
         ))}
         <li>
           {page < pageCount ? (
-            <Link className={styles.item} rel="next" href={href(page + 1)} aria-label={messages.nextPage}>
+            <Link className={styles.item} rel={nofollow ? 'next nofollow' : 'next'} href={href(page + 1)} aria-label={messages.nextPage}>
               <Icon name="chevron-end" />
             </Link>
           ) : (

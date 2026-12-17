@@ -66,19 +66,19 @@ export async function categoryMetadata(props: Props): Promise<Metadata> {
   if (!data) return {};
   const { basePath, category, state, result } = data;
   const [defaults, seo] = await Promise.all([seoDefaults(), getEntitySeo('category', props.slug)]);
-  return pageMetadata(
-    withSeoOverrides(
-      {
-        siteName: defaults.siteName,
-        image: defaults.image,
-        title: result.page > 1 ? messages.listingPageTitle(category.name, formatNumber(result.page)) : category.name,
-        description: entityMetaDescription(category.description, category.name),
-        path: listingHref(basePath, state),
-        ...listingIndexing(state),
-      },
-      seo,
-    ),
+  const metadata = withSeoOverrides(
+    {
+      siteName: defaults.siteName,
+      image: defaults.image,
+      title: category.name,
+      description: entityMetaDescription(category.description, category.name),
+      path: listingHref(basePath, state),
+      ...listingIndexing(state),
+    },
+    seo,
   );
+  if (result.page > 1) metadata.title = messages.listingPageTitle(metadata.title, formatNumber(result.page));
+  return pageMetadata(metadata);
 }
 
 export async function CategoryView(props: Props) {
@@ -147,6 +147,7 @@ export async function CategoryView(props: Props) {
             pageCount={result.pageCount}
             basePath={basePath}
             hrefFor={(page) => listingHref(basePath, withPage(state, page))}
+            nofollow={!listingIndexing(state).canonical}
           />
         </div>
       </div>
