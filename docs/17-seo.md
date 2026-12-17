@@ -19,7 +19,7 @@ The storefront reads one public document per page: `GET /api/v1/catalog/seo/{typ
 
 ## Sitemaps
 
-`/sitemap.xml` is a **sitemap index**; `/sitemaps/products.xml`, `categories.xml`, `pages.xml` (home, blog index, info pages) and `blog.xml` are the sitemaps, each URL with `<lastmod>` from the entity's last change (omitted when unknown, never invented). Only public, indexable URLs: published products, active categories, info pages, published posts, minus anything marked noindex. An empty sitemap is not listed in the index. (`/sitemaps` is a reserved path in both the API and the storefront lists.) In a non-production environment `robots.txt` disallows everything and does not advertise the sitemap, as before.
+`/sitemap.xml` is a **sitemap index**. The four sitemaps under `/sitemaps/` list published products (including out-of-stock products), active categories, public pages and published posts, excluding explicit noindex URLs. Each entry uses the latest tracked page change for `<lastmod>`: public content, current URL, saved SEO changes and, for products, availability transitions and public review moderation. The home date comes from its published layout. The blog index date uses visible listing changes and removals. Unknown dates are omitted, and the index omits the optional file-level `<lastmod>`. Empty sitemaps are excluded from the index. In a non-production environment `robots.txt` disallows crawling and does not advertise the sitemap.
 
 In production, `/search`, `/cart`, `/checkout` and `/account` remain crawlable so crawlers can read their page-level `noindex` directives. `/order`, `/admin` and `/api` stay disallowed separately because they contain private or non-public functionality; do not make those paths crawlable as part of this change.
 

@@ -38,8 +38,15 @@ internal sealed class BlogService(ShopDbContext db, IRouteTable routes) : IBlogS
     public async Task<IReadOnlyList<BlogSitemapEntryDto>> SitemapAsync(CancellationToken ct) =>
         (await db.BlogPosts.AsNoTracking().Where(p => p.IsPublished)
             .OrderByDescending(p => p.PublishedAtUtc).ThenByDescending(p => p.Id)
-            .Select(p => new { p.Id, p.Slug, p.UpdatedAtUtc }).ToListAsync(ct))
-        .Select(p => new BlogSitemapEntryDto(p.Slug, routes.PathOf(RouteTargetTypes.BlogPost, p.Id, p.Slug), p.UpdatedAtUtc)).ToList();
+            .Select(p => new
+            {
+                p.Id, p.Slug, p.UpdatedAtUtc,
+                Seo = db.SeoMetas.Where(m => m.TargetType == RouteTargetTypes.BlogPost && m.TargetId == p.Id).Max(m => (DateTime?)m.UpdatedAtUtc),
+                Path = db.RoutePaths.Where(r => r.TargetType == RouteTargetTypes.BlogPost && r.TargetId == p.Id && r.IsCurrent && !r.IsGone)
+                    .Max(r => (DateTime?)r.UpdatedAtUtc),
+            }).ToListAsync(ct))
+        .Select(p => new BlogSitemapEntryDto(p.Slug, routes.PathOf(RouteTargetTypes.BlogPost, p.Id, p.Slug),
+            new[] { p.UpdatedAtUtc, p.Seo ?? p.UpdatedAtUtc, p.Path ?? p.UpdatedAtUtc }.Max())).ToList();
 }
 
 internal sealed class AdminBlogService(ShopDbContext db, ICurrentUser currentUser, TimeProvider clock, IRouteService routes) : IAdminBlogService

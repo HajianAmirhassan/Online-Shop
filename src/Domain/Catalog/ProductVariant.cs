@@ -23,6 +23,7 @@ public sealed partial class ProductVariant
     public long Price { get; private set; }
     public long? CompareAtPrice { get; private set; }
     public int Stock { get; private set; }
+    public DateTime? AvailabilityChangedAtUtc { get; private set; }
     public bool IsActive { get; private set; }
     public int SortOrder { get; private set; }
 

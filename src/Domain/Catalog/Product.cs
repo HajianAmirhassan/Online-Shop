@@ -64,12 +64,18 @@ public sealed class Product
             throw new ArgumentOutOfRangeException(nameof(status));
         }
 
+        var newName = CatalogText.RequireName(name, NameMaxLength, nameof(name));
+        var newDescription = CatalogText.OptionalDescription(description, DescriptionMaxLength, nameof(description));
+        if (CategoryId != categoryId || BrandId != brandId || Name != newName || Description != newDescription || Status != status)
+        {
+            Touch(utcNow);
+        }
+
         CategoryId = categoryId;
         BrandId = brandId;
-        Name = CatalogText.RequireName(name, NameMaxLength, nameof(name));
-        Description = CatalogText.OptionalDescription(description, DescriptionMaxLength, nameof(description));
+        Name = newName;
+        Description = newDescription;
         Status = status;
-        UpdatedAtUtc = utcNow;
         RefreshSearchKey(brandName);
     }
 

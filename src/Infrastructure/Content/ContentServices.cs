@@ -12,8 +12,19 @@ internal sealed class ContentService(ShopDbContext db, IRouteTable routes) : ICo
 {
     public async Task<IReadOnlyList<ContentPageSummaryDto>> ListAsync(CancellationToken ct) =>
         (await db.ContentPages.AsNoTracking().OrderBy(p => p.Id)
-            .Select(p => new { p.Id, p.Slug, p.Title, p.UpdatedAtUtc }).ToListAsync(ct))
-        .Select(p => new ContentPageSummaryDto(p.Slug, routes.PathOf(RouteTargetTypes.ContentPage, p.Id, p.Slug), p.Title, p.UpdatedAtUtc)).ToList();
+            .Select(p => new
+            {
+                p.Id, p.Slug, p.Title, p.UpdatedAtUtc,
+                Seo = db.SeoMetas.Where(m => m.TargetType == RouteTargetTypes.ContentPage && m.TargetId == p.Id).Max(m => (DateTime?)m.UpdatedAtUtc),
+                Path = db.RoutePaths.Where(r => r.TargetType == RouteTargetTypes.ContentPage && r.TargetId == p.Id && r.IsCurrent && !r.IsGone)
+                    .Max(r => (DateTime?)r.UpdatedAtUtc),
+                Contact = p.Slug == ContentSlugs.Contact
+                    ? db.SettingsAuditLogs.Where(a => a.Field == "storePhone" || a.Field == "storeAddress"
+                        || a.Field == "workingHours" || a.Field == "instagramHandle").Max(a => (DateTime?)a.AtUtc)
+                    : null,
+            }).ToListAsync(ct))
+        .Select(p => new ContentPageSummaryDto(p.Slug, routes.PathOf(RouteTargetTypes.ContentPage, p.Id, p.Slug), p.Title,
+            new[] { p.UpdatedAtUtc, p.Seo, p.Path, p.Contact }.Max() ?? p.UpdatedAtUtc)).ToList();
 
     public async Task<Result<ContentPageDto>> GetAsync(string slug, CancellationToken ct)
     {

@@ -67,6 +67,7 @@ GET /api/v1/catalog/products/{slug} | auth:  | anonymous | rate: - | -
 GET /api/v1/catalog/resolve | auth:  | anonymous | rate: - | -
 GET /api/v1/catalog/reviews/{slug} | auth:  | anonymous | rate: - | -
 GET /api/v1/catalog/seo/noindex | auth:  | anonymous | rate: - | -
+GET /api/v1/catalog/seo/sitemap-pages | auth:  | anonymous | rate: - | -
 GET /api/v1/catalog/seo/{type}/{slug} | auth:  | anonymous | rate: - | -
 GET /api/v1/catalog/site | auth:  | anonymous | rate: - | -
 GET /api/v1/catalog/sitemap | auth:  | anonymous | rate: - | -

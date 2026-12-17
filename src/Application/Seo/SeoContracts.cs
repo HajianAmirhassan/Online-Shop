@@ -24,6 +24,8 @@ public sealed record PublicSeoDto(string? Title, string? Description, string? Og
 /// <summary>Slugs of the entities that asked not to be indexed, by type: the storefront leaves them out of the sitemaps.</summary>
 public sealed record NoIndexDto(IReadOnlyList<string> Product, IReadOnlyList<string> Category, IReadOnlyList<string> ContentPage, IReadOnlyList<string> BlogPost);
 
+public sealed record SitemapPageDatesDto(DateTime? HomeUpdatedAtUtc, DateTime? BlogUpdatedAtUtc);
+
 public interface IAdminSeoService
 {
     Task<Result<AdminSeoDto>> GetAsync(string type, int id, CancellationToken ct);
@@ -37,4 +39,5 @@ public interface IPublicSeoService
     Task<Result<PublicSeoDto>> GetAsync(string type, string slug, CancellationToken ct);
 
     Task<NoIndexDto> GetNoIndexAsync(CancellationToken ct);
+    Task<SitemapPageDatesDto> GetSitemapPageDatesAsync(CancellationToken ct);
 }

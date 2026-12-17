@@ -48,7 +48,7 @@ public sealed record AdminProductListItemBody(int Id, string Slug, string Name, 
 
 public sealed record AdminProductListBody(AdminProductListItemBody[] Items, int Page, int PageSize, int Total);
 
-public sealed record SitemapEntryBody(string Slug);
+public sealed record SitemapEntryBody(string Slug, DateTime? UpdatedAtUtc);
 
 public sealed record SitemapBody(SitemapEntryBody[] Categories, SitemapEntryBody[] Products);
 

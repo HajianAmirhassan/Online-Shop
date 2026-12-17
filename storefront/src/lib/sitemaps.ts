@@ -1,3 +1,4 @@
+import { apiGet, revalidate } from './api';
 import { getBlogSitemap } from './blog';
 import { getSitemap, parseUtc } from './catalog';
 import { getContentPages, isInfoSlug } from './content';
@@ -41,8 +42,15 @@ export async function entriesFor(name: SitemapName): Promise<SitemapEntry[]> {
       return categories.filter((c) => !noindex.category.has(c.slug)).map((c) => entry(c.path, c.updatedAtUtc));
     }
     case 'pages': {
-      const pages = await getContentPages();
-      return [entry('/', null), entry('/blog', null), ...pages.filter((p) => isInfoSlug(p.slug) && !noindex.contentPage.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc))];
+      const [pages, dates] = await Promise.all([
+        getContentPages(),
+        apiGet<{ homeUpdatedAtUtc: string | null; blogUpdatedAtUtc: string | null }>('/catalog/seo/sitemap-pages', revalidate.sitemap),
+      ]);
+      return [
+        entry('/', dates?.homeUpdatedAtUtc ?? null),
+        entry('/blog', dates?.blogUpdatedAtUtc ?? null),
+        ...pages.filter((p) => isInfoSlug(p.slug) && !noindex.contentPage.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc)),
+      ];
     }
     case 'blog': {
       const posts = await getBlogSitemap();
@@ -64,12 +72,12 @@ export function urlsetXml(entries: readonly SitemapEntry[]): string {
 export function indexXml(parts: readonly { name: SitemapName; entries: readonly SitemapEntry[] }[]): string {
   const items = parts
     .filter((part) => part.entries.length > 0)
-    .map((part) => {
-      const last = part.entries.map((e) => e.lastmod).filter((m): m is string => Boolean(m)).sort().at(-1);
-      return `<sitemap><loc>${escapeXml(absoluteUrl(`/sitemaps/${part.name}.xml`))}</loc>${last ? `<lastmod>${last}</lastmod>` : ''}</sitemap>`;
-    })
+    .map((part) => `<sitemap><loc>${escapeXml(absoluteUrl(`/sitemaps/${part.name}.xml`))}</loc></sitemap>`)
     .join('');
   return `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</sitemapindex>`;
 }
 
-export const XML_HEADERS = { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=300' };
+export const XML_HEADERS = {
+  'content-type': 'application/xml; charset=utf-8',
+  'cache-control': `public, max-age=${revalidate.sitemap}, s-maxage=${revalidate.sitemap}`,
+};

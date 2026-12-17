@@ -890,18 +890,20 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
                 continue;
             }
 
-            var axisChanged = product.AxisColumns.Any(a =>
-            {
-                var current = product.Existing!.AttributeValues.FirstOrDefault(x => x.AttributeId == a && x.VariantId == v.Id);
-                var wanted = variant.Axis.GetValueOrDefault(a);
-                return (current is null) != (wanted is null) || (current is not null && wanted is not null && (current.OptionId != wanted.OptionId || current.Text != wanted.Text));
-            });
             variant.Action = variant.Price != v.Price || variant.CompareAt != v.CompareAtPrice || (variant.Stock is { } st && st != v.Stock)
-                || (variant.Active is { } act && act != v.IsActive) || (variant.Sort is { } so && so != v.SortOrder) || axisChanged
+                || (variant.Active is { } act && act != v.IsActive) || (variant.Sort is { } so && so != v.SortOrder) || VariantAxesChanged(product, variant, v.Id)
                 || (variant.CostPriceGiven && variant.CostPrice != v.CostPrice)
                 ? "update-variant" : "unchanged";
         }
     }
+
+    private static bool VariantAxesChanged(PlannedProduct product, PlannedVariant variant, int variantId) =>
+        product.AxisColumns.Any(attributeId =>
+        {
+            var current = product.Existing!.AttributeValues.FirstOrDefault(v => v.AttributeId == attributeId && v.VariantId == variantId);
+            var wanted = variant.Axis.GetValueOrDefault(attributeId);
+            return (current is null) != (wanted is null) || current?.OptionId != wanted?.OptionId || current?.Text != wanted?.Text;
+        });
 
     /// <summary>
     /// Mirrors the product editor: creating a product needs Catalog.Create; any actual change to an existing product
@@ -1037,6 +1039,11 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
         var title = planned.SeoTitleGiven ? planned.SeoTitle : meta.MetaTitle;
         var description = planned.SeoDescriptionGiven ? planned.SeoDescription : meta.MetaDescription;
         var noIndex = planned.SeoNoIndexGiven ? planned.SeoNoIndex!.Value : meta.NoIndex;
+        if (existingMeta is not null && meta.MetaTitle == title && meta.MetaDescription == description && meta.NoIndex == noIndex)
+        {
+            return;
+        }
+
         meta.Apply(title, description, meta.OgMediaId, noIndex, currentUser.UserId, now);
     }
 
@@ -1059,6 +1066,7 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
         {
             product.Update(planned.CategoryId ?? product.CategoryId, brandId, brandName, planned.Name ?? product.Name, planned.Description ?? product.Description, planned.Status ?? product.Status, now);
         }
+        var publicChanged = planned.ProductChanged;
 
         foreach (var attributeId in planned.SpecColumns)
         {
@@ -1078,7 +1086,13 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
             if (variant.Existing is { } existing)
             {
                 var before = existing.Stock;
+                var wasActive = existing.IsActive;
+                var offerChanged = variant.Price != existing.Price || variant.CompareAt != existing.CompareAtPrice
+                    || (variant.Stock is { } stock && (stock > 0) != (before > 0))
+                    || (variant.Sort is { } sort && sort != existing.SortOrder)
+                    || VariantAxesChanged(planned, variant, existing.Id);
                 existing.Update(existing.Sku, variant.Price, variant.CompareAt, variant.Stock ?? existing.Stock, variant.Active ?? existing.IsActive, variant.Sort ?? existing.SortOrder);
+                publicChanged |= wasActive != existing.IsActive || (existing.IsActive && offerChanged);
                 if (variant.CostPriceGiven)
                 {
                     existing.SetCostPrice(variant.CostPrice);
@@ -1106,6 +1120,7 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
             {
                 // A new variant of an existing product: its axis values are added after its id exists (see below).
                 var fresh = ProductVariant.Create(variant.Sku, variant.Price, variant.CompareAt, variant.Stock ?? 0, variant.Active ?? true, variant.Sort ?? 0);
+                publicChanged |= fresh.IsActive;
                 fresh.SetCostPrice(variant.CostPrice);
                 product.Variants.Add(fresh);
                 pendingAxis.Add((product, fresh, variant));
@@ -1121,7 +1136,10 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
         }
 
         ApplySeo(product.Id, planned, planned.ExistingSeo, now);
-        product.Touch(now);
+        if (publicChanged)
+        {
+            product.Touch(now);
+        }
     }
 
     private readonly List<(Product Product, ProductVariant Variant, PlannedVariant Planned)> pendingAxis = [];

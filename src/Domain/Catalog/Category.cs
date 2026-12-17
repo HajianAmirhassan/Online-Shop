@@ -24,11 +24,14 @@ public sealed class Category
     public string? Description { get; private set; }
     public int SortOrder { get; private set; }
     public bool IsActive { get; private set; }
+    public DateTime? UpdatedAtUtc { get; private set; }
 
     /// <summary>A buying guide in Markdown, shown below the product grid of the category's clean URL (rendered safely by the storefront).</summary>
     public string? IntroMarkdown { get; private set; }
 
     public void SetIntro(string? markdown) => IntroMarkdown = string.IsNullOrWhiteSpace(markdown) ? null : markdown.Trim();
+
+    public void Touch(DateTime utcNow) => UpdatedAtUtc = utcNow;
 
     public static Category Create(string name, string slug, int? parentId, string? description, int sortOrder, bool isActive)
     {

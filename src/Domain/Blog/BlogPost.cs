@@ -30,6 +30,7 @@ public sealed class BlogPost
 
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
+    public DateTime? ListingUpdatedAtUtc { get; private set; }
     public Guid? UpdatedByUserId { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
@@ -42,8 +43,15 @@ public sealed class BlogPost
 
     public void Apply(string title, string excerpt, string body, bool publish, Guid? userId, DateTime utcNow)
     {
-        Title = PersianText.Normalize(title);
-        Excerpt = PersianText.Normalize(excerpt);
+        var newTitle = PersianText.Normalize(title);
+        var newExcerpt = PersianText.Normalize(excerpt);
+        if (publish && (!IsPublished || Title != newTitle || Excerpt != newExcerpt))
+        {
+            ListingUpdatedAtUtc = utcNow;
+        }
+
+        Title = newTitle;
+        Excerpt = newExcerpt;
         Body = PersianText.NormalizeLetters(body);
         if (publish && !IsPublished)
         {

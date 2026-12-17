@@ -167,13 +167,14 @@ test('the sitemap index and the four sitemaps', async ({ request }) => {
   expect(index).toContain('<sitemapindex');
   const locs = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   check('the index lists the child sitemaps', ['products', 'categories', 'pages', 'blog'].every((name) => locs.some((l) => l.endsWith(`/sitemaps/${name}.xml`))), locs.join(' '));
-  expect(index).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}T/);
+  expect(index).not.toContain('<lastmod>');
   for (const loc of locs) {
     const response = await request.get(loc.replace(/^https?:\/\/[^/]+/, BASE));
     expect(response.status(), loc).toBe(200);
     expect(response.headers()['content-type']).toContain('xml');
     const xml = await response.text();
     expect(xml).toContain('<urlset');
+    expect(xml).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}T/);
     expect([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].every((m) => /^https?:\/\//.test(m[1]))).toBe(true);
   }
   expect((await request.get(`${BASE}/sitemaps/nope.xml`)).status()).toBe(404);

@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Shop.Application.Catalog;
 
 namespace Shop.IntegrationTests;
 
@@ -303,6 +305,46 @@ public sealed class CatalogPublicTests(ApiFixture fixture) : CatalogTestBase(fix
         Assert.Contains(sitemap.Products, p => p.Slug == s.A);
         Assert.DoesNotContain(sitemap.Products, p => p.Slug == s.Draft || p.Slug == s.Archived);
         Assert.Contains(sitemap.Categories, c => c.Slug == s.Child);
+    }
+
+    [Fact]
+    public async Task SitemapKeepsUnavailableProduct_AndOnlyStockTransitionsChangeItsDate()
+    {
+        var admin = await LoginAdminAsync();
+        var category = Unique("seo-stock");
+        var categoryId = (await CreateCategoryAsync(admin, category)).Id;
+        var product = await CreateProductAsync(admin, categoryId, Unique("seo-product"), variants: [(100_000, 2)]);
+        var client = NewClient();
+        var variantId = product.Variants.Single().Id;
+        async Task<SitemapBody> SitemapAsync() => await GetOkAsync<SitemapBody>(client, "/api/v1/catalog/sitemap");
+        async Task<DateTime?> ProductDateAsync() => (await SitemapAsync()).Products.Single(p => p.Slug == product.Slug).UpdatedAtUtc;
+
+        var initial = await ProductDateAsync();
+        Assert.NotNull(initial);
+        var categoryDate = (await SitemapAsync()).Categories.Single(c => c.Slug == category).UpdatedAtUtc;
+        await SendOkAsync<IdBody>(admin, HttpMethod.Put, $"/api/v1/admin/categories/{categoryId}",
+            new { name = "عنوان جدید دسته", sortOrder = 0, isActive = true });
+        Assert.True((await SitemapAsync()).Categories.Single(c => c.Slug == category).UpdatedAtUtc > categoryDate);
+
+        using var scope = Fixture.Factory.Services.CreateScope();
+        var stock = scope.ServiceProvider.GetRequiredService<IStockService>();
+        Assert.True(await stock.TryDecrementAsync(variantId, 1, default));
+        Assert.Equal(initial, await ProductDateAsync());
+        Assert.True(await stock.TryDecrementAsync(variantId, 1, default));
+        var soldOut = await ProductDateAsync();
+        Assert.True(soldOut > initial);
+        var detail = await GetOkAsync<ProductDetailBody>(client, $"/api/v1/catalog/products/{product.Slug}");
+        Assert.False(detail.Variants.Single().InStock);
+
+        await SendOkAsync<object>(admin, HttpMethod.Post, $"/api/v1/admin/variants/{variantId}/stock-adjust", new { delta = 2 });
+        var restocked = await ProductDateAsync();
+        Assert.True(restocked > soldOut);
+        await SendOkAsync<object>(admin, HttpMethod.Post, $"/api/v1/admin/variants/{variantId}/stock-adjust", new { delta = 1 });
+        Assert.Equal(restocked, await ProductDateAsync());
+
+        await SendOkAsync<object>(admin, HttpMethod.Put, $"/api/v1/admin/seo/product/{product.Id}",
+            new { metaTitle = "عنوان جدید محصول", noIndex = false });
+        Assert.True(await ProductDateAsync() > restocked);
     }
 
     [Fact]

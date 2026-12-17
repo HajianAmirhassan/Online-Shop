@@ -52,6 +52,7 @@ internal sealed class CatalogAdminService(
         }
 
         var category = Category.Create(request.Name, request.Slug, request.ParentId, request.Description, request.SortOrder, request.IsActive);
+        category.Touch(clock.GetUtcNow().UtcDateTime);
         db.Categories.Add(category);
         return await SaveNewAsync(RouteTargetTypes.Category, () => category.Id, category.Slug, request.Path, () => ToDto(category), [("UX_Categories_Slug", SlugTaken)], ct);
     }
@@ -70,6 +71,10 @@ internal sealed class CatalogAdminService(
         }
 
         category.Update(request.Name, request.ParentId, request.Description, request.SortOrder, request.IsActive);
+        if (db.Entry(category).State == EntityState.Modified)
+        {
+            category.Touch(clock.GetUtcNow().UtcDateTime);
+        }
         await db.SaveChangesAsync(ct);
         return ToDto(category);
     }
@@ -176,9 +181,11 @@ internal sealed class CatalogAdminService(
         if (renamed)
         {
             // The brand name is part of each product's search key.
+            var now = clock.GetUtcNow().UtcDateTime;
             foreach (var product in await db.Products.Where(p => p.BrandId == id).ToListAsync(ct))
             {
                 product.RefreshSearchKey(brand.Name);
+                product.Touch(now);
             }
         }
 
@@ -434,15 +441,21 @@ internal sealed class CatalogAdminService(
         // (DbUpdateConcurrencyException → global handler) instead of silently overwriting the stock.
         db.Entry(variant).Property(v => v.RowVersion).OriginalValue = request.RowVersion;
         var oldStock = variant.Stock;
+        var oldOffer = (variant.IsActive, variant.Sku, variant.Price, variant.CompareAtPrice, variant.Stock > 0, variant.SortOrder);
         variant.Update(request.Sku, request.Price, request.CompareAtPrice, request.Stock, request.IsActive, request.SortOrder);
         variant.SetCostPrice(request.CostPrice);
+        var now = clock.GetUtcNow().UtcDateTime;
         if (request.Stock != oldStock)
         {
             db.StockAdjustments.Add(StockAdjustment.Create(
-                variantId, currentUser.UserId, request.Stock - oldStock, request.Stock, null, StockAdjustment.EditSource, clock.GetUtcNow().UtcDateTime));
+                variantId, currentUser.UserId, request.Stock - oldStock, request.Stock, null, StockAdjustment.EditSource, now));
         }
 
-        await db.Products.Where(p => p.Id == variant.ProductId).ForEachAsync(p => p.Touch(clock.GetUtcNow().UtcDateTime), ct);
+        var newOffer = (variant.IsActive, variant.Sku, variant.Price, variant.CompareAtPrice, variant.Stock > 0, variant.SortOrder);
+        if ((oldOffer.IsActive || newOffer.IsActive) && oldOffer != newOffer)
+        {
+            await db.Products.Where(p => p.Id == variant.ProductId).ForEachAsync(p => p.Touch(now), ct);
+        }
         return await SaveAsync(() => ToDto(variant), ("UX_ProductVariants_Sku", SkuTaken), ct);
     }
 

@@ -5482,6 +5482,25 @@
         ]
       }
     },
+    "/api/v1/catalog/seo/sitemap-pages": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Catalog"
+        ]
+      }
+    },
     "/api/v1/catalog/seo/{type}/{slug}": {
       "get": {
         "parameters": [

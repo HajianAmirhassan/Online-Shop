@@ -24,6 +24,7 @@ internal sealed class StockAdminService(ShopDbContext db, ICurrentUser currentUs
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var now = clock.GetUtcNow().UtcDateTime;
 
         // One statement does the arithmetic and the bounds check, so concurrent checkouts / adjustments serialise on the
         // row lock and nothing is lost or driven below zero; OUTPUT returns the resulting stock and row version.
@@ -31,13 +32,19 @@ internal sealed class StockAdminService(ShopDbContext db, ICurrentUser currentUs
         await using var command = connection.CreateCommand();
         command.Transaction = tx.GetDbTransaction();
         command.CommandText = """
-            UPDATE ProductVariants SET Stock = Stock + @delta
+            UPDATE ProductVariants
+            SET Stock = Stock + @delta,
+                AvailabilityChangedAtUtc = CASE
+                    WHEN IsActive = 1 AND (Stock = 0 OR Stock + @delta = 0) THEN @now
+                    ELSE AvailabilityChangedAtUtc
+                END
             OUTPUT inserted.Stock, inserted.RowVersion
             WHERE Id = @id AND Stock + @delta >= 0 AND Stock + @delta <= @max
             """;
         AddParameter(command, "@delta", request.Delta);
         AddParameter(command, "@id", variantId);
         AddParameter(command, "@max", ProductVariant.MaxStock);
+        AddParameter(command, "@now", now);
 
         int stockAfter;
         byte[] rowVersion;
@@ -56,7 +63,7 @@ internal sealed class StockAdminService(ShopDbContext db, ICurrentUser currentUs
         }
 
         db.StockAdjustments.Add(StockAdjustment.Create(
-            variantId, currentUser.UserId, request.Delta, stockAfter, request.Reason, StockAdjustment.AdjustSource, clock.GetUtcNow().UtcDateTime));
+            variantId, currentUser.UserId, request.Delta, stockAfter, request.Reason, StockAdjustment.AdjustSource, now));
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new StockAdjustResultDto(variantId, stockAfter, rowVersion);
