@@ -255,7 +255,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
     {
         var categories = (await VisibleCategoriesAsync(ct)).Select(c => new SitemapEntryDto(c.Slug, CategoryPath(c), null)).ToList();
         var products = await db.Products.AsNoTracking()
-            .Where(p => p.Status == ProductStatus.Published && p.Variants.Any(v => v.IsActive))
+            .Where(p => p.Status == ProductStatus.Published)
             .OrderBy(p => p.Id)
             .Select(p => new { p.Id, p.Slug, p.Name, p.UpdatedAtUtc, Images = p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new { i.Path, i.Alt }) })
             .ToListAsync(ct);

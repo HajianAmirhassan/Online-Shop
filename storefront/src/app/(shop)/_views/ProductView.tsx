@@ -33,15 +33,22 @@ import { ProductViewCounter } from './ProductViewCounter';
 
 type Props = { slug: string; searchParams: SearchParams };
 
-async function RelatedProducts({ categorySlug, currentSlug }: { categorySlug: string; currentSlug: string }) {
-  const page = await getProducts({ category: categorySlug, pageSize: 8 }).catch(() => null);
-  const items = relatedProducts(page?.items ?? [], currentSlug);
+type RelatedProps = { categorySlug: string; parentSlug?: string; currentSlug: string; alternatives: boolean };
+
+async function RelatedProducts({ categorySlug, parentSlug, currentSlug, alternatives }: RelatedProps) {
+  const page = await getProducts({ category: categorySlug, pageSize: 5, inStock: alternatives }).catch(() => null);
+  let items = relatedProducts(page?.items ?? [], currentSlug);
+  if (alternatives && items.length < 4 && parentSlug) {
+    const parentPage = await getProducts({ category: parentSlug, pageSize: 5, inStock: true }).catch(() => null);
+    const seen = new Set(items.map((item) => item.slug));
+    items = [...items, ...relatedProducts(parentPage?.items.filter((item) => !seen.has(item.slug)) ?? [], currentSlug, 4 - items.length)];
+  }
   if (items.length === 0) return null;
 
   return (
     <section className="ui-stack" aria-labelledby="related-products-heading" data-reveal>
       <h2 id="related-products-heading" className="ui-heading-3">
-        {messages.relatedProducts}
+        {alternatives ? messages.productAlternatives : messages.relatedProducts}
       </h2>
       <div className="ui-product-grid">
         {items.map((item) => (
@@ -52,11 +59,11 @@ async function RelatedProducts({ categorySlug, currentSlug }: { categorySlug: st
   );
 }
 
-function RelatedProductsSkeleton() {
+function RelatedProductsSkeleton({ alternatives }: { alternatives: boolean }) {
   return (
     <section className="ui-stack" aria-labelledby="related-products-heading" aria-busy="true">
       <h2 id="related-products-heading" className="ui-heading-3">
-        {messages.relatedProducts}
+        {alternatives ? messages.productAlternatives : messages.relatedProducts}
       </h2>
       <ProductCardsSkeleton count={4} />
     </section>
@@ -105,6 +112,12 @@ export async function ProductView({ slug, searchParams }: Props) {
   const archived = product.status === 'archived';
   const variant = pickVariant(product.variants, selectionFromParams(product.axes, searchParams));
   const category = product.breadcrumb.at(-1);
+  const alternatives = archived || !variant?.inStock;
+  const related = category && (
+    <Suspense fallback={<RelatedProductsSkeleton alternatives={alternatives} />}>
+      <RelatedProducts categorySlug={category.slug} parentSlug={product.breadcrumb.at(-2)?.slug} currentSlug={product.slug} alternatives={alternatives} />
+    </Suspense>
+  );
   const availability = (v: VariantDto): Availability => (archived ? 'Discontinued' : v.inStock ? 'InStock' : 'OutOfStock');
 
   return (
@@ -163,8 +176,7 @@ export async function ProductView({ slug, searchParams }: Props) {
               <p>{messages.discontinuedNote}</p>
               {category && <Link href={category.path}>{messages.seeCategory(category.name)}</Link>}
             </Alert>
-          ) : (
-            variant && (
+          ) : variant ? (
               <div className={styles.purchaseDetails}>
                 {product.axes.length > 0 && (
                   <VariantSelector basePath={basePath} axes={product.axes} variants={product.variants} selected={variant} />
@@ -184,7 +196,8 @@ export async function ProductView({ slug, searchParams }: Props) {
                   <Badge>{messages.outOfStock}</Badge>
                 )}
               </div>
-            )
+          ) : (
+            <Badge>{messages.outOfStock}</Badge>
           )}
 
           <CompareButton slug={product.slug} returnTo={basePath} />
@@ -200,6 +213,7 @@ export async function ProductView({ slug, searchParams }: Props) {
         </div>
       </div>
 
+      {alternatives && related}
       {product.description && (
         <section aria-labelledby="desc" className={`ui-prose ${styles.description}`}>
           <h2 id="desc">{messages.description}</h2>
@@ -208,11 +222,7 @@ export async function ProductView({ slug, searchParams }: Props) {
       )}
       <FaqSection items={seo.faq} />
       {product.status === 'published' && <ReviewsSection productSlug={product.slug} reviews={reviews} />}
-      {category && (
-        <Suspense fallback={<RelatedProductsSkeleton />}>
-          <RelatedProducts categorySlug={category.slug} currentSlug={product.slug} />
-        </Suspense>
-      )}
+      {!alternatives && related}
     </div>
   );
 }

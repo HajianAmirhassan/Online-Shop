@@ -235,6 +235,7 @@
   "shop.quantity": "تعداد",
   "shop.read-more": "ادامهٔ مطلب",
   "shop.related-products": "محصولات مرتبط",
+  "shop.product-alternatives": "محصولات جایگزین موجود",
   "shop.remove-filter": "حذف فیلتر {label}",
   "shop.required": "الزامی",
   "shop.result-count": "{count} محصول",

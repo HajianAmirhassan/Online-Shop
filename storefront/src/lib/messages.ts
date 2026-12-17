@@ -108,6 +108,7 @@ export const messages = {
   get discountedProducts() { return t('shop.discounted-products'); },
   get featuredProducts() { return t('shop.featured-products'); },
   get relatedProducts() { return t('shop.related-products'); },
+  get productAlternatives() { return t('shop.product-alternatives'); },
   productViewCount: (count: string) => tf('shop.product-view-count', { count }),
   get productViewCountUnavailable() { return t('shop.product-view-count-unavailable'); },
   get viewAll() { return t('shop.view-all'); },

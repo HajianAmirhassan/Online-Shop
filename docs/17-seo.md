@@ -29,7 +29,7 @@ Product (one Offer per variant, IRR), `BreadcrumbList` on **every** entity page 
 
 ## Internal discovery and related products
 
-The header/footer and category pages expose crawlable links to categories, subcategories, products and information pages. Product detail pages also show up to four other public products from the same category, using their current API paths. The optional row is streamed below the primary product content and its images are lazy-loaded, so it does not hold the product's LCP image or main content behind the related-product query. If the category has no other products or the API request fails, the row is omitted.
+The header/footer and category pages expose crawlable links to categories, subcategories, products and information pages. When an offer is out of stock, the product stays indexable by default and its Offer uses `OutOfStock`. The detail page shows up to four in-stock alternatives from its category first and then its parent category where available. Related products and alternatives use current product paths and stream after the main product content.
 
 ## Search Console and GA4 (site SEO editor)
 
