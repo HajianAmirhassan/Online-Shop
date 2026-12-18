@@ -1,6 +1,6 @@
 .strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .stripText { color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); list-style: none; margin: 0; padding: 0; }
+.cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); list-style: none; margin: 0; padding: 0; }
 .kindCard { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .kindCard h2 { margin: 0; font-size: var(--font-size-lg); }
 .kindCard p { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }

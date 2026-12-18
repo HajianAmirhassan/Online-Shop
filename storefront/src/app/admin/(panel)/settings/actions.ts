@@ -15,6 +15,7 @@ export async function saveSettingsAction(_previous: FormState, formData: FormDat
   const body = {
     settings: {
       shippingFlatFee: whole(formData, 'shippingFlatFee') ?? -1,
+      shippingRules: text(formData, 'shippingRules'),
       freeShippingThreshold: whole(formData, 'freeShippingThreshold'),
       cardToCardEnabled: checked(formData, 'cardToCardEnabled'),
       cashOnDeliveryEnabled: checked(formData, 'cashOnDeliveryEnabled'),

@@ -179,6 +179,17 @@ export const siteMessages = {
     get note() { return t('admin.site.seo.note'); },
   },
   badges: {
+    get productAssurances() { return t('admin.site.badges.product-assurances'); },
+    get productRules() { return t('admin.site.badges.product-rules'); },
+    get productRulesHint() { return t('admin.site.badges.product-rules-hint'); },
+    get productRuleTarget() { return t('admin.site.badges.product-rule-target'); },
+    get addProductRule() { return t('admin.site.badges.add-product-rule'); },
+    get productAssurancesHint() { return t('admin.site.badges.product-assurances-hint'); },
+    get productWarranty() { return t('admin.site.badges.product-warranty'); },
+    get shippingEstimate() { return t('admin.site.badges.shipping-estimate'); },
+    get pickupInstructions() { return t('admin.site.badges.pickup-instructions'); },
+    get productInstallation() { return t('admin.site.badges.product-installation'); },
+    get productSupport() { return t('admin.site.badges.product-support'); },
     get title() { return t('admin.site.badges.title'); },
     get explanation() { return t('admin.site.badges.explanation'); },
     get footerNote() { return t('admin.site.badges.footer-note'); },
@@ -201,6 +212,8 @@ export const siteMessages = {
 
 /** Home-page block editor and header/footer editor (docs/10 §5–6). */
 export const siteEditorMessages = {
+  get scheduleStart() { return t('admin.site-editor.schedule-start'); },
+  get scheduleEnd() { return t('admin.site-editor.schedule-end'); },
   home: {
     get blocks() { return t('admin.site-editor.home.blocks'); },
     get intro() { return t('admin.site-editor.home.intro'); },
@@ -273,6 +286,9 @@ export const siteEditorMessages = {
     get bannerImage() { return t('admin.site-editor.home.banner-image'); },
     get bannerAlt() { return t('admin.site-editor.home.banner-alt'); },
     get bannerLink() { return t('admin.site-editor.home.banner-link'); },
+    get bannerTitle() { return t('admin.site-editor.home.banner-title'); },
+    get bannerText() { return t('admin.site-editor.home.banner-text'); },
+    get bannerLinkLabel() { return t('admin.site-editor.home.banner-link-label'); },
     get bannerHeight() { return t('admin.site-editor.home.banner-height'); },
     heights: { get sm() { return t('admin.site-editor.home.heights.sm'); }, get md() { return t('admin.site-editor.home.heights.md'); }, get lg() { return t('admin.site-editor.home.heights.lg'); } },
     get pickCategory() { return t('admin.site-editor.home.pick-category'); },
@@ -282,6 +298,12 @@ export const siteEditorMessages = {
     get featureText() { return t('admin.site-editor.home.feature-text'); },
     get addFeature() { return t('admin.site-editor.home.add-feature'); },
     get blogPostsCount() { return t('admin.site-editor.home.blog-posts-count'); },
+    get sectionTitle() { return t('admin.site-editor.home.section-title'); },
+    get tileImage() { return t('admin.site-editor.home.tile-image'); },
+    get pickProduct() { return t('admin.site-editor.home.pick-product'); },
+    get rowRequireImage() { return t('admin.site-editor.home.row-require-image'); },
+    get rowLink() { return t('admin.site-editor.home.row-link'); },
+    get bannerDefaultImage() { return t('admin.site-editor.home.banner-default-image'); },
   },
   link: {
     get kind() { return t('admin.site-editor.link.kind'); },

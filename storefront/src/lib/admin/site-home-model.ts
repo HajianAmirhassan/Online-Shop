@@ -1,5 +1,6 @@
 import { ICONS, type IconName } from '../icons';
 import { optionalLink } from './link-model';
+import type { SiteSchedule } from '../site-schedule';
 import type { HomeBlockPayload, HomePayload, LinkEntity } from './site-types';
 
 export const FEATURE_ICONS = Object.keys(ICONS) as IconName[];
@@ -14,7 +15,7 @@ export const BLOCK_TYPES = ['hero', 'categoryTiles', 'productRow', 'text', 'bann
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export const HOME_LIMITS = {
-  blocks: 20,
+  blocks: 22,
   slides: { min: 1, max: 8 },
   tiles: { min: 2, max: 12 },
   handpicked: { min: 1, max: 12 },
@@ -63,10 +64,13 @@ export interface HeroState {
   slides: SlideState[];
 }
 export interface TileState {
+  key: string;
   categoryId: number;
   label: string;
+  mediaId: number | null;
 }
 export interface CategoryTilesState {
+  title: string;
   items: TileState[];
 }
 export interface ProductRowState {
@@ -75,14 +79,21 @@ export interface ProductRowState {
   categoryId: number | null;
   productIds: number[];
   limit: number;
+  requireImage: boolean;
+  link: string;
+  entity: LinkEntity | null;
 }
 export interface TextState {
   heading: string;
   body: string;
 }
-export interface BannerState {
+export interface BannerState extends SiteSchedule {
   mediaId: number | null;
+  useDefaultImage: boolean;
   alt: string;
+  title: string;
+  text: string;
+  linkLabel: string;
   link: string;
   entity: LinkEntity | null;
   height: BannerHeight;
@@ -97,6 +108,7 @@ export interface FeaturesState {
 }
 export interface BlogPostsState {
   count: number;
+  title: string;
 }
 
 interface BlockBase {
@@ -120,17 +132,17 @@ export function newBlock(type: BlockType, id: string): BlockState {
       // A new hero rotates by default; the editor can switch it off (0) like any other autoplay value.
       return { id, type, enabled: true, data: { autoplaySeconds: 6, transition: 'fade', autoFill: true, maxSlides: 4, slides: [newSlide()] } };
     case 'categoryTiles':
-      return { id, type, enabled: true, data: { items: [] } };
+      return { id, type, enabled: true, data: { title: '', items: [] } };
     case 'productRow':
-      return { id, type, enabled: true, data: { title: '', source: 'newest', categoryId: null, productIds: [], limit: 8 } };
+      return { id, type, enabled: true, data: { title: '', source: 'newest', categoryId: null, productIds: [], limit: 8, requireImage: false, link: '', entity: null } };
     case 'text':
       return { id, type, enabled: true, data: { heading: '', body: '' } };
     case 'banner':
-      return { id, type, enabled: true, data: { mediaId: null, alt: '', link: '', entity: null, height: 'md' } };
+      return { id, type, enabled: true, data: { mediaId: null, useDefaultImage: false, alt: '', title: '', text: '', linkLabel: '', link: '', entity: null, height: 'md' } };
     case 'features':
       return { id, type, enabled: true, data: { items: [newFeature(), newFeature()] } };
     case 'blogPosts':
-      return { id, type, enabled: true, data: { count: 4 } };
+      return { id, type, enabled: true, data: { count: 4, title: '' } };
   }
 }
 
@@ -192,16 +204,16 @@ export function fromPayload(payload: HomePayload | null | undefined): BlockState
         });
         break;
       case 'categoryTiles':
-        blocks.push({ id: block.id, type: 'categoryTiles', enabled: block.enabled, data: { items: block.data.items.map((i) => ({ categoryId: i.categoryId, label: i.label ?? '' })) } });
+        blocks.push({ ...block, data: { title: block.data.title ?? '', items: block.data.items.map((i, index) => ({ key: String(index), categoryId: i.categoryId, label: i.label ?? '', mediaId: i.mediaId ?? null })) } });
         break;
       case 'productRow':
-        blocks.push({ id: block.id, type: 'productRow', enabled: block.enabled, data: { ...block.data, productIds: [...block.data.productIds] } });
+        blocks.push({ ...block, data: { ...block.data, productIds: [...block.data.productIds], requireImage: block.data.requireImage ?? false, link: block.data.link ?? '', entity: block.data.entity ?? null } });
         break;
       case 'text':
         blocks.push({ id: block.id, type: 'text', enabled: block.enabled, data: { ...block.data } });
         break;
       case 'banner':
-        blocks.push({ id: block.id, type: 'banner', enabled: block.enabled, data: { mediaId: block.data.mediaId, alt: block.data.alt, link: block.data.link ?? '', entity: block.data.entity ?? null, height: block.data.height } });
+        blocks.push({ ...block, data: { ...block.data, mediaId: block.data.mediaId || null, useDefaultImage: block.data.useDefaultImage ?? false, title: block.data.title ?? '', text: block.data.text ?? '', linkLabel: block.data.linkLabel ?? '', link: block.data.link ?? '', entity: block.data.entity ?? null } });
         break;
       case 'features':
         blocks.push({
@@ -212,7 +224,7 @@ export function fromPayload(payload: HomePayload | null | undefined): BlockState
         });
         break;
       case 'blogPosts':
-        blocks.push({ id: block.id, type: 'blogPosts', enabled: block.enabled, data: { count: block.data.count } });
+        blocks.push({ ...block, data: { count: block.data.count, title: block.data.title ?? '' } });
         break;
     }
   }
@@ -222,6 +234,7 @@ export function fromPayload(payload: HomePayload | null | undefined): BlockState
 /** Editor state → payload for `PUT /admin/site/home/draft`. Empty optional links and labels become `null`. */
 export function toPayload(blocks: readonly BlockState[]): HomePayload {
   return {
+    layoutVersion: 1,
     blocks: blocks.map((block): HomeBlockPayload => {
       switch (block.type) {
         case 'hero':
@@ -238,18 +251,32 @@ export function toPayload(blocks: readonly BlockState[]): HomePayload {
             },
           };
         case 'categoryTiles':
-          return { id: block.id, type: 'categoryTiles', enabled: block.enabled, data: { items: block.data.items.map((i) => ({ categoryId: i.categoryId, label: orNull(i.label) })) } };
-        case 'productRow':
-          return { id: block.id, type: 'productRow', enabled: block.enabled, data: { ...block.data } };
+          return { ...block, data: { ...(block.data.title ? { title: block.data.title } : {}), items: block.data.items.map((i) => ({ categoryId: i.categoryId, label: orNull(i.label), ...(i.mediaId ? { mediaId: i.mediaId } : {}) })) } };
+        case 'productRow': {
+          const { requireImage, link, entity, ...row } = block.data;
+          return { ...block, data: { ...row, ...(requireImage ? { requireImage } : {}), ...(link || entity ? optionalLink({ link, entity }) : {}) } };
+        }
         case 'text':
           return { id: block.id, type: 'text', enabled: block.enabled, data: { ...block.data } };
         case 'banner':
           // No image yet: 0 is never a media id, so the server answers with the error under `…data.mediaId`.
-          return { id: block.id, type: 'banner', enabled: block.enabled, data: { mediaId: block.data.mediaId ?? 0, alt: block.data.alt, ...optionalLink({ link: block.data.link, entity: block.data.entity }), height: block.data.height } };
+          return {
+            id: block.id, type: 'banner', enabled: block.enabled,
+            data: {
+              mediaId: block.data.mediaId ?? 0, alt: block.data.alt, height: block.data.height,
+              ...(block.data.useDefaultImage ? { useDefaultImage: true } : {}),
+              ...optionalLink({ link: block.data.link, entity: block.data.entity }),
+              ...(block.data.title ? { title: block.data.title } : {}),
+              ...(block.data.text ? { text: block.data.text } : {}),
+              ...(block.data.linkLabel ? { linkLabel: block.data.linkLabel } : {}),
+              ...(block.data.startsAt ? { startsAt: block.data.startsAt } : {}),
+              ...(block.data.endsAt ? { endsAt: block.data.endsAt } : {}),
+            },
+          };
         case 'features':
           return { id: block.id, type: 'features', enabled: block.enabled, data: { items: block.data.items } };
         case 'blogPosts':
-          return { id: block.id, type: 'blogPosts', enabled: block.enabled, data: { count: block.data.count } };
+          return { ...block, data: { count: block.data.count, ...(block.data.title ? { title: block.data.title } : {}) } };
       }
     }),
   };

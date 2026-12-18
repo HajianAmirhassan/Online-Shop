@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import { adminGet } from '@/lib/admin/api';
+import { adminGet, requireAdmin } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
+import { tehranIsoDate } from '@/lib/admin/tehran';
 import type { Dashboard } from '@/lib/admin/types';
-import { formatNumber, formatToman } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
+import { messages } from '@/lib/messages';
 import styles from '../admin.module.css';
 import { Icon } from '@/components/Icon';
 
@@ -23,25 +25,35 @@ function Sparkline({ values }: { values: number[] }) {
 }
 
 export default async function DashboardPage() {
-  const data = await adminGet<Dashboard>('/admin/dashboard');
+  const [data, session] = await Promise.all([adminGet<Dashboard>('/admin/dashboard'), requireAdmin()]);
   if (!data) throw new Error('The dashboard is unavailable.');
+  const canCreateProduct = session.perms?.includes('Catalog.Create');
+  const canTransferProducts = session.perms?.some((permission) => permission === 'Catalog.Import' || permission === 'Catalog.Export');
+  const canCreateOrder = session.perms?.includes('Orders.Create');
 
-  const cards: { label: string; value: string; href: string }[] = [];
+  const cards: { label: string; value: string; href: string; currency?: boolean }[] = [];
   if (data.orders) {
     cards.push(
       { label: t.newOrders, value: formatNumber(data.orders.newOrders), href: '/admin/orders?status=new' },
       { label: t.transferWaiting, value: formatNumber(data.orders.transferReferenceWaiting), href: '/admin/orders?status=awaitingPayment&ref=1' },
-      { label: t.toShip, value: formatNumber(data.orders.confirmedToShip), href: '/admin/orders?status=confirmed' },
-      { label: t.today, value: formatNumber(data.orders.ordersToday), href: '/admin/orders' },
+      { label: t.toShip, value: formatNumber(data.orders.confirmedToShip), href: '/admin/orders?status=confirmed&fulfillment=shipping' },
+      { label: t.today, value: formatNumber(data.orders.ordersToday), href: '/admin/orders?period=today' },
     );
+    if (data.orders.confirmedForPickup !== undefined) {
+      cards.push({ label: t.pickup, value: formatNumber(data.orders.confirmedForPickup), href: '/admin/orders?status=confirmed&fulfillment=pickup' });
+    }
   }
 
   if (data.reports) {
+    const today = data.reports.todayStartUtc && tehranIsoDate(new Date(data.reports.todayStartUtc));
+    const monthStart = data.reports.monthStartUtc && tehranIsoDate(new Date(data.reports.monthStartUtc));
+    const todayReport = today ? `/admin/reports?from=${today}&to=${today}` : '/admin/reports?preset=7';
+    const monthReport = today && monthStart ? `/admin/reports?from=${monthStart}&to=${today}` : '/admin/reports?preset=30';
     cards.push(
-      { label: t.todayRevenue, value: formatToman(data.reports.todayRevenue), href: '/admin/reports?preset=7' },
-      { label: t.todayProfit, value: formatToman(data.reports.todayProfit), href: '/admin/reports?preset=7' },
-      { label: t.monthRevenue, value: formatToman(data.reports.monthRevenue), href: '/admin/reports?preset=30' },
-      { label: t.monthProfit, value: formatToman(data.reports.monthProfit), href: '/admin/reports?preset=30' },
+      { label: t.todayRevenue, value: formatNumber(data.reports.todayRevenue), href: todayReport, currency: true },
+      { label: t.todayProfit, value: formatNumber(data.reports.todayProfit), href: todayReport, currency: true },
+      { label: t.monthRevenue, value: formatNumber(data.reports.monthRevenue), href: monthReport, currency: true },
+      { label: t.monthProfit, value: formatNumber(data.reports.monthProfit), href: monthReport, currency: true },
     );
   }
 
@@ -50,7 +62,7 @@ export default async function DashboardPage() {
   }
 
   if (data.lowStock) {
-    cards.push({ label: t.lowStock(formatNumber(data.lowStock.threshold)), value: formatNumber(data.lowStock.count), href: '/admin/products' });
+    cards.push({ label: t.lowStock(formatNumber(data.lowStock.threshold)), value: formatNumber(data.lowStock.count), href: '/admin/products/low-stock' });
   }
 
   if (data.draftProducts !== null) {
@@ -61,18 +73,21 @@ export default async function DashboardPage() {
     <>
       <header className={styles.dashboardHeading}>
         <span className={styles.headingIcon}><Icon name="home" /></span>
-        <div><p className={styles.eyebrow}>{adminMessages.title}</p><h1 className="ui-heading-2">{adminMessages.nav.dashboard}</h1></div>
+        <h1 className="ui-heading-2">{adminMessages.nav.dashboard}</h1>
       </header>
-      <div className={`row g-3 ${styles.metrics}`}>
-        {cards.map((card) => (
-          <div key={card.label} className="col-12 col-sm-6 col-xl-4">
-          <Link href={card.href} className={styles.card}>
-            <span className={styles.cardLabel}>{card.label}<Icon name="chevron-start" /></span>
-            <span className={styles.cardNumber}>{card.value}</span>
-          </Link>
-          </div>
-        ))}
-      </div>
+      {cards.length > 0 && (
+        <div className={styles.cards}>
+          {cards.map((card) => (
+            <Link key={card.label} href={card.href} className={styles.card}>
+              <span className={styles.cardLabel}>{card.label}<Icon name="chevron-end" /></span>
+              <span className={styles.cardNumber}>
+                <bdi>{card.value}</bdi>
+                {card.currency && <span className={styles.currencyUnit}> {messages.currencyUnit}</span>}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {data.reports && data.reports.sparkline30d.some((v) => v > 0) && (
         <section className={styles.panel}>
@@ -81,14 +96,17 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <nav className={styles.panel} aria-label={t.quickActions}>
-        <h2 className="ui-heading-4">{t.quickActions}</h2>
-        <div className={styles.quickActions}>
-          {data.draftProducts !== null && <Link href="/admin/products/new"><Icon name="plus" />{t.newProduct}</Link>}
-          {data.orders && <Link href="/admin/orders"><Icon name="package" />{t.viewOrders}</Link>}
-          {data.draftProducts !== null && <Link href="/admin/products/transfer"><Icon name="refresh" />{t.transferProducts}</Link>}
-        </div>
-      </nav>
+      {(data.orders || canCreateOrder || canCreateProduct || canTransferProducts) && (
+        <nav className={styles.panel} aria-labelledby="quick-actions">
+          <h2 id="quick-actions" className="ui-heading-4">{t.quickActions}</h2>
+          <div className={styles.quickActions}>
+            {canCreateProduct && <Link href="/admin/products/new"><Icon name="plus" />{t.newProduct}</Link>}
+            {canCreateOrder && <Link href="/admin/orders/new"><Icon name="cart" />{adminMessages.orders.newOrder.title}</Link>}
+            {data.orders && <Link href="/admin/orders"><Icon name="package" />{t.viewOrders}</Link>}
+            {canTransferProducts && <Link href="/admin/products/transfer"><Icon name="refresh" />{t.transferProducts}</Link>}
+          </div>
+        </nav>
+      )}
     </>
   );
 }

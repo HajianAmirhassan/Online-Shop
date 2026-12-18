@@ -47,6 +47,19 @@ export interface SeoPayload {
 export interface BadgesPayload {
   enamad: { id: string; code: string } | null;
   samandehi: { id: string; verifyCode: string; logoCode: string } | null;
+  productWarranty?: string | null;
+  productInstallation?: string | null;
+  productSupport?: string | null;
+  shippingEstimate?: string | null;
+  pickupInstructions?: string | null;
+  productRules?: ProductAssuranceRule[];
+}
+
+export interface ProductAssuranceRule {
+  entity: LinkEntity | null;
+  productWarranty?: string | null;
+  productInstallation?: string | null;
+  productSupport?: string | null;
 }
 
 /** A link to an entity of the shop instead of a typed URL (the site document shows the entity's CURRENT path). */
@@ -88,19 +101,20 @@ export interface HeroSlidePayload {
 
 export type HomeBlockPayload =
   | { id: string; type: 'hero'; enabled: boolean; data: { autoplaySeconds: number; transition: string; autoFill: boolean; maxSlides: number; slides: HeroSlidePayload[] } }
-  | { id: string; type: 'categoryTiles'; enabled: boolean; data: { items: { categoryId: number; label: string | null }[] } }
+  | { id: string; type: 'categoryTiles'; enabled: boolean; data: { title?: string; items: { categoryId: number; label: string | null; mediaId?: number }[] } }
   | {
       id: string;
       type: 'productRow';
       enabled: boolean;
-      data: { title: string; source: 'newest' | 'discounted' | 'category' | 'handpicked'; categoryId: number | null; productIds: number[]; limit: number };
+      data: { title: string; source: 'newest' | 'discounted' | 'category' | 'handpicked'; categoryId: number | null; productIds: number[]; limit: number; requireImage?: boolean; link?: string | null; entity?: LinkEntity | null };
     }
   | { id: string; type: 'text'; enabled: boolean; data: { heading: string; body: string } }
-  | { id: string; type: 'banner'; enabled: boolean; data: { mediaId: number; alt: string; link: string | null; entity?: LinkEntity | null; height: 'sm' | 'md' | 'lg' } }
+  | { id: string; type: 'banner'; enabled: boolean; data: { mediaId: number; useDefaultImage?: boolean; alt: string; link: string | null; entity?: LinkEntity | null; height: 'sm' | 'md' | 'lg'; title?: string; text?: string; linkLabel?: string; startsAt?: string | null; endsAt?: string | null } }
   | { id: string; type: 'features'; enabled: boolean; data: { items: { icon: string; title: string; text: string }[] } }
-  | { id: string; type: 'blogPosts'; enabled: boolean; data: { count: number } };
+  | { id: string; type: 'blogPosts'; enabled: boolean; data: { count: number; title?: string } };
 
 export interface HomePayload {
+  layoutVersion?: number;
   blocks: HomeBlockPayload[];
 }
 

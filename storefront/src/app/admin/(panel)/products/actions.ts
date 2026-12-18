@@ -19,6 +19,7 @@ interface VariantBody {
   isActive: boolean;
   sortOrder: number;
   costPrice: number | null;
+  lowStockThreshold?: number;
 }
 
 function variantFrom(formData: FormData, prefix = ''): VariantBody {
@@ -30,6 +31,7 @@ function variantFrom(formData: FormData, prefix = ''): VariantBody {
     isActive: prefix === '' ? checked(formData, 'isActive') : true,
     sortOrder: whole(formData, `${prefix}sortOrder`) ?? 0,
     costPrice: whole(formData, `${prefix}costPrice`),
+    ...(formData.has(`${prefix}lowStockThreshold`) ? { lowStockThreshold: whole(formData, `${prefix}lowStockThreshold`) ?? 3 } : {}),
   };
 }
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { adminMessages } from '@/lib/admin/messages';
 import styles from '../admin.module.css';
 import { Icon } from '@/components/Icon';
@@ -31,8 +32,24 @@ const items = (): { href: string; label: string; exact?: boolean; permission?: s
 
 export function Nav({ permissions }: { permissions?: string[] }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !current) return;
+
+    const viewport = nav.getBoundingClientRect();
+    const link = current.getBoundingClientRect();
+    const left = Math.min(0, link.left - viewport.left) + Math.max(0, link.right - viewport.right);
+    const top = Math.min(0, link.top - viewport.top) + Math.max(0, link.bottom - viewport.top - nav.clientHeight);
+    if (left || top) {
+      nav.scrollBy({ left, top });
+    }
+  }, [pathname]);
+
   return (
-    <nav aria-label={adminMessages.title} className={styles.navWrap}>
+    <nav ref={navRef} aria-label={adminMessages.title} className={styles.navWrap}>
       <ul className={styles.nav}>
         {items().filter((item) => !item.permission || !permissions || permissions.includes(item.permission)).map((item) => {
           const current = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);

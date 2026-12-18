@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SeoPanel } from '../../../_components/SeoPanel';
 import type { AdminSeo } from '@/lib/admin/seo-types';
-import { adminGet } from '@/lib/admin/api';
+import { adminGet, requireAdmin } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import type { AdminBlogPost, BlogAuditEntry, RouteTarget } from '@/lib/admin/types';
 import { formatJalaliDate } from '@/lib/format';
@@ -14,11 +14,12 @@ const t = adminMessages.blog;
 export default async function EditBlogPostPage({ params }: { params: Promise<{ id: string }> }) {
   const raw = (await params).id;
   if (!/^[1-9]\d{0,9}$/.test(raw)) notFound();
-  const [post, route, audit, seo] = await Promise.all([
+  const [post, route, audit, seo, session] = await Promise.all([
     adminGet<AdminBlogPost>(`/admin/blog/${raw}`),
     adminGet<RouteTarget>(`/admin/routes/blogPost/${raw}`),
     adminGet<BlogAuditEntry[]>(`/admin/blog/${raw}/audit`),
     adminGet<AdminSeo>(`/admin/seo/blogPost/${raw}`),
+    requireAdmin(),
   ]);
   if (!post || !route) notFound();
 
@@ -37,7 +38,7 @@ export default async function EditBlogPostPage({ params }: { params: Promise<{ i
         <bdi dir="ltr">{route.path}</bdi>
         {post.publishedAtUtc && <> — {t.publishedAt}: {formatJalaliDate(post.publishedAtUtc)}</>}
       </p>
-      <BlogEditor post={post} route={route} />
+      <BlogEditor post={post} route={route} canUpload={Boolean(session.perms?.includes('Site.Update'))} />
       {seo && <SeoPanel data={seo} />}
 
       <section className={styles.panel} aria-labelledby="history">

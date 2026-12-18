@@ -13,6 +13,7 @@ export interface DashboardOrders {
   newOrders: number;
   transferReferenceWaiting: number;
   confirmedToShip: number;
+  confirmedForPickup?: number;
   ordersToday: number;
 }
 
@@ -22,6 +23,8 @@ export interface DashboardReports {
   monthRevenue: number;
   monthProfit: number;
   sparkline30d: number[];
+  todayStartUtc?: string;
+  monthStartUtc?: string;
 }
 
 export interface DashboardLowStock {
@@ -99,6 +102,8 @@ export interface AdminCategory {
   description: string | null;
   sortOrder: number;
   isActive: boolean;
+  cover?: { id: number; url: string; width: number; height: number } | null;
+  filterCodes?: string[] | null;
 }
 
 export interface AdminBrand {
@@ -115,6 +120,7 @@ export interface AdminAttribute {
   unit: string | null;
   type: 'option' | 'text';
   isFilterable: boolean;
+  sortOrder?: number;
   options: { id: number; value: string; slug: string; sortOrder: number }[];
 }
 
@@ -129,6 +135,7 @@ export interface AdminVariant {
   rowVersion: string;
   /** What the item cost the store (whole Toman); admin-only, never sent to the storefront. Null until entered. */
   costPrice: number | null;
+  lowStockThreshold?: number | null;
 }
 
 export interface AdminProduct {
@@ -172,6 +179,7 @@ export interface StockHistoryEntry {
 
 export interface StoreSettings {
   shippingFlatFee: number;
+  shippingRules?: string | null;
   freeShippingThreshold: number | null;
   cardToCardEnabled: boolean;
   cashOnDeliveryEnabled: boolean;
@@ -241,6 +249,12 @@ export interface AdminBlogPost extends AdminBlogListItem {
   excerpt: string;
   body: string;
   rowVersion: string;
+  merchandising?: {
+    isCollection: boolean;
+    cover: { id: number; url: string; width: number; height: number } | null;
+    products: import('./site-types').LinkTarget[];
+    categories: import('./site-types').LinkTarget[];
+  };
 }
 
 export interface BlogAuditEntry {
