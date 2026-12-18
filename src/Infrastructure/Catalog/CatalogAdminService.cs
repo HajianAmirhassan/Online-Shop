@@ -8,6 +8,7 @@ using Shop.Domain.Catalog;
 using Shop.Domain.Common;
 using Shop.Domain.Inventory;
 using Shop.Domain.Routing;
+using Shop.Domain.Site;
 using Shop.Infrastructure.Persistence;
 
 namespace Shop.Infrastructure.Catalog;
@@ -24,10 +25,9 @@ internal sealed class CatalogAdminService(
     // ---- categories ----
 
     public async Task<IReadOnlyList<AdminCategoryDto>> GetCategoriesAsync(CancellationToken ct) =>
-        await db.Categories.AsNoTracking()
+        (await db.Categories.AsNoTracking().Include(c => c.CoverMedia)
             .OrderBy(c => c.ParentId ?? c.Id).ThenBy(c => c.ParentId != null).ThenBy(c => c.SortOrder).ThenBy(c => c.Name)
-            .Select(c => ToDto(c))
-            .ToListAsync(ct);
+            .ToListAsync(ct)).Select(ToDto).ToList();
 
     public async Task<Result<AdminCategoryDto>> CreateCategoryAsync(CategoryRequest request, CancellationToken ct)
     {
@@ -52,6 +52,11 @@ internal sealed class CatalogAdminService(
         }
 
         var category = Category.Create(request.Name, request.Slug, request.ParentId, request.Description, request.SortOrder, request.IsActive);
+        if (await ApplyCategoryCoverAsync(category, request.Cover, ct) is { } coverError)
+        {
+            return coverError;
+        }
+        if (await ApplyCategoryFiltersAsync(category, request.Filters, ct) is { } filtersError) return filtersError;
         category.Touch(clock.GetUtcNow().UtcDateTime);
         db.Categories.Add(category);
         return await SaveNewAsync(RouteTargetTypes.Category, () => category.Id, category.Slug, request.Path, () => ToDto(category), [("UX_Categories_Slug", SlugTaken)], ct);
@@ -59,7 +64,7 @@ internal sealed class CatalogAdminService(
 
     public async Task<Result<AdminCategoryDto>> UpdateCategoryAsync(int id, CategoryRequest request, CancellationToken ct)
     {
-        var category = await db.Categories.SingleOrDefaultAsync(c => c.Id == id, ct);
+        var category = await db.Categories.Include(c => c.CoverMedia).SingleOrDefaultAsync(c => c.Id == id, ct);
         if (category is null)
         {
             return NotFound("category");
@@ -70,6 +75,12 @@ internal sealed class CatalogAdminService(
             return parentError;
         }
 
+        if (await ApplyCategoryCoverAsync(category, request.Cover, ct) is { } coverError)
+        {
+            return coverError;
+        }
+        if (await ApplyCategoryFiltersAsync(category, request.Filters, ct) is { } filtersError) return filtersError;
+
         category.Update(request.Name, request.ParentId, request.Description, request.SortOrder, request.IsActive);
         if (db.Entry(category).State == EntityState.Modified)
         {
@@ -77,6 +88,40 @@ internal sealed class CatalogAdminService(
         }
         await db.SaveChangesAsync(ct);
         return ToDto(category);
+    }
+
+    private async Task<Error?> ApplyCategoryFiltersAsync(Category category, CategoryFiltersRequest? request, CancellationToken ct)
+    {
+        if (request is null) return null;
+        if (request.Codes is null)
+        {
+            category.SetFilterCodes(null);
+            return null;
+        }
+        var codes = request.Codes.Distinct().ToArray();
+        if (codes.Length > 30 || codes.Any(code => !AttributeDefinition.IsValidCode(code)))
+            return Invalid("filterCodes", "api.validation.category-filters");
+        var known = await db.Attributes.Where(a => a.Type == AttributeType.Option && codes.Contains(a.Code)).Select(a => a.Code).ToListAsync(ct);
+        if (known.Count != codes.Length) return Invalid("filterCodes", "api.validation.category-filters");
+        category.SetFilterCodes(string.Join(',', codes));
+        return null;
+    }
+
+    private async Task<Error?> ApplyCategoryCoverAsync(Category category, CategoryCoverRequest? request, CancellationToken ct)
+    {
+        if (request is null || request.MediaId == category.CoverMediaId)
+        {
+            return null;
+        }
+
+        SiteMedia? cover = null;
+        if (request.MediaId is { } id)
+        {
+            cover = await db.SiteMedia.SingleOrDefaultAsync(m => m.Id == id && m.Purpose == "banner", ct);
+            if (cover is null) return Invalid("coverMediaId", "api.validation.category-cover");
+        }
+        category.SetCover(cover);
+        return null;
     }
 
     public async Task<Result> DeleteCategoryAsync(int id, CancellationToken ct)
@@ -216,9 +261,29 @@ internal sealed class CatalogAdminService(
 
     public async Task<IReadOnlyList<AdminAttributeDto>> GetAttributesAsync(CancellationToken ct) =>
         (await db.Attributes.AsNoTracking().Include(a => a.Options).OrderBy(a => a.SortOrder).ToListAsync(ct))
-            .Select(a => new AdminAttributeDto(a.Id, a.Code, a.Name, a.Unit, a.Type, a.IsFilterable,
-                a.Options.OrderBy(o => o.SortOrder).Select(ToDto).ToList()))
+            .Select(AttributeDto)
             .ToList();
+
+    private static AdminAttributeDto AttributeDto(AttributeDefinition a) => new(a.Id, a.Code, a.Name, a.Unit, a.Type, a.IsFilterable,
+        a.Options.OrderBy(o => o.SortOrder).Select(ToDto).ToList(), a.SortOrder);
+
+    public async Task<Result<AdminAttributeDto>> CreateAttributeAsync(CreateAttributeRequest request, CancellationToken ct)
+    {
+        var attribute = AttributeDefinition.Create(request.Code, request.Name, null, AttributeType.Option, request.IsFilterable, request.SortOrder);
+        db.Attributes.Add(attribute);
+        return await SaveAsync(() => AttributeDto(attribute), ("UX_Attributes_Code", SlugTaken), ct);
+    }
+
+    public async Task<Result<AdminAttributeDto>> UpdateAttributeAsync(int id, UpdateAttributeRequest request, CancellationToken ct)
+    {
+        var attribute = await db.Attributes.Include(a => a.Options).SingleOrDefaultAsync(a => a.Id == id, ct);
+        if (attribute is null) return NotFound("attribute");
+        if (request.IsFilterable && attribute.Type != AttributeType.Option)
+            return Invalid("isFilterable", "api.validation.attribute-options-only");
+        attribute.SetDisplay(request.Name, request.IsFilterable, request.SortOrder);
+        await db.SaveChangesAsync(ct);
+        return AttributeDto(attribute);
+    }
 
     public async Task<Result<AdminAttributeOptionDto>> AddAttributeOptionAsync(int attributeId, AttributeOptionRequest request, CancellationToken ct)
     {
@@ -245,6 +310,16 @@ internal sealed class CatalogAdminService(
     }
 
     // ---- products ----
+
+    public async Task<PagedList<AdminLowStockVariantDto>> GetLowStockVariantsAsync(int page, CancellationToken ct)
+    {
+        var query = db.LowStockVariants();
+        page = Math.Clamp(page, 1, int.MaxValue / AdminPageSize);
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderBy(v => v.Stock).ThenBy(v => v.ProductName).ThenBy(v => v.VariantId)
+            .Skip((page - 1) * AdminPageSize).Take(AdminPageSize).ToListAsync(ct);
+        return new(items, page, AdminPageSize, total);
+    }
 
     public async Task<PagedList<AdminProductListItemDto>> GetProductsAsync(string? q, ProductStatus? status, int page, CancellationToken ct)
     {
@@ -330,6 +405,7 @@ internal sealed class CatalogAdminService(
         {
             var variant = ProductVariant.Create(v.Sku, v.Price, v.CompareAtPrice, v.Stock, v.IsActive, v.SortOrder);
             variant.SetCostPrice(v.CostPrice);
+            variant.SetLowStockThreshold(v.LowStockThreshold);
             return variant;
         }));
         db.Products.Add(product);
@@ -419,6 +495,7 @@ internal sealed class CatalogAdminService(
 
         var variant = ProductVariant.Create(request.Sku, request.Price, request.CompareAtPrice, request.Stock, request.IsActive, request.SortOrder);
         variant.SetCostPrice(request.CostPrice);
+        variant.SetLowStockThreshold(request.LowStockThreshold);
         product.Variants.Add(variant);
         product.Touch(clock.GetUtcNow().UtcDateTime);
         return await SaveAsync(() => ToDto(variant), ("UX_ProductVariants_Sku", SkuTaken), ct);
@@ -444,6 +521,7 @@ internal sealed class CatalogAdminService(
         var oldOffer = (variant.IsActive, variant.Sku, variant.Price, variant.CompareAtPrice, variant.Stock > 0, variant.SortOrder);
         variant.Update(request.Sku, request.Price, request.CompareAtPrice, request.Stock, request.IsActive, request.SortOrder);
         variant.SetCostPrice(request.CostPrice);
+        if (request.LowStockThreshold is not null) variant.SetLowStockThreshold(request.LowStockThreshold);
         var now = clock.GetUtcNow().UtcDateTime;
         if (request.Stock != oldStock)
         {
@@ -683,14 +761,17 @@ internal sealed class CatalogAdminService(
 
     private static Error NotFound(string what) => Error.NotFound($"{what}_not_found", "api.error.requested-item-not-found");
 
-    private static AdminCategoryDto ToDto(Category c) => new(c.Id, c.Slug, c.Name, c.ParentId, c.Description, c.SortOrder, c.IsActive);
+    private AdminCategoryDto ToDto(Category c) => new(
+        c.Id, c.Slug, c.Name, c.ParentId, c.Description, c.SortOrder, c.IsActive,
+        c.CoverMedia is { } image ? new AdminCategoryCoverDto(image.Id, media.GetUrl(image.Path), image.Width, image.Height) : null,
+        c.FilterCodes?.Split(',', StringSplitOptions.RemoveEmptyEntries));
 
     private static AdminBrandDto ToDto(Brand b) => new(b.Id, b.Slug, b.Name, b.IsActive);
 
     private static AdminAttributeOptionDto ToDto(AttributeOption o) => new(o.Id, o.Value, o.Slug, o.SortOrder);
 
     private static AdminVariantDto ToDto(ProductVariant v) =>
-        new(v.Id, v.Sku, v.Price, v.CompareAtPrice, v.Stock, v.IsActive, v.SortOrder, v.RowVersion, v.CostPrice);
+        new(v.Id, v.Sku, v.Price, v.CompareAtPrice, v.Stock, v.IsActive, v.SortOrder, v.RowVersion, v.CostPrice, v.LowStockThreshold);
 
     private AdminImageDto ToDto(ProductImage i) => new(i.Id, media.GetUrl(i.Path), i.Alt, i.SortOrder);
 

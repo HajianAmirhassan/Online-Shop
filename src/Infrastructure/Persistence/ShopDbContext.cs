@@ -26,6 +26,7 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ShopActivity> ShopActivities => Set<ShopActivity>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<AttributeDefinition> Attributes => Set<AttributeDefinition>();
@@ -90,6 +91,12 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
         builder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
 
         builder.HasSequence<int>("OrderNumbers").StartsAt(1001).IncrementsBy(1);
+        builder.Entity<ShopActivity>(activity =>
+        {
+            activity.Property(a => a.Kind).HasMaxLength(20).IsUnicode(false);
+            activity.Property(a => a.SearchTerm).HasMaxLength(60);
+            activity.HasIndex(a => a.AtUtc);
+        });
 
         builder.ApplyConfigurationsFromAssembly(typeof(ShopDbContext).Assembly);
     }

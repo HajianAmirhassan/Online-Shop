@@ -225,7 +225,7 @@ internal sealed class CartService(
             store.FreeShippingThreshold,
             lines.Any(l => l.Notice is "unavailable" or "quantity_exceeds"),
             new PaymentMethodsDto(store.CardToCardOffered, store.CashOnDeliveryEnabled),
-            discount);
+            discount, store.CityShippingRules);
     }
 
     /// <summary>The cart-side preview: usage limits are not counted here (that needs the placement-time lock), so a

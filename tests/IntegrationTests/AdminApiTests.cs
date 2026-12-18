@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Shop.Api.Commands;
+using Shop.Application.Catalog;
 using Shop.Domain.Security;
 using Shop.Infrastructure.Accounts;
 using Shop.Infrastructure.Identity;
@@ -332,6 +333,7 @@ public sealed class AdminApiTests(ApiFixture fixture) : StoreTestBase(fixture)
         Assert.Null(limitedDashboard.LowStock);
         Assert.Null(limitedDashboard.DraftProducts);
         Assert.NotNull(limitedDashboard.PendingReviews);
+        Assert.Equal(HttpStatusCode.Forbidden, (await limited.GetAsync("/api/v1/admin/products/low-stock")).StatusCode);
 
         var before = await GetOkAsync<DashboardBody>(admin, "/api/v1/admin/dashboard");
         Assert.NotNull(before.Orders);
@@ -346,6 +348,10 @@ public sealed class AdminApiTests(ApiFixture fixture) : StoreTestBase(fixture)
         Assert.Equal(before.Orders.TransferReferenceWaiting, withOrder.Orders.TransferReferenceWaiting);
         Assert.Equal(before.LowStock!.Count + 1, withOrder.LowStock!.Count);
         Assert.Equal(3, withOrder.LowStock.Threshold);
+        var lowStock = await GetOkAsync<PagedList<AdminLowStockVariantDto>>(
+            admin, "/api/v1/admin/products/low-stock");
+        Assert.Equal(withOrder.LowStock.Count, lowStock.Total);
+        Assert.All(lowStock.Items, row => Assert.InRange(row.Stock, 0, withOrder.LowStock.Threshold));
 
         await shopper.SendAsync(HttpMethod.Post, $"/api/v1/store/orders/{placed.AccessToken}/transfer-reference",
             new { tracking = "12345678", time = "now", cardLast4 = "1234" });

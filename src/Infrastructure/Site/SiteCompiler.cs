@@ -36,7 +36,7 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
         }
 
         var theme = (ThemePayload)PayloadOf(SiteKind.Theme);
-        var home = (HomePayload)PayloadOf(SiteKind.Home);
+        var home = SiteDefaults.UpgradeHomeLayout((HomePayload)PayloadOf(SiteKind.Home));
         var chrome = (ChromePayload)PayloadOf(SiteKind.Chrome);
         var seo = (SeoPayload)PayloadOf(SiteKind.Seo);
         var badges = (BadgesPayload)PayloadOf(SiteKind.Badges);
@@ -48,7 +48,7 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
         }
 
         var linked = new HashSet<(string Type, int Id)>();
-        foreach (var payload in new object[] { chrome, home })
+        foreach (var payload in new object[] { chrome, home, badges })
         {
             linked.UnionWith(SitePayloadValidator.CollectReferences(payload).LinkEntities);
         }
@@ -86,7 +86,12 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
         AddSocial("linkedin", chrome.Social.Linkedin);
         var chromeDto = new SiteChromeDto(ResolveAnnouncement(chrome.Announcement), ResolveMenu(chrome.HeaderMenu), ResolveFooter(chrome.Footer), social);
 
-        return new SiteConfigDto(VersionOf(rows, useDrafts), themeDto, await CompileHomeAsync(home, Image, ct), chromeDto, seoDto, badges);
+        var compiledBadges = badges with
+        {
+            ProductRules = badges.ProductRules.Select(rule => rule with { Path = Resolve(null, rule.Entity) })
+                .Where(rule => rule.Path is not null).Select(rule => rule with { Entity = null }).ToList(),
+        };
+        return new SiteConfigDto(VersionOf(rows, useDrafts), themeDto, await CompileHomeAsync(home, Image, ct), chromeDto, seoDto, compiledBadges);
     }
 
     /// <summary>
@@ -154,7 +159,7 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
 
     private async Task<SiteHomeDto> CompileHomeAsync(HomePayload home, Func<int?, SiteImageRefDto?> image, CancellationToken ct)
     {
-        var categories = await db.Categories.AsNoTracking().Where(c => c.IsActive).ToListAsync(ct);
+        var categories = await db.Categories.AsNoTracking().Include(c => c.CoverMedia).Where(c => c.IsActive).ToListAsync(ct);
         var byId = categories.ToDictionary(c => c.Id);
         var blocks = new List<SiteBlockDto>();
 
@@ -163,11 +168,11 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
             object? data = block.Data switch
             {
                 HeroData hero => CompileHero(hero, image),
-                CategoryTilesData tiles => await CompileTilesAsync(tiles, categories, byId, ct),
+                CategoryTilesData tiles => await CompileTilesAsync(tiles, categories, byId, image, ct),
                 ProductRowData row => await CompileRowAsync(row, byId, ct),
                 TextBlockData text => new SiteTextDataDto(text.Heading, text.Body),
-                BannerData banner => image(banner.MediaId) is { } bannerImage
-                    ? new SiteBannerDataDto(bannerImage, banner.Alt, Resolve(banner.Link, banner.Entity), banner.Height)
+                BannerData banner => (image(banner.MediaId) ?? (banner.UseDefaultImage ? new SiteImageRefDto("/home/interior.webp", 1600, 806) : null)) is { } bannerImage
+                    ? new SiteBannerDataDto(bannerImage, banner.Alt, Resolve(banner.Link, banner.Entity), banner.Height, banner.Title, banner.Text, banner.LinkLabel, banner.StartsAt, banner.EndsAt)
                     : null,
                 FeaturesData features => new SiteFeaturesDataDto(features.Items.Select(i => new SiteFeatureItemDto(i.Icon, i.Title, i.Text)).ToList()),
                 BlogPostsData posts => await CompileBlogPostsAsync(posts, ct),
@@ -203,7 +208,7 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
     }
 
     private async Task<SiteCategoryTilesDataDto?> CompileTilesAsync(
-        CategoryTilesData tiles, List<Category> categories, Dictionary<int, Category> byId, CancellationToken ct)
+        CategoryTilesData tiles, List<Category> categories, Dictionary<int, Category> byId, Func<int?, SiteImageRefDto?> image, CancellationToken ct)
     {
         var items = new List<SiteCategoryTileDto>();
         foreach (var item in tiles.Items)
@@ -213,26 +218,36 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
                 continue;
             }
 
-            var ids = categories.Where(c => c.Id == category.Id || c.ParentId == category.Id).Select(c => c.Id).ToList();
-            var imagePath = await db.Products.AsNoTracking()
-                .Where(p => p.Status == ProductStatus.Published && ids.Contains(p.CategoryId))
-                .OrderByDescending(p => p.CreatedAtUtc)
-                .Select(p => p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.Path).FirstOrDefault())
-                .Where(imagePath => imagePath != null)
-                .FirstOrDefaultAsync(ct);
-            items.Add(new SiteCategoryTileDto(string.IsNullOrEmpty(item.Label) ? category.Name : item.Label, category.Slug, imagePath is null ? null : media.GetUrl(imagePath)));
+            var imageUrl = image(item.MediaId)?.Url;
+            if (imageUrl is null && category.CoverMedia is { } cover)
+            {
+                imageUrl = media.GetUrl(cover.Path);
+            }
+            if (imageUrl is null)
+            {
+                var ids = categories.Where(c => c.Id == category.Id || c.ParentId == category.Id).Select(c => c.Id).ToList();
+                var imagePath = await db.Products.AsNoTracking()
+                    .Where(p => p.Status == ProductStatus.Published && ids.Contains(p.CategoryId))
+                    .OrderByDescending(p => p.CreatedAtUtc)
+                    .Select(p => p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.Path).FirstOrDefault())
+                    .Where(path => path != null)
+                    .FirstOrDefaultAsync(ct);
+                imageUrl = imagePath is null ? null : media.GetUrl(imagePath);
+            }
+            items.Add(new SiteCategoryTileDto(string.IsNullOrEmpty(item.Label) ? category.Name : item.Label, category.Slug, imageUrl));
         }
 
-        return items.Count < 2 ? null : new SiteCategoryTilesDataDto(items);
+        return items.Count < 2 ? null : new SiteCategoryTilesDataDto(items, tiles.Title);
     }
 
     private async Task<SiteProductRowDataDto?> CompileRowAsync(ProductRowData row, Dictionary<int, Category> byId, CancellationToken ct)
     {
+        var link = Resolve(row.Link, row.Entity);
         switch (row.Source)
         {
             case "category":
                 return row.CategoryId is { } id && byId.TryGetValue(id, out var category)
-                    ? new SiteProductRowDataDto(row.Title, row.Source, row.Limit, category.Slug, [], routes.CurrentPathOf(RouteTargetTypes.Category, category.Id) ?? RouteTargetTypes.DefaultPath(RouteTargetTypes.Category, category.Slug))
+                    ? new SiteProductRowDataDto(row.Title, row.Source, row.Limit, category.Slug, [], link ?? routes.CurrentPathOf(RouteTargetTypes.Category, category.Id) ?? RouteTargetTypes.DefaultPath(RouteTargetTypes.Category, category.Slug), row.RequireImage)
                     : null;
             case "handpicked":
                 var found = await db.Products.AsNoTracking()
@@ -240,16 +255,16 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
                     .Select(p => new { p.Id, p.Slug })
                     .ToListAsync(ct);
                 var slugs = row.ProductIds.Select(pid => found.FirstOrDefault(f => f.Id == pid)?.Slug).Where(s => s is not null).Select(s => s!).ToList();
-                return slugs.Count == 0 ? null : new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, slugs, null);
+                return slugs.Count == 0 ? null : new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, slugs, link, row.RequireImage);
             default:
-                return new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, [], null);
+                return new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, [], link, row.RequireImage);
         }
     }
 
     private async Task<SiteBlogPostsDataDto?> CompileBlogPostsAsync(BlogPostsData data, CancellationToken ct)
     {
         var posts = (await blog.ListAsync(1, ct)).Items.Take(data.Count).ToList();
-        return posts.Count == 0 ? null : new SiteBlogPostsDataDto(posts);
+        return posts.Count == 0 ? null : new SiteBlogPostsDataDto(posts, data.Title);
     }
 
     /// <summary>A short hash that changes whenever a published version (or, for the preview, a draft) changes.</summary>

@@ -37,6 +37,13 @@ public sealed partial class AttributeDefinition
 
     public static bool IsValidCode(string? code) => code is { Length: > 0 and <= CodeMaxLength } && CodePattern().IsMatch(code);
 
+    public void SetDisplay(string name, bool isFilterable, int sortOrder)
+    {
+        Name = CatalogText.RequireName(name, NameMaxLength, nameof(name));
+        IsFilterable = Type == AttributeType.Option && isFilterable;
+        SortOrder = sortOrder;
+    }
+
     public static AttributeDefinition Create(string code, string name, string? unit, AttributeType type, bool isFilterable, int sortOrder)
     {
         if (!IsValidCode(code))

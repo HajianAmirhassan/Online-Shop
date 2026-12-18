@@ -89,6 +89,9 @@ public static partial class SitePayloadValidator
 
         switch (payload)
         {
+            case BadgesPayload badges:
+                foreach (var rule in badges.ProductRules) AddEntity(rule.Entity);
+                break;
             case ChromePayload chrome:
                 AddEntity(chrome.Announcement.Entity);
                 foreach (var item in chrome.HeaderMenu)
@@ -126,10 +129,15 @@ public static partial class SitePayloadValidator
                             break;
                         case CategoryTilesData tiles:
                             categories.UnionWith(tiles.Items.Select(i => i.CategoryId));
+                            foreach (var item in tiles.Items)
+                            {
+                                AddIfSet(media, item.MediaId);
+                            }
                             break;
                         case ProductRowData row:
                             AddIfSet(categories, row.CategoryId);
                             products.UnionWith(row.ProductIds);
+                            AddEntity(row.Entity);
                             break;
                     }
                 }
@@ -159,7 +167,7 @@ public static partial class SitePayloadValidator
             SiteKind.Home => ValidateHome((HomePayload)payload, references, errors),
             SiteKind.Chrome => ValidateChrome((ChromePayload)payload, references, errors),
             SiteKind.Seo => ValidateSeo((SeoPayload)payload, references, errors),
-            SiteKind.Badges => ValidateBadges((BadgesPayload)payload, errors),
+            SiteKind.Badges => ValidateBadges((BadgesPayload)payload, references, errors),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
         return new SiteValidationResult(normalized, errors.ToDictionary());
@@ -368,7 +376,7 @@ public static partial class SitePayloadValidator
             result.Add(new HomeBlock { Id = id, Type = block.Type, Enabled = block.Enabled, Data = data });
         }
 
-        return new HomePayload { Blocks = result };
+        return home with { Blocks = result };
     }
 
     private static HeroData ValidateHero(HeroData hero, string path, SiteReferences refs, Errors errors)
@@ -491,10 +499,14 @@ public static partial class SitePayloadValidator
                 errors.Add($"{p}.label", TooLong(40));
             }
 
-            items.Add(new CategoryTileItem { CategoryId = item.CategoryId, Label = label });
+            if (item.MediaId is { } mediaId)
+            {
+                CheckMedia(mediaId, $"{p}.mediaId", refs, errors);
+            }
+            items.Add(new CategoryTileItem { CategoryId = item.CategoryId, Label = label, MediaId = item.MediaId });
         }
 
-        return new CategoryTilesData { Items = items };
+        return new CategoryTilesData { Items = items, Title = RequiredText(tiles.Title, 80, $"{path}.title", errors, required: false) };
     }
 
     private static ProductRowData ValidateRow(ProductRowData row, string path, SiteReferences refs, Errors errors)
@@ -536,7 +548,8 @@ public static partial class SitePayloadValidator
             }
         }
 
-        return new ProductRowData { Title = title, Source = source, CategoryId = categoryId, ProductIds = productIds, Limit = row.Limit };
+        var (link, entity) = LinkOrEntity(row.Link, row.Entity, $"{path}.link", refs, errors, required: false);
+        return new ProductRowData { Title = title, Source = source, CategoryId = categoryId, ProductIds = productIds, Limit = row.Limit, RequireImage = row.RequireImage, Link = link, Entity = entity };
     }
 
     private static TextBlockData ValidateText(TextBlockData data, string path, Errors errors)
@@ -558,7 +571,10 @@ public static partial class SitePayloadValidator
 
     private static BannerData ValidateBanner(BannerData data, string path, SiteReferences refs, Errors errors)
     {
-        CheckMedia(data.MediaId, $"{path}.mediaId", refs, errors);
+        if (data.MediaId != 0 || !data.UseDefaultImage)
+        {
+            CheckMedia(data.MediaId, $"{path}.mediaId", refs, errors);
+        }
         var alt = RequiredText(data.Alt, SiteMedia.AltMaxLength, $"{path}.alt", errors);
         var (link, entity) = LinkOrEntity(data.Link, data.Entity, $"{path}.link", refs, errors, required: false);
         var height = data.Height?.Trim() ?? string.Empty;
@@ -567,7 +583,19 @@ public static partial class SitePayloadValidator
             errors.Add($"{path}.height", "api.validation.site-banner-height");
         }
 
-        return new BannerData { MediaId = data.MediaId, Alt = alt, Link = link, Entity = entity, Height = height };
+        var title = RequiredText(data.Title, 80, $"{path}.title", errors, required: false);
+        var text = RequiredText(data.Text, 200, $"{path}.text", errors, required: false);
+        var label = RequiredText(data.LinkLabel, 30, $"{path}.linkLabel", errors, required: false);
+        ValidateSchedule(data.StartsAt, data.EndsAt, path, errors);
+        return data with { Alt = alt, Title = title, Text = text, LinkLabel = label, Link = link, Entity = entity, Height = height };
+    }
+
+    private static void ValidateSchedule(DateTimeOffset? start, DateTimeOffset? end, string path, Errors errors)
+    {
+        if (start is { } begins && end is { } finishes && finishes <= begins)
+        {
+            errors.Add($"{path}.endsAt", "api.validation.site-campaign-end");
+        }
     }
 
     private static FeaturesData ValidateFeatures(FeaturesData data, string path, Errors errors)
@@ -606,7 +634,7 @@ public static partial class SitePayloadValidator
             errors.Add($"{path}.count", "api.validation.site-blogposts-count");
         }
 
-        return new BlogPostsData { Count = data.Count };
+        return data with { Title = RequiredText(data.Title, 80, $"{path}.title", errors, required: false) };
     }
 
     // ---------------------------------------------------------------- chrome
@@ -622,7 +650,8 @@ public static partial class SitePayloadValidator
 
         var barText = RequiredText(bar.Text, 140, "announcement.text", errors, required: bar.Enabled);
         var (barLink, barEntity) = LinkOrEntity(bar.Link, bar.Entity, "announcement.link", refs, errors, required: false);
-        var announcement = new AnnouncementBar
+        ValidateSchedule(bar.StartsAt, bar.EndsAt, "announcement", errors);
+        var announcement = bar with
         {
             Enabled = bar.Enabled,
             Text = barText,
@@ -788,7 +817,7 @@ public static partial class SitePayloadValidator
 
     // ---------------------------------------------------------------- badges
 
-    private static BadgesPayload ValidateBadges(BadgesPayload badges, Errors errors)
+    private static BadgesPayload ValidateBadges(BadgesPayload badges, SiteReferences refs, Errors errors)
     {
         EnamadBadge? enamad = null;
         if (badges.Enamad is { } e && !(IsBlank(e.Id) && IsBlank(e.Code)))
@@ -830,7 +859,37 @@ public static partial class SitePayloadValidator
             }
         }
 
-        return new BadgesPayload { Enamad = enamad, Samandehi = samandehi };
+        var rules = new List<ProductAssuranceRule>();
+        var targets = new HashSet<(string Type, int Id)>();
+        if (badges.ProductRules.Count > 100)
+            errors.Add("productRules", Invalid);
+        for (var i = 0; i < badges.ProductRules.Count; i++)
+        {
+            var rule = badges.ProductRules[i];
+            var path = $"productRules[{i}]";
+            var (_, entity) = LinkOrEntity(null, rule.Entity, $"{path}.entity", refs, errors, required: true);
+            if (entity is not { Type: "category" or "product" } || !targets.Add((entity.Type, entity.Id)))
+                errors.Add($"{path}.entity", Invalid);
+            rules.Add(new ProductAssuranceRule
+            {
+                Entity = entity,
+                ProductWarranty = RequiredText(rule.ProductWarranty, 160, $"{path}.productWarranty", errors, required: false),
+                ProductInstallation = RequiredText(rule.ProductInstallation, 160, $"{path}.productInstallation", errors, required: false),
+                ProductSupport = RequiredText(rule.ProductSupport, 160, $"{path}.productSupport", errors, required: false),
+            });
+        }
+
+        return new BadgesPayload
+        {
+            Enamad = enamad,
+            Samandehi = samandehi,
+            ProductWarranty = RequiredText(badges.ProductWarranty, 160, "productWarranty", errors, required: false),
+            ProductInstallation = RequiredText(badges.ProductInstallation, 160, "productInstallation", errors, required: false),
+            ProductSupport = RequiredText(badges.ProductSupport, 160, "productSupport", errors, required: false),
+            ShippingEstimate = RequiredText(badges.ShippingEstimate, 300, "shippingEstimate", errors, required: false),
+            PickupInstructions = RequiredText(badges.PickupInstructions, 300, "pickupInstructions", errors, required: false),
+            ProductRules = rules,
+        };
     }
 
     private static bool IsBlank(string? value) => string.IsNullOrWhiteSpace(value);

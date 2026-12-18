@@ -33,9 +33,12 @@ public interface ICatalogAdminService
     Task<Result> DeleteBrandAsync(int id, CancellationToken ct);
 
     Task<IReadOnlyList<AdminAttributeDto>> GetAttributesAsync(CancellationToken ct);
+    Task<Result<AdminAttributeDto>> CreateAttributeAsync(CreateAttributeRequest request, CancellationToken ct);
+    Task<Result<AdminAttributeDto>> UpdateAttributeAsync(int id, UpdateAttributeRequest request, CancellationToken ct);
     Task<Result<AdminAttributeOptionDto>> AddAttributeOptionAsync(int attributeId, AttributeOptionRequest request, CancellationToken ct);
 
     Task<PagedList<AdminProductListItemDto>> GetProductsAsync(string? q, Domain.Catalog.ProductStatus? status, int page, CancellationToken ct);
+    Task<PagedList<AdminLowStockVariantDto>> GetLowStockVariantsAsync(int page, CancellationToken ct);
     Task<Result<AdminProductDto>> GetProductAsync(int id, CancellationToken ct);
     Task<Result<AdminProductDto>> CreateProductAsync(ProductRequest request, CancellationToken ct);
     Task<Result<AdminProductDto>> UpdateProductAsync(int id, ProductRequest request, CancellationToken ct);

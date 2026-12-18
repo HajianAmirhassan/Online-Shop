@@ -1,4 +1,6 @@
 {
+  "shop.shipping-city-hint": "هزینه نهایی ارسال پس از انتخاب استان و شهر مشخص می‌شود.",
+  "shop.shipping-quote-changed": "هزینه ارسال با توجه به مقصد به‌روزرسانی شد. مبلغ جدید را بررسی و دوباره سفارش را ثبت کنید.",
   "common.form.error-prefix": "خطا:",
   "common.form.fix-errors": "لطفاً خطاهای زیر را اصلاح کنید.",
   "common.form.required-mark": "الزامی",
@@ -22,6 +24,7 @@
   "shop.blog-empty": "هنوز مقاله‌ای منتشر نشده است.",
   "shop.blog-page-title": "{title} (صفحه {page})",
   "shop.blog-title": "وبلاگ و راهنمای خرید",
+  "shop.collections-title": "مجموعه‌های موضوعی",
   "shop.related-catalog": "محصولات و دسته‌بندی‌های مرتبط",
   "shop.brand": "برند",
   "shop.brand-label": "برند",

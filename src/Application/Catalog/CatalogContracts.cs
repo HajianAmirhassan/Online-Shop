@@ -12,7 +12,8 @@ public sealed record CategoryLinkDto(string Slug, string Name, string Path);
 public sealed record CategoryTreeDto(string Slug, string Name, string Path, IReadOnlyList<CategoryLinkDto> Children);
 
 public sealed record CategoryDetailDto(
-    string Slug, string Name, string Path, string? Description, CategoryLinkDto? Parent, IReadOnlyList<CategoryLinkDto> Children);
+    string Slug, string Name, string Path, string? Description, CategoryLinkDto? Parent, IReadOnlyList<CategoryLinkDto> Children,
+    ImageDto? Cover = null);
 
 public sealed record BrandDto(string Slug, string Name);
 
@@ -112,20 +113,32 @@ public sealed record ProductListQuery(
 // ---- Admin ----
 
 /// <summary>Create: <see cref="Path"/> is the public URL path (default: the slug-based one); on update it is ignored (use the routes endpoint).</summary>
-public sealed record CategoryRequest(string Name, string? Slug, int? ParentId, string? Description, int SortOrder, bool IsActive, string? Path = null);
+public sealed record CategoryRequest(
+    string Name, string? Slug, int? ParentId, string? Description, int SortOrder, bool IsActive,
+    string? Path = null, CategoryCoverRequest? Cover = null, CategoryFiltersRequest? Filters = null);
 
-public sealed record AdminCategoryDto(int Id, string Slug, string Name, int? ParentId, string? Description, int SortOrder, bool IsActive);
+public sealed record CategoryFiltersRequest(IReadOnlyList<string>? Codes);
+
+/// <summary>Omitting the cover preserves it on update. An explicit null media ID removes the cover.</summary>
+public sealed record CategoryCoverRequest(int? MediaId);
+
+public sealed record AdminCategoryCoverDto(int Id, string Url, int Width, int Height);
+
+public sealed record AdminCategoryDto(
+    int Id, string Slug, string Name, int? ParentId, string? Description, int SortOrder, bool IsActive, AdminCategoryCoverDto? Cover = null, IReadOnlyList<string>? FilterCodes = null);
 
 public sealed record BrandRequest(string Name, string? Slug, bool IsActive);
 
 public sealed record AdminBrandDto(int Id, string Slug, string Name, bool IsActive);
 
 public sealed record AttributeOptionRequest(string Value, string Slug, int SortOrder);
+public sealed record CreateAttributeRequest(string Code, string Name, bool IsFilterable, int SortOrder);
+public sealed record UpdateAttributeRequest(string Name, bool IsFilterable, int SortOrder);
 
 public sealed record AdminAttributeOptionDto(int Id, string Value, string Slug, int SortOrder);
 
 public sealed record AdminAttributeDto(
-    int Id, string Code, string Name, string? Unit, AttributeType Type, bool IsFilterable, IReadOnlyList<AdminAttributeOptionDto> Options);
+    int Id, string Code, string Name, string? Unit, AttributeType Type, bool IsFilterable, IReadOnlyList<AdminAttributeOptionDto> Options, int SortOrder = 0);
 
 public interface IVariantFields
 {
@@ -135,12 +148,12 @@ public interface IVariantFields
     int Stock { get; }
 }
 
-public sealed record VariantRequest(string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, long? CostPrice = null)
+public sealed record VariantRequest(string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, long? CostPrice = null, int? LowStockThreshold = null)
     : IVariantFields;
 
 /// <summary>Update of a variant; <see cref="RowVersion"/> is the value last read, so a concurrent stock change is a 409.</summary>
 public sealed record UpdateVariantRequest(
-    string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, long? CostPrice = null) : IVariantFields;
+    string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, long? CostPrice = null, int? LowStockThreshold = null) : IVariantFields;
 
 /// <summary>Create: slug is set here only. Update: <see cref="Slug"/> and <see cref="Variants"/> are ignored.</summary>
 public sealed record ProductRequest(
@@ -164,7 +177,7 @@ public sealed record ProductAttributesRequest(IReadOnlyList<AttributeValueReques
 public sealed record ImageOrderRequest(IReadOnlyList<int> ImageIds);
 
 public sealed record AdminVariantDto(
-    int Id, string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, long? CostPrice = null);
+    int Id, string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, long? CostPrice = null, int? LowStockThreshold = null);
 
 public sealed record AdminImageDto(int Id, string Url, string Alt, int SortOrder);
 
@@ -183,6 +196,16 @@ public sealed record AdminProductDto(
     IReadOnlyList<AdminVariantDto> Variants,
     IReadOnlyList<AdminImageDto> Images,
     IReadOnlyList<AdminAttributeValueDto> Attributes);
+
+public sealed record AdminLowStockVariantDto
+{
+    public int ProductId { get; init; }
+    public required string ProductName { get; init; }
+    public int VariantId { get; init; }
+    public required string Sku { get; init; }
+    public int Stock { get; init; }
+    public int Threshold { get; init; }
+}
 
 public sealed record AdminProductListItemDto(
     int Id, string Slug, string Name, ProductStatus Status, string Category, string? Brand,

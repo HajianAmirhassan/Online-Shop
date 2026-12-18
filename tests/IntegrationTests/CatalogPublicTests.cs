@@ -81,6 +81,34 @@ public sealed class CatalogPublicTests(ApiFixture fixture) : CatalogTestBase(fix
     }
 
     [Fact]
+    public async Task AdminDefinedAttribute_AppearsAndFiltersInConfiguredCategories()
+    {
+        var admin = await LoginAdminAsync();
+        var code = Unique("finish");
+        var attribute = await SendOkAsync<AdminAttributeBody>(admin, HttpMethod.Post, "/api/v1/admin/attributes",
+            new { code, name = "نوع پوشش", isFilterable = true, sortOrder = 0 });
+        var option = await SendOkAsync<AdminOptionBody>(admin, HttpMethod.Post, $"/api/v1/admin/attributes/{attribute.Id}/options",
+            new { value = "مات", slug = "matte", sortOrder = 0 });
+        var slug = Unique("finishes");
+        var category = await SendOkAsync<IdBody>(admin, HttpMethod.Post, "/api/v1/admin/categories",
+            new { name = "پوشش", slug, sortOrder = 0, isActive = true, filters = new { codes = new[] { code } } });
+        var matte = await CreateProductAsync(admin, category.Id, Unique("matte"));
+        var other = await CreateProductAsync(admin, category.Id, Unique("other"));
+        await SetAttributesAsync(admin, matte.Id, new { attributeId = attribute.Id, optionId = option.Id });
+
+        var list = await ListAsync($"category={slug}");
+        Assert.Equal(Expected(matte.Slug, other.Slug), Slugs(list));
+        Assert.Equal(code, Assert.Single(list.Facets.Attributes).Code);
+        Assert.Equal(Expected(matte.Slug), Slugs(await ListAsync($"category={slug}&{code}=matte")));
+
+        await SendOkAsync<IdBody>(admin, HttpMethod.Put, $"/api/v1/admin/categories/{category.Id}",
+            new { name = "پوشش", sortOrder = 0, isActive = true, filters = new { codes = Array.Empty<string>() } });
+        var disabled = await ListAsync($"category={slug}&{code}=matte");
+        Assert.Empty(disabled.Facets.Attributes);
+        Assert.Equal(Expected(matte.Slug, other.Slug), Slugs(disabled));
+    }
+
+    [Fact]
     public async Task AttributeFilter_IsOrWithinAnAttribute()
     {
         var s = await SetUpAsync();

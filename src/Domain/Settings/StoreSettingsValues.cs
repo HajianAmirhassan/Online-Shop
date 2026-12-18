@@ -19,8 +19,14 @@ public sealed record StoreSettingsValues(
     string StorePhone,
     string StoreAddress,
     string WorkingHours,
-    string InstagramHandle)
+    string InstagramHandle,
+    string? ShippingRules = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<ShippingRule> CityShippingRules => ShippingRule.Parse(ShippingRules);
+
+    public long ShippingFeeFor(string province, string city) => CityShippingRules.FirstOrDefault(rule =>
+        PersianText.SearchKey(rule.Province) == PersianText.SearchKey(province) && PersianText.SearchKey(rule.City) == PersianText.SearchKey(city))?.Fee ?? ShippingFlatFee;
     /// <summary>
     /// Card-to-card is only offered to customers when it is switched on AND the card details are real. A freshly seeded
     /// store (placeholder or empty card) therefore simply doesn't show it.
@@ -68,6 +74,8 @@ public static class StoreSettingsRules
         {
             errors["freeShippingThreshold"] = ["api.validation.settings-free-shipping"];
         }
+        if (!ShippingRule.TryParse(input.ShippingRules, out var shippingRules))
+            errors["shippingRules"] = ["api.validation.shipping-rules"];
 
         if (input.MaxQuantityPerLine is < 1 or > MaxQuantityLimit)
         {
@@ -146,7 +154,8 @@ public static class StoreSettingsRules
 
         return (new StoreSettingsValues(
             input.ShippingFlatFee, input.FreeShippingThreshold, input.CardToCardEnabled, input.CashOnDeliveryEnabled,
-            cardDigits ?? string.Empty, holder, bank, input.MaxQuantityPerLine, phone, address, hours, instagram!), errors);
+            cardDigits ?? string.Empty, holder, bank, input.MaxQuantityPerLine, phone, address, hours, instagram!,
+            input.ShippingRules is null ? null : string.Join('\n', shippingRules.Select(rule => $"{rule.Province}|{rule.City}|{rule.Fee}|{rule.Estimate}"))), errors);
     }
 
     /// <summary>"@shop", " shop ", "https://instagram.com/shop/" → "shop"; empty stays empty; anything odd → null.</summary>

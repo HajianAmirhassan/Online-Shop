@@ -11,14 +11,15 @@ namespace Shop.Api.Controllers;
 public sealed class BlogController(IBlogService blog) : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery][ModelBinder(typeof(DocumentationOnlyModelBinder))] int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> List([FromQuery][ModelBinder(typeof(DocumentationOnlyModelBinder))] int page = 1,
+        [FromQuery] bool collectionsOnly = false, CancellationToken ct = default)
     {
         if (!QueryBinding.TryGet(Request.Query, "page", out var pageValue))
         {
             return BadRequest();
         }
 
-        return Http(Results.Ok(await blog.ListAsync(pageValue ?? 1, ct)));
+        return Http(Results.Ok(await blog.ListAsync(pageValue ?? 1, ct, collectionsOnly)));
     }
 
     [HttpGet("sitemap")]

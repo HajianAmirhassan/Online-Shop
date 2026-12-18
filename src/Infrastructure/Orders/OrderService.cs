@@ -97,7 +97,7 @@ internal sealed class OrderService(
         }
 
         var subtotal = lines.Sum(l => infos[l.VariantId].Price * l.Quantity);
-        var shipping = OrderPricing.ShippingFee(subtotal, store.ShippingFlatFee, store.FreeShippingThreshold, request.PaymentMethod, request.FulfillmentMethod);
+        var shipping = OrderPricing.ShippingFee(subtotal, store.ShippingFeeFor(request.Province, request.City), store.FreeShippingThreshold, request.PaymentMethod, request.FulfillmentMethod);
         var now = clock.GetUtcNow().UtcDateTime;
         var (discountCode, discountAmount) = await ResolveDiscountAsync(cart.DiscountCode, subtotal, mobile, now, ct);
         if (subtotal + shipping - discountAmount != request.ExpectedTotal)

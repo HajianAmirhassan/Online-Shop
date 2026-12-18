@@ -34,7 +34,8 @@ public sealed record CartLineDto(
 
 public sealed record CartDto(
     IReadOnlyList<CartLineDto> Lines, int ItemCount, long Subtotal, long ShippingFee, long Total,
-    long? FreeShippingThreshold, bool HasBlockingIssue, PaymentMethodsDto PaymentMethods, Shop.Application.Discounts.CartDiscountDto? Discount);
+    long? FreeShippingThreshold, bool HasBlockingIssue, PaymentMethodsDto PaymentMethods, Shop.Application.Discounts.CartDiscountDto? Discount,
+    IReadOnlyList<Shop.Domain.Settings.ShippingRule>? ShippingRules = null);
 
 /// <summary><see cref="NewToken"/> is set only when this call created the cart; the storefront stores it in the cookie.</summary>
 public sealed record CartMutationDto(string? NewToken, CartDto Cart, bool Clamped);

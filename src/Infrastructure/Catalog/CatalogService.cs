@@ -38,13 +38,17 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
         }
 
         var parent = visible.SingleOrDefault(c => c.Id == category.ParentId);
+        var coverPath = category.CoverMediaId is { } coverId
+            ? await db.SiteMedia.Where(m => m.Id == coverId).Select(m => m.Path).SingleOrDefaultAsync(ct)
+            : null;
         return new CategoryDetailDto(
             category.Slug,
             category.Name,
             CategoryPath(category),
             category.Description,
             parent is null ? null : new CategoryLinkDto(parent.Slug, parent.Name, CategoryPath(parent)),
-            ChildrenOf(visible, category.Id));
+            ChildrenOf(visible, category.Id),
+            coverPath is null ? null : new ImageDto(media.GetUrl(coverPath), category.Name));
     }
 
     public async Task<IReadOnlyList<BrandDto>> GetBrandsAsync(CancellationToken ct) =>
@@ -57,6 +61,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
     public async Task<Result<ProductListDto>> GetProductsAsync(ProductListQuery query, CancellationToken ct)
     {
         List<int>? categoryIds = null;
+        string[]? filterCodes = null;
         if (query.Category is not null)
         {
             var visible = await VisibleCategoriesAsync(ct);
@@ -68,6 +73,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
 
             // A root category also lists its subcategories' products.
             categoryIds = [category.Id, .. visible.Where(c => c.ParentId == category.Id).Select(c => c.Id)];
+            filterCodes = category.FilterCodes?.Split(',', StringSplitOptions.RemoveEmptyEntries);
         }
 
         var brands = await db.Brands.AsNoTracking().Where(b => b.IsActive).Select(b => new { b.Id, b.Slug, b.Name }).ToListAsync(ct);
@@ -76,6 +82,11 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
             .Include(a => a.Options)
             .OrderBy(a => a.SortOrder)
             .ToListAsync(ct);
+
+        if (filterCodes is not null)
+        {
+            attributes = attributes.Where(a => filterCodes.Contains(a.Code)).OrderBy(a => Array.IndexOf(filterCodes, a.Code)).ToList();
+        }
 
         var filter = new ListFilter
         {

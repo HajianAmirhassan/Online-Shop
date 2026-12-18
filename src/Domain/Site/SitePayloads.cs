@@ -27,7 +27,7 @@ public static class SiteValues
     /// <summary>How the hero crossfades between slides.</summary>
     public static readonly IReadOnlyList<string> HeroTransitions = ["fade", "slide", "zoom"];
 
-    public const int MaxBlocks = 20;
+    public const int MaxBlocks = 22;
 
     /// <summary>What a link can point to besides a typed URL (the same names as the route table's target types).</summary>
     public static readonly IReadOnlyList<string> LinkEntityTypes = ["category", "product", "contentPage", "blogPost"];
@@ -109,10 +109,12 @@ public sealed record CategoryTileItem
 {
     public int CategoryId { get; init; }
     public string? Label { get; init; }
+    public int? MediaId { get; init; }
 }
 
 public sealed record CategoryTilesData
 {
+    public string Title { get; init; } = string.Empty;
     public List<CategoryTileItem> Items { get; init; } = [];
 }
 
@@ -123,6 +125,9 @@ public sealed record ProductRowData
     public int? CategoryId { get; init; }
     public List<int> ProductIds { get; init; } = [];
     public int Limit { get; init; }
+    public bool RequireImage { get; init; }
+    public string? Link { get; init; }
+    public LinkEntity? Entity { get; init; }
 }
 
 public sealed record TextBlockData
@@ -133,8 +138,14 @@ public sealed record TextBlockData
 
 public sealed record BannerData
 {
+    public DateTimeOffset? StartsAt { get; init; }
+    public DateTimeOffset? EndsAt { get; init; }
     public int MediaId { get; init; }
+    public bool UseDefaultImage { get; init; }
     public string Alt { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    public string Text { get; init; } = string.Empty;
+    public string LinkLabel { get; init; } = string.Empty;
     public string? Link { get; init; }
     public LinkEntity? Entity { get; init; }
     public string Height { get; init; } = string.Empty;
@@ -155,6 +166,7 @@ public sealed record FeaturesData
 public sealed record BlogPostsData
 {
     public int Count { get; init; }
+    public string Title { get; init; } = string.Empty;
 }
 
 /// <summary>One block of the home page. <see cref="Data"/> is the typed record that matches <see cref="Type"/> (null for an unknown type).</summary>
@@ -180,6 +192,8 @@ public sealed record HomeBlock
 
 public sealed record HomePayload
 {
+    public const int CurrentLayoutVersion = 1;
+    public int LayoutVersion { get; init; }
     public List<HomeBlock> Blocks { get; init; } = [];
 }
 
@@ -187,6 +201,8 @@ public sealed record HomePayload
 
 public sealed record AnnouncementBar
 {
+    public DateTimeOffset? StartsAt { get; init; }
+    public DateTimeOffset? EndsAt { get; init; }
     public bool Enabled { get; init; }
     public string Text { get; init; } = string.Empty;
     public string? Link { get; init; }
@@ -286,6 +302,21 @@ public sealed record BadgesPayload
 {
     public EnamadBadge? Enamad { get; init; }
     public SamandehiBadge? Samandehi { get; init; }
+    public string? ProductWarranty { get; init; }
+    public string? ProductInstallation { get; init; }
+    public string? ProductSupport { get; init; }
+    public string? ShippingEstimate { get; init; }
+    public string? PickupInstructions { get; init; }
+    public List<ProductAssuranceRule> ProductRules { get; init; } = [];
+}
+
+public sealed record ProductAssuranceRule
+{
+    public LinkEntity? Entity { get; init; }
+    public string? ProductWarranty { get; init; }
+    public string? ProductInstallation { get; init; }
+    public string? ProductSupport { get; init; }
+    public string? Path { get; init; }
 }
 
 // ---- JSON ----

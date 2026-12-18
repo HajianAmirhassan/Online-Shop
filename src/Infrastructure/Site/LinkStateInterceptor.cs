@@ -80,8 +80,9 @@ public sealed class LinkStateInterceptor(IServiceProvider services) : SaveChange
             EntityState.Modified => e.Entity switch
             {
                 Product => e.Property(nameof(Product.Status)).IsModified,
-                Category => e.Property(nameof(Category.IsActive)).IsModified,
-                BlogPost => e.Property(nameof(BlogPost.IsPublished)).IsModified,
+                Category => e.Property(nameof(Category.IsActive)).IsModified || e.Property(nameof(Category.CoverMediaId)).IsModified,
+                BlogPost => e.Property(nameof(BlogPost.IsPublished)).IsModified || e.Property(nameof(BlogPost.CoverMediaId)).IsModified ||
+                    e.Property(nameof(BlogPost.Title)).IsModified || e.Property(nameof(BlogPost.Excerpt)).IsModified,
                 ContentPage => e.Property(nameof(ContentPage.Body)).IsModified,
                 _ => false,
             },

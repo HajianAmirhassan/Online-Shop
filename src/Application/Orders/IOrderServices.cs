@@ -36,9 +36,14 @@ public interface IOrderService
     Task<Result<OrderDto>> SubmitTransferReferenceAsync(string accessToken, TransferReferenceRequest request, CancellationToken ct);
 }
 
+public sealed record AdminOrderFilter(
+    OrderStatus? Status = null, PaymentStatus? PaymentStatus = null, string? Search = null,
+    bool NewOnly = false, bool WithTransferReference = false, bool TodayOnly = false,
+    FulfillmentMethod? Fulfillment = null, bool WithoutTransferReference = false, bool OldestFirst = false);
+
 public interface IAdminOrderService
 {
-    Task<PagedList<AdminOrderListItemDto>> ListAsync(OrderStatus? status, PaymentStatus? paymentStatus, string? q, int page, CancellationToken ct);
+    Task<PagedList<AdminOrderListItemDto>> ListAsync(AdminOrderFilter filter, int page, CancellationToken ct);
 
     Task<Result<AdminOrderDto>> GetAsync(int id, CancellationToken ct);
 

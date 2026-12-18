@@ -1,4 +1,5 @@
 using Shop.Domain.Common;
+using Shop.Domain.Site;
 
 namespace Shop.Domain.Catalog;
 
@@ -25,6 +26,9 @@ public sealed class Category
     public int SortOrder { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
+    public int? CoverMediaId { get; private set; }
+    public string? FilterCodes { get; private set; }
+    public SiteMedia? CoverMedia { get; private set; }
 
     /// <summary>A buying guide in Markdown, shown below the product grid of the category's clean URL (rendered safely by the storefront).</summary>
     public string? IntroMarkdown { get; private set; }
@@ -32,6 +36,14 @@ public sealed class Category
     public void SetIntro(string? markdown) => IntroMarkdown = string.IsNullOrWhiteSpace(markdown) ? null : markdown.Trim();
 
     public void Touch(DateTime utcNow) => UpdatedAtUtc = utcNow;
+
+    public void SetFilterCodes(string? codes) => FilterCodes = codes;
+
+    public void SetCover(SiteMedia? cover)
+    {
+        CoverMedia = cover;
+        CoverMediaId = cover?.Id;
+    }
 
     public static Category Create(string name, string slug, int? parentId, string? description, int sortOrder, bool isActive)
     {

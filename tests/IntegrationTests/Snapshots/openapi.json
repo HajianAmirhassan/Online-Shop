@@ -104,6 +104,51 @@
         ],
         "type": "object"
       },
+      "BlogMerchandisingRequest": {
+        "properties": {
+          "categoryIds": {
+            "items": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "coverMediaId": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "isCollection": {
+            "type": "boolean"
+          },
+          "productIds": {
+            "items": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "isCollection",
+          "coverMediaId",
+          "productIds",
+          "categoryIds"
+        ],
+        "type": "object"
+      },
       "BrandRequest": {
         "properties": {
           "isActive": {
@@ -126,12 +171,66 @@
         ],
         "type": "object"
       },
+      "CategoryCoverRequest": {
+        "properties": {
+          "mediaId": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "mediaId"
+        ],
+        "type": "object"
+      },
+      "CategoryFiltersRequest": {
+        "properties": {
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "codes"
+        ],
+        "type": "object"
+      },
       "CategoryRequest": {
         "properties": {
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CategoryCoverRequest"
+              }
+            ]
+          },
           "description": {
             "type": [
               "null",
               "string"
+            ]
+          },
+          "filters": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CategoryFiltersRequest"
+              }
             ]
           },
           "isActive": {
@@ -214,6 +313,34 @@
         ],
         "type": "object"
       },
+      "CreateAttributeRequest": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "isFilterable": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "isFilterable",
+          "sortOrder"
+        ],
+        "type": "object"
+      },
       "CreateBlogPostRequest": {
         "properties": {
           "body": {
@@ -221,6 +348,16 @@
           },
           "excerpt": {
             "type": "string"
+          },
+          "merchandising": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BlogMerchandisingRequest"
+              }
+            ]
           },
           "path": {
             "type": [
@@ -1083,6 +1220,23 @@
         ],
         "type": "object"
       },
+      "ShopActivityRequest": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "searchTerm": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "StockAdjustRequest": {
         "properties": {
           "delta": {
@@ -1151,6 +1305,12 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
+              "string"
+            ]
+          },
+          "shippingRules": {
+            "type": [
+              "null",
               "string"
             ]
           },
@@ -1238,6 +1398,30 @@
         ],
         "type": "object"
       },
+      "UpdateAttributeRequest": {
+        "properties": {
+          "isFilterable": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "isFilterable",
+          "sortOrder"
+        ],
+        "type": "object"
+      },
       "UpdateBlogPostRequest": {
         "properties": {
           "body": {
@@ -1245,6 +1429,16 @@
           },
           "excerpt": {
             "type": "string"
+          },
+          "merchandising": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BlogMerchandisingRequest"
+              }
+            ]
           },
           "publish": {
             "type": "boolean"
@@ -1454,6 +1648,15 @@
           "isActive": {
             "type": "boolean"
           },
+          "lowStockThreshold": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
           "price": {
             "format": "int64",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -1520,6 +1723,15 @@
           "isActive": {
             "type": "boolean"
           },
+          "lowStockThreshold": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
           "price": {
             "format": "int64",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -1568,6 +1780,74 @@
   "paths": {
     "/api/v1/admin/attributes": {
       "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin catalog"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAttributeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/attributes/{id}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAttributeRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -1655,6 +1935,41 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin blog"
+        ]
+      }
+    },
+    "/api/v1/admin/blog/catalog-targets": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2558,6 +2873,34 @@
                 "string"
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fulfillment",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3095,6 +3438,39 @@
         ]
       }
     },
+    "/api/v1/admin/products/low-stock": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin catalog"
+        ]
+      }
+    },
     "/api/v1/admin/products/{id}": {
       "get": {
         "parameters": [
@@ -3351,6 +3727,43 @@
       }
     },
     "/api/v1/admin/reports": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin reports"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/activity": {
       "get": {
         "parameters": [
           {
@@ -5176,6 +5589,14 @@
                 "string"
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "collectionsOnly",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -5667,6 +6088,35 @@
         },
         "tags": [
           "Customer"
+        ]
+      }
+    },
+    "/api/v1/store/activity": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopActivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Store"
         ]
       }
     },

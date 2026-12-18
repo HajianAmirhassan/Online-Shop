@@ -13,7 +13,7 @@ namespace Shop.IntegrationTests;
 public sealed record SettingsValuesBody(
     long ShippingFlatFee, long? FreeShippingThreshold, bool CardToCardEnabled, bool CashOnDeliveryEnabled, string CardNumber,
     string CardHolderName, string BankName, int MaxQuantityPerLine, string StorePhone, string StoreAddress, string WorkingHours,
-    string InstagramHandle);
+    string InstagramHandle, string? ShippingRules = null);
 
 public sealed record AdminSettingsBody(SettingsValuesBody Settings, bool CardToCardOffered, byte[] RowVersion);
 
@@ -28,7 +28,7 @@ public sealed record StoreInfoBody(
 public sealed class SettingsTests(ApiFixture fixture) : StoreTestBase(fixture)
 {
     private static readonly SettingsValuesBody Baseline = new(
-        50_000, null, true, true, ApiFixture.TestCard, "رضا احمدی", "ملی", 10, "", "", "", "");
+        50_000, null, true, true, ApiFixture.TestCard, "رضا احمدی", "ملی", 10, "", "", "", "", "");
 
     private const string OtherCard = "6219861234567898"; // Luhn-valid
 
@@ -379,6 +379,42 @@ public sealed class SettingsTests(ApiFixture fixture) : StoreTestBase(fixture)
             await ChangeOkAsync(admin, s => s with { ShippingFlatFee = 99_000, FreeShippingThreshold = null });
             Assert.Equal(70_000, (await GetOrderAsync(shopper, placed.AccessToken)).ShippingFee); // existing orders keep their own fee
             Assert.Equal(0, (await GetOrderAsync(shopper, freePlaced.AccessToken)).ShippingFee);
+        }
+        finally
+        {
+            await RestoreAsync(admin);
+        }
+    }
+
+    [Fact]
+    public async Task CityShippingRules_ApplyOnCheckout_AndKeepExistingOrdersUnchanged()
+    {
+        var admin = await LoginAdminAsync();
+        var variant = await CreateVariantAsync(admin, 100_000, 20);
+        try
+        {
+            await ChangeOkAsync(admin, s => s with
+            {
+                ShippingFlatFee = 50_000, FreeShippingThreshold = 250_000,
+                ShippingRules = "تهران|تهران|80000|دو روز کاری",
+            });
+            var shopper = NewShopper();
+            await shopper.AddAsync(variant, 1);
+            var (stale, _) = await PlaceAsync(shopper, method: "cardToCard", expectedTotal: 150_000);
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+            Assert.Equal(180_000, (await Shopper.ReadStockProblemAsync(stale)).Total);
+
+            var (response, _) = await PlaceAsync(shopper, method: "cardToCard", expectedTotal: 180_000);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var placed = await Shopper.ReadAsync<PlacedBody>(response);
+            Assert.Equal(80_000, (await GetOrderAsync(shopper, placed.AccessToken)).ShippingFee);
+
+            await shopper.AddAsync(variant, 3);
+            var free = await PlaceOkAsync(shopper, method: "cardToCard");
+            Assert.Equal(0, (await GetOrderAsync(shopper, free.AccessToken)).ShippingFee);
+
+            await ChangeOkAsync(admin, s => s with { ShippingRules = "" });
+            Assert.Equal(80_000, (await GetOrderAsync(shopper, placed.AccessToken)).ShippingFee);
         }
         finally
         {

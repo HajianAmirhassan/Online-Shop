@@ -463,17 +463,17 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
     }
 
     [Fact]
-    public async Task Home_MoreThanTwentyBlocks_IsRejected_AndTwentyIsAccepted()
+    public async Task Home_MoreThanTheBlockLimit_IsRejected_AndTheLimitIsAccepted()
     {
         var admin = await LoginAdminAsync();
         await CleanAsync(admin, "home");
-        var twentyOne = Enumerable.Range(0, 21).Select(i => TextBlock("بخش " + i, "متن")).ToArray();
+        var blocks = Enumerable.Range(0, SiteValues.MaxBlocks + 1).Select(i => TextBlock("بخش " + i, "متن")).ToArray();
 
-        var tooMany = await AssertProblemAsync(await SaveAsync(admin, "home", Home(twentyOne)), 400, "validation_failed");
+        var tooMany = await AssertProblemAsync(await SaveAsync(admin, "home", Home(blocks)), 400, "validation_failed");
         Assert.Contains("blocks", tooMany.Errors!.Keys);
 
-        var saved = await SaveOkAsync(admin, "home", Home(twentyOne.Take(20).ToArray()));
-        Assert.Equal(20, saved.Draft!.Payload.GetProperty("blocks").GetArrayLength());
+        var saved = await SaveOkAsync(admin, "home", Home(blocks.Take(SiteValues.MaxBlocks).ToArray()));
+        Assert.Equal(SiteValues.MaxBlocks, saved.Draft!.Payload.GetProperty("blocks").GetArrayLength());
         await CleanAsync(admin, "home");
     }
 
@@ -511,6 +511,44 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
     }
 
     // ---------------------------------------------------------------- public document
+
+    [Fact]
+    public async Task Home_EditorialAndProductBlocksPublishInTheSavedOrder()
+    {
+        var admin = await LoginAdminAsync();
+        var startVersion = (await CleanAsync(admin, "home")).Published!.Version;
+        var category = await CreateCategoryAsync(admin, Unique("featured"));
+        var product = await CreateProductAsync(admin, category.Id, Unique("selected"));
+
+        var draft = await SaveOkAsync(admin, "home", Home(
+            new { id = Guid.NewGuid(), type = "banner", enabled = true, data = new { useDefaultImage = true, alt = "لوستر", height = "lg", title = "معرفی تصویری", text = "متن معرفی", linkLabel = "مشاهده", link = "/search" } },
+            new { id = Guid.NewGuid(), type = "productRow", enabled = true, data = new { title = "منتخب آزمایشی", source = "handpicked", productIds = new[] { product.Id }, limit = 4, link = "/search" } },
+            TextBlock("متن پنهان", "آزمایشی", enabled: false)));
+        Assert.Equal(HomePayload.CurrentLayoutVersion, draft.Draft!.Payload.GetProperty("layoutVersion").GetInt32());
+
+        try
+        {
+            var preview = await GetOkAsync<JsonElement>(admin, "/api/v1/admin/site/compiled?state=draft");
+            await PublishOkAsync(admin, "home", draft.Draft.RowVersion);
+            var published = PublicDocument(NewClient(), out _);
+            foreach (var document in new[] { preview, published })
+            {
+                var sections = document.GetProperty("home").GetProperty("blocks").EnumerateArray().ToArray();
+                Assert.Equal(["banner", "productRow"], sections.Select(block => block.GetProperty("type").GetString()));
+                var banner = sections[0].GetProperty("data");
+                Assert.Equal("/home/interior.webp", banner.GetProperty("image").GetProperty("url").GetString());
+                Assert.Equal("معرفی تصویری", banner.GetProperty("title").GetString());
+                Assert.Equal("مشاهده", banner.GetProperty("linkLabel").GetString());
+                var products = sections[1].GetProperty("data");
+                Assert.Equal(product.Slug, products.GetProperty("productSlugs")[0].GetString());
+                Assert.Equal("/search", products.GetProperty("viewAllHref").GetString());
+            }
+        }
+        finally
+        {
+            await RestoreAsync(admin, "home", startVersion);
+        }
+    }
 
     [Fact]
     public async Task PublicDocument_ShowsOnlyPublishedData_HidesDisabledBlocks_AndUpdatesOnPublish()
@@ -676,6 +714,78 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
     }
 
     // ---------------------------------------------------------------- image upload
+
+    [Fact]
+    public async Task PublishedAssuranceRule_ResolvesToCurrentCategoryPath()
+    {
+        var admin = await LoginAdminAsync();
+        var slug = Unique("assurance");
+        var category = await CreateCategoryAsync(admin, slug);
+        var version = (await CleanAsync(admin, "badges")).Published!.Version;
+        var saved = await SaveOkAsync(admin, "badges", new
+        {
+            productRules = new[] { new { entity = new { type = "category", id = category.Id }, productWarranty = "ضمانت اختصاصی" } },
+        });
+        await PublishOkAsync(admin, "badges", saved.Draft!.RowVersion);
+        try
+        {
+            var rule = Assert.Single(PublicDocument(NewClient(), out _).GetProperty("badges").GetProperty("productRules").EnumerateArray());
+            Assert.Equal($"/category/{slug}", rule.GetProperty("path").GetString());
+            Assert.Equal("ضمانت اختصاصی", rule.GetProperty("productWarranty").GetString());
+        }
+        finally
+        {
+            await RestoreAsync(admin, "badges", version);
+        }
+    }
+
+    [Fact]
+    public async Task CategoryCover_IsPublicAndSurvivesOlderEdits_AndCanBeRemoved()
+    {
+        var admin = await LoginAdminAsync();
+        var image = await UploadOkAsync(admin, Png(1200, 600), "banner");
+        var slug = Unique("category-cover");
+        var category = await SendOkAsync<JsonElement>(admin, HttpMethod.Post, "/api/v1/admin/categories", new
+        {
+            name = "دسته با کاور", slug, isActive = true, cover = new { mediaId = image.Id },
+        });
+        var id = category.GetProperty("id").GetInt32();
+        var path = $"/api/v1/catalog/categories/{slug}";
+        Assert.Equal(image.Url, (await GetOkAsync<JsonElement>(NewClient(), path)).GetProperty("cover").GetProperty("url").GetString());
+
+        var url = $"/api/v1/admin/categories/{id}";
+        var updated = await SendOkAsync<JsonElement>(admin, HttpMethod.Put, url, new { name = "نام جدید", isActive = true });
+        Assert.Equal(image.Id, updated.GetProperty("cover").GetProperty("id").GetInt32());
+        await SendOkAsync<JsonElement>(admin, HttpMethod.Put, url,
+            new { name = "نام جدید", isActive = true, cover = new { mediaId = (int?)null } });
+        Assert.Equal(JsonValueKind.Null, (await GetOkAsync<JsonElement>(NewClient(), path)).GetProperty("cover").ValueKind);
+    }
+
+    [Fact]
+    public async Task AnnouncementSchedule_RejectsReversedWindow_AndPublishesValidTimes()
+    {
+        var admin = await LoginAdminAsync();
+        var version = (await CleanAsync(admin, "chrome")).Published!.Version;
+        var start = new DateTimeOffset(2027, 1, 5, 9, 0, 0, TimeSpan.FromMinutes(210));
+        var end = start.AddHours(2);
+        object Payload(DateTimeOffset startsAt, DateTimeOffset endsAt) => new
+        {
+            announcement = new { enabled = true, text = "اعلان آزمایشی", startsAt, endsAt },
+        };
+        await AssertProblemAsync(await SaveAsync(admin, "chrome", Payload(end, start)), 400);
+        var saved = await SaveOkAsync(admin, "chrome", Payload(start, end));
+        await PublishOkAsync(admin, "chrome", saved.Draft!.RowVersion);
+        try
+        {
+            var compiled = PublicDocument(NewClient(), out _).GetProperty("chrome").GetProperty("announcement");
+            Assert.Equal(start, compiled.GetProperty("startsAt").GetDateTimeOffset());
+            Assert.Equal(end, compiled.GetProperty("endsAt").GetDateTimeOffset());
+        }
+        finally
+        {
+            await RestoreAsync(admin, "chrome", version);
+        }
+    }
 
     [Fact]
     public async Task Upload_StoresARealImage_ReadsItsSize_AndServesIt()

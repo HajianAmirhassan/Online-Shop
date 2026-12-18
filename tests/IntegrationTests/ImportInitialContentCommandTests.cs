@@ -85,6 +85,8 @@ public sealed class ImportInitialContentCommandTests(ApiFixture fixture) : ApiTe
         var connection = ApiFixture.NewDatabaseConnectionString();
         var media = Path.Combine(Path.GetTempPath(), $"shop-content-import-media-{Guid.NewGuid():N}");
         var contentDir = WriteFixtureContent(ManifestTemplate);
+        File.WriteAllBytes(Path.Combine(contentDir, "images", "a.webp"),
+            Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="));
         var options = new DbContextOptionsBuilder<ShopDbContext>().UseSqlServer(connection).Options;
         try
         {
@@ -137,6 +139,8 @@ public sealed class ImportInitialContentCommandTests(ApiFixture fixture) : ApiTe
                     Assert.Equal(2, posts.Count);
                     Assert.All(posts, p => Assert.False(p.IsPublished));
                     Assert.Equal("متن آزمایشی A.", posts[0].Body);
+                    Assert.NotNull(posts[0].CoverMediaId);
+                    Assert.Null(posts[1].CoverMediaId);
 
                     Assert.Equal(1, await db.ContentAuditLogs.CountAsync());
                     Assert.Equal(2, await db.BlogAuditLogs.CountAsync());
@@ -148,6 +152,7 @@ public sealed class ImportInitialContentCommandTests(ApiFixture fixture) : ApiTe
                 {
                     Assert.Equal(2, await db.BlogPosts.CountAsync());
                     Assert.Equal(1, await db.ContentAuditLogs.CountAsync()); // no second update on re-run
+                    Assert.Single(await db.SiteMedia.Where(m => m.Purpose == "banner").ToListAsync());
                     var about = await db.ContentPages.SingleAsync(p => p.Slug == ContentSlugs.About);
                     about.Apply(about.Title, ContentSeeds.ImportedAboutBodyV1, null, DateTime.UtcNow);
                     await db.SaveChangesAsync();
@@ -160,7 +165,6 @@ public sealed class ImportInitialContentCommandTests(ApiFixture fixture) : ApiTe
                     Assert.Contains(ContentPage.DraftMarker, about.Body);
                     Assert.Equal(2, await db.ContentAuditLogs.CountAsync());
                 }
-
             }
         }
         finally

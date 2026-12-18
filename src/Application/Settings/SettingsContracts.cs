@@ -56,7 +56,7 @@ public sealed record SettingsAuditEntryDto(
 /// <summary>Only what customers may see. No card details: those appear on the customer's own order page.</summary>
 public sealed record StoreInfoDto(
     string StorePhone, string StoreAddress, string WorkingHours, string InstagramHandle,
-    long ShippingFlatFee, long? FreeShippingThreshold, bool CardToCard, bool CashOnDelivery);
+    long ShippingFlatFee, long? FreeShippingThreshold, bool CardToCard, bool CashOnDelivery, bool HasCityShippingRules = false);
 
 public interface IAdminSettingsService
 {
