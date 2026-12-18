@@ -140,10 +140,6 @@
   overflow: hidden;
   transition: transform var(--hero-duration) cubic-bezier(.22, .61, .36, 1);
 }
-/* Art-directed mobile image: shown only under 768px, the desktop one hidden there (see the media query below). */
-.mobileImage {
-  display: none;
-}
 /* Overlay strength (HeroSlide.overlay): a dark gradient behind the caption so its white text stays readable. */
 .overlayLight::after,
 .overlayStrong::after {
@@ -289,14 +285,6 @@
 }
 .controls {
   background: linear-gradient(to top, rgb(0 0 0 / 0.35), transparent);
-}
-@media (max-width: 767px) {
-  .desktopImage {
-    display: none;
-  }
-  .mobileImage {
-    display: block;
-  }
 }
 @media (min-width: 768px) {
   .viewport:has(.withImage) {

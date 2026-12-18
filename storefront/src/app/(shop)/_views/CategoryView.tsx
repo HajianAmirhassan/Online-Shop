@@ -48,11 +48,16 @@ function allowedOptions(facets: FacetsDto): AllowedOptions {
  * A URL that is not in normalized form (key order, sorted values, invalid keys/values, page=1) 308-redirects to it.
  */
 async function load({ slug, path, searchParams: query }: Props) {
-  const category = await getCategory(slug);
+  const needsOptionValidation = Object.keys(query).some(key => !['minprice', 'maxprice', 'instock', 'sort', 'page'].includes(key.toLowerCase()));
+  const preliminary = parseListing(query, { brand: new Set(), wattage: new Set(), base: new Set(), cct: new Set() });
+  if (preliminary.invalidPage) return null;
+  const simple = !needsOptionValidation && !hasFilters(preliminary.state);
+  const [category, all] = await Promise.all([
+    getCategory(slug),
+    getProducts({ category: slug, listing: simple ? preliminary.state : undefined }),
+  ]);
   if (!category) return null;
 
-  // The unfiltered first page: what the category contains (valid filter values, labels) and its clean listing.
-  const all = await getProducts({ category: slug });
   if (!all) return null;
 
   const basePath = path;
@@ -60,7 +65,7 @@ async function load({ slug, path, searchParams: query }: Props) {
   if (invalidPage) return null;
   if (serializeRequest(query) !== serializeListing(state)) permanentRedirect(listingHref(basePath, state));
 
-  const result = serializeListing(state) === '' ? all : await getProducts({ category: slug, listing: state });
+  const result = simple || serializeListing(state) === '' ? all : await getProducts({ category: slug, listing: state });
   if (!result || !isPageInRange(state.page, result.pageCount)) return null;
   return { slug, basePath, category, state, result, allFacets: all.facets };
 }
@@ -161,7 +166,7 @@ export async function CategoryView(props: Props) {
             <div className="ui-product-grid ui-product-grid--listing">
               <h2 className="ui-visually-hidden">{messages.productsHeading}</h2>
               {result.items.map((p, i) => (
-                <ProductCard key={p.slug} product={p} linkQuery={linkQuery} priority={i < 4} />
+                <ProductCard key={p.slug} product={p} linkQuery={linkQuery} priority={!category.cover && i < 2} />
               ))}
             </div>
           )}

@@ -46,6 +46,7 @@ After production deployment, verify the Search Console property itself, submit `
 
 - Information pages carrying the draft marker stay accessible to visitors, with `noindex, follow`, and are excluded from the sitemap. Removing the marker after editorial review makes them eligible for indexing again.
 - The existing category SEO guide overrides the shipped buying advice for chandelier, lamp and wall-light categories. Clean category pages link to relevant published imported guides, and articles link to their matching catalog categories.
+- The block's responsive hero image uses a single `picture` source selected by the browser. Clean category pagination reads one product listing from the API.
 - `ProductGroup` is emitted when distinct offer URLs and supported, populated variant axes (color, size, material or pattern) identify variants. Lighting-specific attributes, such as wattage and color temperature, retain the Product/Offer representation. Product specs use `additionalProperty`.
 - The Organization markup links to the reviewed return-policy page using `MerchantReturnPolicy.merchantReturnLink`. Article covers appear in article markup and image sitemaps, and the XML contains the supported `image:loc` element.
 - Run `node scripts/seo/check.mjs https://YOUR-DOMAIN` from the storefront after deployment to check the public robots file, sitemap index and sample pages for status, robots directives and canonical URLs.

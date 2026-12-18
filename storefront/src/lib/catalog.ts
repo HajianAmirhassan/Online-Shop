@@ -141,7 +141,7 @@ export function toProductCard(dto: ProductCardDto): ProductCardModel {
     compareAtPrice: dto.compareAtPrice,
     inStock: dto.inStock,
     imageUrl: dto.image?.url ?? null,
-    imageAlt: dto.image?.alt ?? dto.name,
+    imageAlt: dto.image?.alt.trim() || dto.name,
     singleVariantId: dto.singleVariantId ?? null,
     secondImageUrl: dto.secondImage?.url ?? null,
   };

@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { Icon } from '@/components/Icon';
@@ -13,6 +13,27 @@ interface HeroSliderProps {
   slides: readonly HeroSlide[];
   autoplaySeconds: number;
   transition: HeroTransition;
+}
+
+function HeroPicture({ slide, first }: { slide: HeroSlide; first: boolean }) {
+  if (!slide.image) return null;
+  const common = {
+    alt: slide.alt, fill: true, sizes: '100vw', className: styles.image,
+    loading: first ? 'eager' as const : 'lazy' as const,
+    fetchPriority: first ? 'high' as const : undefined,
+  };
+  const { props } = getImageProps({ ...common, src: slide.image.url });
+  const mobile = slide.mobileImage && getImageProps({ ...common, src: slide.mobileImage.url }).props;
+  return (
+    <div className={styles.imageFrame} data-home-parallax>
+      <picture>
+        {mobile && <source media="(max-width: 767px)" srcSet={mobile.srcSet} sizes={mobile.sizes} />}
+        {/* getImageProps applies Next's image optimization while picture chooses one source before download. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img {...props} />
+      </picture>
+    </div>
+  );
 }
 
 function SlideLink({ href, children }: { href: string; children: string }) {
@@ -196,32 +217,7 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
               aria-hidden={i !== index}
               inert={i !== index}
             >
-              {slide.image && (
-                <div className={styles.imageFrame} data-home-parallax>
-                  <Image
-                    className={`${styles.image} ${slide.mobileImage ? styles.desktopImage : ''}`}
-                    src={slide.image.url}
-                    alt={slide.alt}
-                    fill
-                    sizes="100vw"
-                    priority={i === 0}
-                    fetchPriority={i === 0 ? 'high' : undefined}
-                    loading={i === 0 ? undefined : 'lazy'}
-                  />
-                  {slide.mobileImage && (
-                    <Image
-                      className={`${styles.image} ${styles.mobileImage}`}
-                      src={slide.mobileImage.url}
-                      alt={slide.alt}
-                      fill
-                      sizes="100vw"
-                      priority={i === 0}
-                      fetchPriority={i === 0 ? 'high' : undefined}
-                      loading={i === 0 ? undefined : 'lazy'}
-                    />
-                  )}
-                </div>
-              )}
+              {slide.image && <HeroPicture slide={slide} first={i === 0} />}
               {slide.image && OVERLAY_CLASS[slide.overlay] && <div className={OVERLAY_CLASS[slide.overlay]} />}
               {(slide.title || slide.text || (slide.link && slide.linkLabel)) && (
                 <div className={`ui-container ${styles.caption}`}>

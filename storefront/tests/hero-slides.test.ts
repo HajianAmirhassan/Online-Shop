@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { heroSlides } from '../src/components/home/HeroBlock';
+import { HeroSlider } from '../src/components/home/HeroSlider';
 import type { HeroSlide } from '../src/lib/site-config';
 
 const slide = (extra: Partial<HeroSlide> = {}): HeroSlide => ({
@@ -22,6 +25,18 @@ const categories = [
 ];
 
 describe('heroSlides', () => {
+  it('renders one responsive image per slide and prioritizes the first image', () => {
+    const slides = [
+      slide({ image: { url: '/media/site/desktop.webp', width: 1200, height: 600 }, mobileImage: { url: '/media/site/mobile.webp', width: 600, height: 800 } }),
+      slide({ image: { url: '/media/site/second.webp', width: 1200, height: 600 } }),
+    ];
+    const markup = renderToStaticMarkup(createElement(HeroSlider, { slides, autoplaySeconds: 0, transition: 'fade' }));
+    expect(markup.match(/<img\b/g)).toHaveLength(2);
+    expect(markup).toContain('<source media="(max-width: 767px)"');
+    expect(markup).toContain('mobile.webp');
+    expect(markup).toContain('fetchPriority="high"');
+    expect(markup).toContain('loading="lazy"');
+  });
   it('keeps two or more configured slides untouched', () => {
     const configured = [slide(), slide({ link: '/second' })];
     expect(heroSlides(configured, categories)).toEqual(configured);
