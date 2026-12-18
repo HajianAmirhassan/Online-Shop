@@ -148,7 +148,19 @@ public sealed class ImportInitialContentCommandTests(ApiFixture fixture) : ApiTe
                 {
                     Assert.Equal(2, await db.BlogPosts.CountAsync());
                     Assert.Equal(1, await db.ContentAuditLogs.CountAsync()); // no second update on re-run
+                    var about = await db.ContentPages.SingleAsync(p => p.Slug == ContentSlugs.About);
+                    about.Apply(about.Title, ContentSeeds.ImportedAboutBodyV1, null, DateTime.UtcNow);
+                    await db.SaveChangesAsync();
                 }
+                Assert.Equal(0, await ImportInitialContentCommand.RunAsync([]));
+                await using (var db = new ShopDbContext(options))
+                {
+                    var about = await db.ContentPages.SingleAsync(p => p.Slug == ContentSlugs.About);
+                    Assert.NotEqual(ContentSeeds.ImportedAboutBodyV1, about.Body);
+                    Assert.Contains(ContentPage.DraftMarker, about.Body);
+                    Assert.Equal(2, await db.ContentAuditLogs.CountAsync());
+                }
+
             }
         }
         finally

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shop.Application.Catalog;
 using Shop.Domain.Blog;
 using Shop.Domain.Content;
+using Shop.Domain.Common;
 using Shop.Domain.Routing;
 using Shop.Domain.Settings;
 using Shop.Domain.Site;
@@ -142,7 +143,15 @@ public static class ImportInitialContentCommand
             }
 
             var (previousTitle, previousBody) = PreviousPageDefaults[slug];
-            var willUpdate = page.Title == previousTitle && Lf(page.Body) == Lf(previousBody);
+            var importedDraft = slug switch
+            {
+                ContentSlugs.About => ContentSeeds.ImportedAboutBodyV1,
+                ContentSlugs.Contact => ContentSeeds.ImportedContactBodyV1,
+                _ => null,
+            };
+            var willUpdate = page.Title == previousTitle &&
+                (Lf(page.Body) == Lf(PersianText.NormalizeLetters(previousBody)) ||
+                    importedDraft is not null && Lf(page.Body) == Lf(PersianText.NormalizeLetters(importedDraft)));
             Console.WriteLine(willUpdate ? $"{slug}: update (still the previous seeded draft)" : $"{slug}: kept (edited by owner)");
             if (willUpdate)
             {

@@ -40,6 +40,8 @@ describe('production environment requirements', () => {
     ['loopback site URL', { NEXT_PUBLIC_SITE_URL: 'https://127.0.0.1' }],
     ['not a URL', { NEXT_PUBLIC_SITE_URL: 'shop.example.ir' }],
     ['site URL without a dot', { NEXT_PUBLIC_SITE_URL: 'https://shop' }],
+    ['site URL including a path', { NEXT_PUBLIC_SITE_URL: 'https://shop.example.ir/catalog' }],
+    ['site URL including a query', { NEXT_PUBLIC_SITE_URL: 'https://shop.example.ir/?foo=bar' }],
   ])('refuses %s', (_name, change) => {
     const env = { ...GOOD, ...change };
     expect(productionEnvProblems(env).join(' ')).toContain('NEXT_PUBLIC_SITE_URL');

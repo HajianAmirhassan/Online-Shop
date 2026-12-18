@@ -20,7 +20,10 @@ export async function infoPageMetadata({ slug }: Props): Promise<Metadata> {
   // Indexable and self-canonical.
   const defaults = await seoDefaults();
   const seo = await getEntitySeo('contentPage', slug);
-  return pageMetadata(withSeoOverrides({ title: page.title, description: plainDescription(page.body) || page.title, path: page.path, siteName: defaults.siteName, image: defaults.image }, seo));
+  return pageMetadata(withSeoOverrides({
+    title: page.title, description: plainDescription(page.body) || page.title, path: page.path,
+    siteName: defaults.siteName, image: defaults.image, noindex: page.isDraft ? 'follow' as const : undefined,
+  }, seo));
 }
 
 export async function InfoPageView({ slug }: Props) {

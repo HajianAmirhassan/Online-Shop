@@ -14,7 +14,7 @@ internal sealed class ContentService(ShopDbContext db, IRouteTable routes) : ICo
         (await db.ContentPages.AsNoTracking().OrderBy(p => p.Id)
             .Select(p => new
             {
-                p.Id, p.Slug, p.Title, p.UpdatedAtUtc,
+                p.Id, p.Slug, p.Title, p.UpdatedAtUtc, p.Body,
                 Seo = db.SeoMetas.Where(m => m.TargetType == RouteTargetTypes.ContentPage && m.TargetId == p.Id).Max(m => (DateTime?)m.UpdatedAtUtc),
                 Path = db.RoutePaths.Where(r => r.TargetType == RouteTargetTypes.ContentPage && r.TargetId == p.Id && r.IsCurrent && !r.IsGone)
                     .Max(r => (DateTime?)r.UpdatedAtUtc),
@@ -24,7 +24,8 @@ internal sealed class ContentService(ShopDbContext db, IRouteTable routes) : ICo
                     : null,
             }).ToListAsync(ct))
         .Select(p => new ContentPageSummaryDto(p.Slug, routes.PathOf(RouteTargetTypes.ContentPage, p.Id, p.Slug), p.Title,
-            new[] { p.UpdatedAtUtc, p.Seo, p.Path, p.Contact }.Max() ?? p.UpdatedAtUtc)).ToList();
+            new[] { p.UpdatedAtUtc, p.Seo, p.Path, p.Contact }.Max() ?? p.UpdatedAtUtc,
+            p.Body.Contains(ContentPage.DraftMarker, StringComparison.Ordinal))).ToList();
 
     public async Task<Result<ContentPageDto>> GetAsync(string slug, CancellationToken ct)
     {
@@ -32,7 +33,8 @@ internal sealed class ContentService(ShopDbContext db, IRouteTable routes) : ICo
             .Select(p => new { p.Id, p.Slug, p.Title, p.Body, p.UpdatedAtUtc }).SingleOrDefaultAsync(ct);
         return page is null
             ? Error.NotFound("page_not_found", "api.error.page-not-found")
-            : new ContentPageDto(page.Slug, routes.PathOf(RouteTargetTypes.ContentPage, page.Id, page.Slug), page.Title, page.Body, page.UpdatedAtUtc);
+            : new ContentPageDto(page.Slug, routes.PathOf(RouteTargetTypes.ContentPage, page.Id, page.Slug), page.Title, page.Body, page.UpdatedAtUtc,
+                page.Body.Contains(ContentPage.DraftMarker, StringComparison.Ordinal));
     }
 }
 

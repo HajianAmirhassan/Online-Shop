@@ -9,9 +9,9 @@ using Shop.Infrastructure.Persistence;
 
 namespace Shop.IntegrationTests;
 
-public sealed record PageBody(string Slug, string Title, string Body, DateTime UpdatedAtUtc);
+public sealed record PageBody(string Slug, string Title, string Body, DateTime UpdatedAtUtc, bool IsDraft);
 
-public sealed record PageSummaryBody(string Slug, string Title, DateTime UpdatedAtUtc);
+public sealed record PageSummaryBody(string Slug, string Title, DateTime UpdatedAtUtc, bool IsDraft);
 
 public sealed record AdminPageBody(string Slug, string Title, string Body, bool IsDraft, string? UpdatedByUsername, byte[] RowVersion);
 
@@ -111,9 +111,11 @@ public sealed class ContentTests(ApiFixture fixture) : CatalogTestBase(fixture)
         var list = await GetOkAsync<PageSummaryBody[]>(client, "/api/v1/catalog/pages");
         Assert.Equal(Slugs, list.Select(p => p.Slug).ToArray());
         Assert.All(list, p => Assert.True(p.UpdatedAtUtc > DateTime.UtcNow.AddYears(-1)));
+        Assert.All(list, p => Assert.True(p.IsDraft));
 
         var about = await GetOkAsync<PageBody>(client, "/api/v1/catalog/pages/about");
         Assert.False(string.IsNullOrWhiteSpace(about.Body));
+        Assert.True(about.IsDraft);
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/catalog/pages/nope")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/catalog/pages/..%2Fabout")).StatusCode);

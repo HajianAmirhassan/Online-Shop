@@ -49,7 +49,7 @@ export async function entriesFor(name: SitemapName): Promise<SitemapEntry[]> {
       return [
         entry('/', dates?.homeUpdatedAtUtc ?? null),
         entry('/blog', dates?.blogUpdatedAtUtc ?? null),
-        ...pages.filter((p) => isInfoSlug(p.slug) && !noindex.contentPage.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc)),
+        ...pages.filter((p) => isInfoSlug(p.slug) && !p.isDraft && !noindex.contentPage.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc)),
       ];
     }
     case 'blog': {
