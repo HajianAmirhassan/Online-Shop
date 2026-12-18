@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Breadcrumb } from '@/components/Breadcrumb';
@@ -22,12 +24,14 @@ import {
 } from '@/lib/listing';
 import { messages } from '@/lib/messages';
 import { isPageInRange, type SearchParams } from '@/lib/paging';
-import { collectionPageJsonLd, entityMetaDescription, pageMetadata, withSeoOverrides } from '@/lib/seo';
+import { absoluteUrl, collectionPageJsonLd, entityMetaDescription, pageMetadata, withSeoOverrides } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { EMPTY_SEO, getEntitySeo } from '@/lib/entity-seo';
-import { renderMarkdown } from '@/lib/markdown';
+import { plainDescription, renderMarkdown } from '@/lib/markdown';
 import { FaqSection } from '@/components/FaqSection';
 import { seoDefaults } from '@/lib/site-config';
+import { guidesForCategory } from '@/lib/related-guides';
+import { defaultCategoryGuide } from '@/lib/category-guides';
 import styles from './CategoryView.module.css';
 
 /** `path` is the category's current public path (the listing's base: filters, sort and paging are appended to it). */
@@ -69,9 +73,9 @@ export async function categoryMetadata(props: Props): Promise<Metadata> {
   const metadata = withSeoOverrides(
     {
       siteName: defaults.siteName,
-      image: defaults.image,
+      image: category.cover ? absoluteUrl(category.cover.url) : defaults.image,
       title: category.name,
-      description: entityMetaDescription(category.description, category.name),
+      description: entityMetaDescription(category.description || plainDescription(seo.intro || defaultCategoryGuide(category.slug)), category.name),
       path: listingHref(basePath, state),
       ...listingIndexing(state),
     },
@@ -79,6 +83,19 @@ export async function categoryMetadata(props: Props): Promise<Metadata> {
   );
   if (result.page > 1) metadata.title = messages.listingPageTitle(metadata.title, formatNumber(result.page));
   return pageMetadata(metadata);
+}
+
+async function RelatedGuides({ slug }: { slug: string }) {
+  const guides = await guidesForCategory(slug).catch(() => []);
+  if (!guides.length) return null;
+  return (
+    <section className="ui-stack" aria-labelledby="related-guides">
+      <h2 id="related-guides" className="ui-heading-3">{messages.blog}</h2>
+      <ul className="ui-stack">
+        {guides.map((guide) => <li key={guide.slug}><Link href={guide.path}>{guide.title}</Link></li>)}
+      </ul>
+    </section>
+  );
 }
 
 export async function CategoryView(props: Props) {
@@ -89,6 +106,7 @@ export async function CategoryView(props: Props) {
   // The guide and the FAQ belong to the category itself: only on its clean address (no filter, no sort, first page).
   const clean = serializeListing(state) === '';
   const seo = clean ? await getEntitySeo('category', props.slug) : EMPTY_SEO;
+  const intro = clean ? seo.intro || defaultCategoryGuide(category.slug) : '';
 
   return (
     <div className="ui-container ui-section ui-stack">
@@ -101,6 +119,11 @@ export async function CategoryView(props: Props) {
       />
       {result.items.length > 0 && <JsonLd data={collectionPageJsonLd(result.items.map((p) => ({ name: p.name, path: p.path })))!} />}
       <header className={styles.intro} data-reveal>
+        {category.cover && (
+          <div className={styles.cover}>
+            <Image src={category.cover.url} alt={category.cover.alt || category.name} fill sizes="(min-width: 1280px) 76rem, 100vw" loading="eager" fetchPriority="high" />
+          </div>
+        )}
         <h1 className={`ui-heading-2 ${styles.title}`}>{category.name}</h1>
         {category.description && <p className={`ui-text-muted ${styles.description}`}>{category.description}</p>}
         {category.children.length > 0 && (
@@ -152,16 +175,17 @@ export async function CategoryView(props: Props) {
         </div>
       </div>
 
-      {seo.intro && (
+      {intro && (
         <section aria-labelledby="guide" className="ui-stack" data-reveal>
           <h2 id="guide" className="ui-heading-3">
             {messages.guideTitle}
           </h2>
           {/* Safe by construction: raw HTML is disabled and links are filtered (see lib/markdown.ts). */}
-          <div className="ui-prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(seo.intro) }} />
+          <div className="ui-prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(intro) }} />
         </section>
       )}
       {clean && <FaqSection items={seo.faq} />}
+      {clean && <Suspense fallback={null}><RelatedGuides slug={props.slug} /></Suspense>}
     </div>
   );
 }

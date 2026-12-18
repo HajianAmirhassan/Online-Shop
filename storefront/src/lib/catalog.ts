@@ -25,6 +25,7 @@ interface CategoryDetailDto extends CategoryLinkDto {
   description: string | null;
   parent: CategoryLinkDto | null;
   children: CategoryLinkDto[];
+  cover?: ImageDto | null;
 }
 
 interface ImageDto {
@@ -114,6 +115,7 @@ export interface Category {
   description: string;
   parent: CategoryLinkDto | null;
   children: CategoryLinkDto[];
+  cover?: ImageDto | null;
 }
 
 export interface ProductPage {
@@ -178,7 +180,7 @@ export const getCategoryTree = cache(async (): Promise<CategoryTreeDto[]> =>
 
 export const getCategory = cache(async (slug: string): Promise<Category | null> => {
   const dto = await apiGet<CategoryDetailDto>(`/catalog/categories/${encodeURIComponent(slug)}`, revalidate.categories);
-  return dto && { slug: dto.slug, name: dto.name, path: dto.path, description: dto.description ?? '', parent: dto.parent, children: dto.children };
+  return dto && { slug: dto.slug, name: dto.name, path: dto.path, description: dto.description ?? '', parent: dto.parent, children: dto.children, cover: dto.cover };
 });
 
 export interface ProductQuery {

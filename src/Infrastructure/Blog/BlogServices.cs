@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.Application.Blog;
 using Shop.Application.Common;
+using Shop.Application.Catalog;
 using Shop.Application.Routing;
 using Shop.Domain.Blog;
 using Shop.Domain.Common;
@@ -9,7 +10,7 @@ using Shop.Infrastructure.Persistence;
 
 namespace Shop.Infrastructure.Blog;
 
-internal sealed class BlogService(ShopDbContext db, IRouteTable routes) : IBlogService
+internal sealed class BlogService(ShopDbContext db, IRouteTable routes, IMediaStorage media) : IBlogService
 {
     public async Task<BlogListDto> ListAsync(int page, CancellationToken ct)
     {
@@ -41,12 +42,14 @@ internal sealed class BlogService(ShopDbContext db, IRouteTable routes) : IBlogS
             .Select(p => new
             {
                 p.Id, p.Slug, p.UpdatedAtUtc,
+                CoverPath = db.SiteMedia.Where(m => m.Id == db.SeoMetas.Where(s => s.TargetType == RouteTargetTypes.BlogPost && s.TargetId == p.Id).Select(s => s.OgMediaId).FirstOrDefault()).Select(m => m.Path).FirstOrDefault(),
                 Seo = db.SeoMetas.Where(m => m.TargetType == RouteTargetTypes.BlogPost && m.TargetId == p.Id).Max(m => (DateTime?)m.UpdatedAtUtc),
                 Path = db.RoutePaths.Where(r => r.TargetType == RouteTargetTypes.BlogPost && r.TargetId == p.Id && r.IsCurrent && !r.IsGone)
                     .Max(r => (DateTime?)r.UpdatedAtUtc),
             }).ToListAsync(ct))
         .Select(p => new BlogSitemapEntryDto(p.Slug, routes.PathOf(RouteTargetTypes.BlogPost, p.Id, p.Slug),
-            new[] { p.UpdatedAtUtc, p.Seo ?? p.UpdatedAtUtc, p.Path ?? p.UpdatedAtUtc }.Max())).ToList();
+            new[] { p.UpdatedAtUtc, p.Seo ?? p.UpdatedAtUtc, p.Path ?? p.UpdatedAtUtc }.Max(),
+            p.CoverPath is null ? null : media.GetUrl(p.CoverPath))).ToList();
 }
 
 internal sealed class AdminBlogService(ShopDbContext db, ICurrentUser currentUser, TimeProvider clock, IRouteService routes) : IAdminBlogService

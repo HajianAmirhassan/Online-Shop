@@ -32,12 +32,17 @@ export interface BlogPost {
   body: string;
   publishedAtUtc: string;
   updatedAtUtc: string;
+  coverUrl?: string | null;
+  isCollection?: boolean;
+  productSlugs?: string[];
+  categories?: { slug: string; name: string; path: string }[];
 }
 
 export interface BlogSitemapEntry {
   slug: string;
   path: string;
   updatedAtUtc: string;
+  coverUrl?: string | null;
 }
 
 /** Seconds a post or list stays in Next's data cache; an admin edit shows up within this time. */

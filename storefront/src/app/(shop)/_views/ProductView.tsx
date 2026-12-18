@@ -16,7 +16,7 @@ import { ProductCard, ProductCardsSkeleton } from '@/components/ProductCard';
 import { getProduct, getProducts, relatedProducts, type ProductDetailDto, type VariantDto } from '@/lib/catalog';
 import { messages } from '@/lib/messages';
 import type { SearchParams } from '@/lib/paging';
-import { absoluteUrl, entityMetaDescription, pageMetadata, productJsonLd, withSeoOverrides, type Availability } from '@/lib/seo';
+import { absoluteUrl, entityMetaDescription, pageMetadata, productPageJsonLd, withSeoOverrides, type Availability } from '@/lib/seo';
 import { getEntitySeo } from '@/lib/entity-seo';
 import { CompareButton } from '@/components/CompareButton';
 import { ProductAssurances } from '@/components/ProductAssurances';
@@ -81,7 +81,7 @@ export async function productMetadata({ slug }: Props): Promise<Metadata> {
       {
         siteName: defaults.siteName,
         title: product.name,
-        description: entityMetaDescription(product.description, product.name),
+        description: entityMetaDescription(product.description, [product.name, ...specRows(product, null).map((spec) => `${spec.label}: ${spec.value}`)].join(' | ')),
         path: product.path,
         image: product.images[0] ? absoluteUrl(product.images[0].url) : defaults.image,
       },
@@ -119,25 +119,30 @@ export async function ProductView({ slug, searchParams }: Props) {
     </Suspense>
   );
   const availability = (v: VariantDto): Availability => (archived ? 'Discontinued' : v.inStock ? 'InStock' : 'OutOfStock');
+  const variants = product.variants.map((v) => ({
+    properties: Object.fromEntries(product.axes.map((axis) => [
+      axis.code, axis.options.find((option) => option.slug === v.attributes[axis.code])?.value ?? '',
+    ])),
+    offer: {
+      sku: v.sku, priceToman: v.price, availability: availability(v), path: `${basePath}${variantQuery(product.axes, v)}`,
+    },
+  }));
 
   return (
     <div className="ui-container ui-section ui-stack">
       <JsonLd
-        data={productJsonLd({
+        data={productPageJsonLd({
           name: product.name,
           description: product.description,
           path: basePath,
           images: product.images.map((image) => absoluteUrl(image.url)),
           brand: product.brand?.name,
+          specs: product.specs.map((spec) => ({ name: spec.name, value: spec.unit ? `${spec.value} ${spec.unit}` : spec.value })),
           reviews,
-          shippingFeeToman: storeInfo?.shippingFlatFee ?? null,
-          offers: product.variants.map((v) => ({
-            sku: v.sku,
-            priceToman: v.price,
-            availability: availability(v),
-            path: `${basePath}${variantQuery(product.axes, v)}`,
-          })),
-        })}
+          shippingFeeToman: storeInfo?.hasCityShippingRules ? null : storeInfo?.shippingFlatFee ?? null,
+          freeShippingThresholdToman: storeInfo?.freeShippingThreshold,
+          offers: variants.map((variant) => variant.offer),
+        }, product.slug, variants)}
       />
       <Breadcrumb
         items={[

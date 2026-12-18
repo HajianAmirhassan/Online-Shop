@@ -37,7 +37,7 @@ describe('split sitemaps', () => {
     api();
     const products = await entriesFor('products');
     expect(products).toEqual([
-      { loc: 'http://localhost:3000/product/led', lastmod: '2026-10-22T09:30:00.000Z', images: [{ url: 'http://localhost:3000/media/products/1/led.webp', title: 'لامپ LED' }] },
+      { loc: 'http://localhost:3000/product/led', lastmod: '2026-10-22T09:30:00.000Z', images: [{ url: 'http://localhost:3000/media/products/1/led.webp' }] },
       { loc: 'http://localhost:3000/product/hidden', lastmod: '2026-10-23T09:30:00.000Z', images: [] },
     ]);
     expect((await entriesFor('categories')).find((e) => e.loc.endsWith('/old'))?.lastmod).toBeNull(); // no date is better than a made-up one
@@ -71,13 +71,19 @@ describe('split sitemaps', () => {
     expect(escapeXml(`<a href="x">&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&apos;&lt;/a&gt;');
   });
 
-  it('a product URL carries its images, each with a title; a product with none gets no <image:image>', async () => {
+  it('a product URL carries its images with supported image sitemap tags', async () => {
     api();
     const products = await entriesFor('products');
     const withImage = urlsetXml(products);
-    expect(withImage).toContain('<image:image><image:loc>http://localhost:3000/media/products/1/led.webp</image:loc><image:title>لامپ LED</image:title></image:image>');
+    expect(withImage).toContain('<image:image><image:loc>http://localhost:3000/media/products/1/led.webp</image:loc></image:image>');
+    expect(withImage).not.toContain('<image:title>');
     const hiddenUrlBlock = withImage.slice(withImage.indexOf('/product/hidden'));
     expect(hiddenUrlBlock).not.toContain('<image:image>');
+  });
+
+  it('includes a published article cover in the image sitemap', async () => {
+    api({ '/catalog/blog/sitemap': [{ slug: 'guide', path: '/blog/guide', updatedAtUtc: '2026-10-27T11:00:00', coverUrl: '/media/site/guide.webp' }] });
+    expect(urlsetXml(await entriesFor('blog'))).toContain('<image:loc>http://localhost:3000/media/site/guide.webp</image:loc>');
   });
 
   it('the index lists only non-empty sitemaps and does not treat page dates as file dates', async () => {

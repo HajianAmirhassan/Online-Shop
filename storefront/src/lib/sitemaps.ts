@@ -16,7 +16,7 @@ export type SitemapName = (typeof SITEMAP_NAMES)[number];
 export interface SitemapEntry {
   loc: string;
   lastmod: string | null;
-  images?: readonly { url: string; title: string }[];
+  images?: readonly { url: string }[];
 }
 
 export const escapeXml = (value: string) =>
@@ -35,7 +35,7 @@ export async function entriesFor(name: SitemapName): Promise<SitemapEntry[]> {
       const { products } = await getSitemap();
       return products
         .filter((p) => !noindex.product.has(p.slug))
-        .map((p) => ({ ...entry(p.path, p.updatedAtUtc), images: p.images.map((i) => ({ url: absoluteUrl(i.url), title: i.title })) }));
+        .map((p) => ({ ...entry(p.path, p.updatedAtUtc), images: p.images.map((i) => ({ url: absoluteUrl(i.url) })) }));
     }
     case 'categories': {
       const { categories } = await getSitemap();
@@ -54,7 +54,10 @@ export async function entriesFor(name: SitemapName): Promise<SitemapEntry[]> {
     }
     case 'blog': {
       const posts = await getBlogSitemap();
-      return posts.filter((p) => !noindex.blogPost.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc));
+      return posts.filter((p) => !noindex.blogPost.has(p.slug)).map((p) => ({
+        ...entry(p.path, p.updatedAtUtc),
+        ...(p.coverUrl ? { images: [{ url: absoluteUrl(p.coverUrl) }] } : {}),
+      }));
     }
   }
 }
@@ -62,7 +65,7 @@ export async function entriesFor(name: SitemapName): Promise<SitemapEntry[]> {
 export function urlsetXml(entries: readonly SitemapEntry[]): string {
   const urls = entries
     .map((e) => {
-      const images = (e.images ?? []).map((i) => `<image:image><image:loc>${escapeXml(i.url)}</image:loc><image:title>${escapeXml(i.title)}</image:title></image:image>`).join('');
+      const images = (e.images ?? []).map((i) => `<image:image><image:loc>${escapeXml(i.url)}</image:loc></image:image>`).join('');
       return `<url><loc>${escapeXml(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}${images}</url>`;
     })
     .join('');

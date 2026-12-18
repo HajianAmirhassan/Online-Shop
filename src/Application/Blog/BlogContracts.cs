@@ -17,7 +17,7 @@ public sealed record BlogListDto(IReadOnlyList<BlogPostSummaryDto> Items, int Pa
 public sealed record BlogPostDto(string Slug, string Path, string Title, string Excerpt, string Body, DateTime PublishedAtUtc, DateTime UpdatedAtUtc);
 
 /// <summary>Public: slug + last change, for the sitemap.</summary>
-public sealed record BlogSitemapEntryDto(string Slug, string Path, DateTime UpdatedAtUtc);
+public sealed record BlogSitemapEntryDto(string Slug, string Path, DateTime UpdatedAtUtc, string? CoverUrl = null);
 
 public sealed record AdminBlogListItemDto(
     int Id, string Slug, string Title, bool IsPublished, DateTime? PublishedAtUtc, DateTime UpdatedAtUtc, string? UpdatedByUsername);

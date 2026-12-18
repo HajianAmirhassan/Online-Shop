@@ -262,7 +262,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
         var categories = (await VisibleCategoriesAsync(ct)).Select(c => new SitemapEntryDto(
             c.Slug, CategoryPath(c), new[] { c.UpdatedAtUtc, categorySeoDates.GetValueOrDefault(c.Id), categoryPathDates.GetValueOrDefault(c.Id) }.Max())).ToList();
         var storeInfoDate = await db.SettingsAuditLogs
-            .Where(a => a.Field == "shippingFlatFee" || a.Field == "freeShippingThreshold" || a.Field == "workingHours")
+            .Where(a => a.Field == "shippingFlatFee" || a.Field == "freeShippingThreshold" || a.Field == "shippingRules" || a.Field == "workingHours")
             .MaxAsync(a => (DateTime?)a.AtUtc, ct);
         var products = await db.Products.AsNoTracking()
             .Where(p => p.Status == ProductStatus.Published)

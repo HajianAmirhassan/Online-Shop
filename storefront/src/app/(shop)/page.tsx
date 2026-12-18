@@ -12,7 +12,7 @@ import { getStoreInfo } from '@/lib/store-info';
 /** The home title is used as is (not run through the title template). */
 export async function generateMetadata() {
   const { seo } = await getSiteConfig();
-  return { ...pageMetadata({ title: seo.homeTitle, description: seo.defaultDescription, path: '/' }), title: { absolute: seo.homeTitle } };
+  return { ...pageMetadata({ title: seo.homeTitle, description: seo.defaultDescription, path: '/', siteName: seo.siteName, image: seo.defaultOgImage?.url }), title: { absolute: seo.homeTitle } };
 }
 
 const NEWEST_COUNT = 8;

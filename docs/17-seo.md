@@ -25,7 +25,7 @@ In production, `/search`, `/cart`, `/checkout` and `/account` remain crawlable s
 
 ## Structured data
 
-Product (one Offer per variant, IRR), `BreadcrumbList` on **every** entity page (home › … › page; the visible trail and the JSON-LD come from the same items; the blog post had a duplicate list that is gone, and info pages gained their trail), `FAQPage`, `BlogPosting`, `Organization`, `WebSite`, `LocalBusiness`/`Organization` on the contact page. Variant axes are store-defined (for example wattage and color temperature), with no canonical product-group ID or verified GTIN/MPN; do not emit `ProductGroup` or add identifiers until the stored data supports a valid mapping. `storefront/tests/helpers/jsonld-shapes.ts` checks the shapes Google requires (required properties, types, ISO currency and dates, absolute URLs, rating ranges, FAQ structure); unit tests validate the generators and the e2e suite validates the real JSON-LD of each live page type.
+Product (one Offer per variant, IRR), `BreadcrumbList` on **every** entity page (home › … › page; the visible trail and the JSON-LD come from the same items), `FAQPage`, `BlogPosting`, `Organization`, `WebSite`, `LocalBusiness`/`Organization` on the contact page. Store-defined variants with supported, distinct axes use `ProductGroup`; the product slug supplies its stable group identifier. The general Product/Offer representation covers other axes. GTIN and MPN require verified catalog identifiers. `storefront/tests/helpers/jsonld-shapes.ts` checks the structured data shapes and the e2e suite validates the real JSON-LD of each live page type.
 
 ## Internal discovery and related products
 
@@ -42,14 +42,22 @@ Both are validated by the API (field errors in Persian) and again by the storefr
 
 After production deployment, verify the Search Console property itself, submit `/sitemap.xml`, and review Page Indexing, Merchant listings, Product snippets and Core Web Vitals there. A verification meta tag alone does not confirm property ownership, sitemap acceptance or indexing. Use field data (Search Console/CrUX) for LCP, INP and CLS; Lighthouse TBT is a lab proxy, not field INP.
 
+## Follow-up SEO improvements
+
+- Information pages carrying the draft marker stay accessible to visitors, with `noindex, follow`, and are excluded from the sitemap. Removing the marker after editorial review makes them eligible for indexing again.
+- The existing category SEO guide overrides the shipped buying advice for chandelier, lamp and wall-light categories. Clean category pages link to relevant published imported guides, and articles link to their matching catalog categories.
+- `ProductGroup` is emitted when distinct offer URLs and supported, populated variant axes (color, size, material or pattern) identify variants. Lighting-specific attributes, such as wattage and color temperature, retain the Product/Offer representation. Product specs use `additionalProperty`.
+- The Organization markup links to the reviewed return-policy page using `MerchantReturnPolicy.merchantReturnLink`. Article covers appear in article markup and image sitemaps, and the XML contains the supported `image:loc` element.
+- Run `node scripts/seo/check.mjs https://YOUR-DOMAIN` from the storefront after deployment to check the public robots file, sitemap index and sample pages for status, robots directives and canonical URLs.
+
 ## G4 (2026-11-22): remaining essentials
 
 An audit first (file:line checklist, not reproduced here) found most of the essentials already in place from E3/E4: titles/descriptions, canonical, OG/Twitter, Product/BreadcrumbList/FAQPage JSON-LD, split sitemaps with lastmod, robots.txt, 404/410, and the shape-validator test suite. It found these real gaps, now closed:
 
-- **BlogPosting** gets `image` (posts have no cover-image field of their own; the site's own configured share image stands in — real, already-configured data, never invented), `author` (the shop `Organization`, same object as `publisher`) and `publisher.logo` (the real logo, already resolved by `organizationJsonLd`).
+- **BlogPosting** gets `image` from the article cover, article share image or configured site share image, plus `author` and `publisher` from the shop's organization.
 - **Store (a LocalBusiness subtype) JSON-LD**, not just a plain `Organization`, now also appears on the **home** page (previously contact-page only) — `contactJsonLd` is reused there with the real store settings. Free-text `WorkingHours` stays visible on the contact page but is omitted from JSON-LD until settings can represent a structured weekly schedule; unstructured Persian text is not a valid `openingHours` value. No `geo` is ever emitted: no coordinates are stored anywhere in the settings, and none are invented.
 - **`ItemList`/`CollectionPage`** JSON-LD on category/listing pages: one `ListItem` per product currently shown on that page, in on-page order.
-- **Image sitemap entries**: `/sitemaps/products.xml` now carries `<image:image>` per product photo (`<image:loc>`, `<image:title>` from the image's alt text or the product name). The API's `/catalog/sitemap` response grew an `images` array per product (`CatalogSitemapDto` → `SitemapProductEntryDto`); categories/pages/blog are unchanged (no per-entity images worth listing there).
+- **Image sitemap entries**: `/sitemaps/products.xml` carries `<image:image>` and `<image:loc>` per product photo, and the blog sitemap includes published article covers. Descriptive alt text appears on the actual images.
 - **Product `Offer.shippingDetails`**: the store's real flat shipping fee (`StoreSettings.ShippingFlatFee`), when known. **`hasMerchantReturnPolicy` is deliberately not emitted**: there is no admin-managed, structured return-window setting anywhere — the returns page is free-text content editable independently of any number a return policy would need, so encoding "7 days" into structured data would risk silently going stale. Omitted per the "never invented, omit what is unknown" rule, not implemented.
 - New e2e test: every indexable page type (`/`, a category, a product, `/blog`, a blog post, an info page) has exactly one canonical link (absolute), exactly one `<h1>` (non-empty), a non-empty `<title>` and a non-empty meta description.
 - `tests/helpers/jsonld-shapes.ts` gained validators for `Store` (aliases `LocalBusiness`), `CollectionPage`/`ItemList`, `OfferShippingDetails`, and `author` on `BlogPosting`.

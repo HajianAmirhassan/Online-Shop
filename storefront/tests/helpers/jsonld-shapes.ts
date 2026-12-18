@@ -76,6 +76,15 @@ const checks: Record<string, Check> = {
     if (node.aggregateRating !== undefined && isObject(node.aggregateRating)) validateNode(node.aggregateRating, `${at}.aggregateRating`, problems, 'AggregateRating');
     for (const [i, review] of asArray(node.review).entries()) if (isObject(review)) validateNode(review, `${at}.review[${i}]`, problems, 'Review');
   },
+  ProductGroup(node, at, problems) {
+    required(node, ['name', 'productGroupID', 'variesBy', 'hasVariant'], at, problems);
+    const variants = asArray(node.hasVariant);
+    if (variants.length < 2) problems.push(`${at}: needs at least two variants`);
+    variants.forEach((variant, index) => {
+      if (isObject(variant)) validateNode(variant, `${at}.hasVariant[${index}]`, problems, 'Product');
+      else problems.push(`${at}: variant must be an object`);
+    });
+  },
   BreadcrumbList(node, at, problems) {
     const items = asArray(node.itemListElement);
     if (items.length === 0) problems.push(`${at}: itemListElement is empty`);
