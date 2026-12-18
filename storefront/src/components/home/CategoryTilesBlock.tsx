@@ -8,23 +8,39 @@ import styles from './CategoryTilesBlock.module.css';
 
 type Data = Extract<HomeBlock, { type: 'categoryTiles' }>['data'];
 
+const CATEGORY_PHOTOS: Readonly<Record<string, string>> = {
+  lamps: '/home/lamps.webp',
+  chandeliers: '/home/gallery.webp',
+  'wall-lights': '/home/interior.webp',
+};
+
 /** Tiles store a category slug; the link is that category's CURRENT path, so a renamed path never breaks the home page. */
 export async function CategoryTilesBlock({ data, headingId }: { data: Data; headingId: string }) {
   const paths = categoryPaths(await getCategoryTree().catch(() => []));
   return (
     <section className="ui-container ui-section" aria-labelledby={headingId}>
       <h2 id={headingId} className="ui-heading-3">
-        {messages.categories}
+        {data.title || messages.categories}
       </h2>
       <ul className={styles.tiles}>
-        {data.items.map((item) => (
-          <li key={item.slug}>
-            <Link className={styles.tile} href={paths.get(item.slug) ?? `/category/${item.slug}`}>
-              {item.imageUrl || ['lamps', 'chandeliers', 'wall-lights'].includes(item.slug) ? <Image className={styles.image} src={item.imageUrl || (item.slug === 'lamps' ? '/home/lamps.webp' : item.slug === 'chandeliers' ? '/home/gallery.webp' : '/home/interior.webp')} alt="" fill sizes="(min-width: 1024px) 40rem, 50vw" /> : <span className={styles.placeholder}><Icon name="image" /></span>}
-              <span className={styles.label}>{item.label}</span>
-            </Link>
-          </li>
-        ))}
+        {data.items.map((item) => {
+          const image = item.imageUrl || CATEGORY_PHOTOS[item.slug];
+          return (
+            <li key={item.slug}>
+              <Link className={styles.tile} href={paths.get(item.slug) ?? `/category/${item.slug}`}>
+                {image ? (
+                  <Image className={styles.image} src={image} alt="" fill sizes="(min-width: 1280px) 400px, (min-width: 640px) 33vw, 50vw" />
+                ) : (
+                  <span className={styles.placeholder}><Icon name="image" /></span>
+                )}
+                <span className={styles.label}>
+                  {item.label}
+                  <span className={styles.arrow}><Icon name="chevron-end" /></span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -34,7 +50,7 @@ export function CategoryTilesSkeleton({ data, headingId }: { data: Data; heading
   return (
     <section className="ui-container ui-section" aria-labelledby={`${headingId}-loading`} aria-busy="true">
       <h2 id={`${headingId}-loading`} className="ui-heading-3">
-        {messages.categories}
+        {data.title || messages.categories}
       </h2>
       <ul className={styles.tiles} aria-hidden="true">
         {data.items.map((item) => (

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { FacetsDto } from '@/lib/catalog';
 import { formatNumber } from '@/lib/format';
 import {
-  OPTION_KEYS,
+  optionKeys,
   clearFilters,
   hasFilters,
   listingHref,
@@ -24,9 +24,9 @@ interface Chip {
 /** One removable chip per active value (labels from the unfiltered category's facets). */
 export function activeChips(basePath: string, state: ListingState, allFacets: FacetsDto): Chip[] {
   const chips: Chip[] = [];
-  for (const key of OPTION_KEYS) {
+  for (const key of optionKeys(state.options)) {
     const facet = key === 'brand' ? { name: messages.brand, options: allFacets.brands } : allFacets.attributes.find((a) => a.code === key);
-    for (const slug of state.options[key]) {
+    for (const slug of state.options[key] ?? []) {
       const value = facet?.options.find((o) => o.slug === slug)?.value ?? slug;
       chips.push({ label: `${facet?.name ?? key}: ${value}`, href: listingHref(basePath, toggleOption(state, key, slug)) });
     }

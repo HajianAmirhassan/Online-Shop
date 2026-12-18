@@ -10,6 +10,7 @@ export interface CheckoutState {
   /** field → first message; shown next to the field. */
   errors: Record<string, string>;
   formError: string | null;
+  quotedShippingFee?: number;
 }
 
 export const EMPTY_CHECKOUT_VALUES: CheckoutValues = {

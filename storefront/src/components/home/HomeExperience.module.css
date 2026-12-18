@@ -1,20 +1,28 @@
 .home {
-  --color-bg: #faf8f4;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f1eee8;
-  --color-primary-soft: #f3edf2;
-  --color-text: #28252b;
-  --color-text-muted: #625b65;
-  --radius-lg: 1rem;
+  --home-band: color-mix(in srgb, var(--color-bg) 62%, var(--color-surface-muted));
+  --home-canvas: color-mix(in srgb, var(--color-bg) 95%, #d2ae87);
+  padding-block-start: clamp(0.75rem, 2.4vw, 2rem);
   padding-block-end: clamp(2rem, 5vw, 5rem);
-  background: var(--color-bg);
+  background: var(--home-canvas);
 }
 .home :global([data-home-block]) { scroll-margin-block-start: 7rem; }
-.home :global([data-home-block] > .ui-container) { padding-block: clamp(2.5rem, 6vw, 6rem); }
-.home :global([data-home-block] h2) { letter-spacing: -0.035em; font-size: clamp(1.6rem, 3.4vw, 2.75rem); line-height: 1.45; }
-/* Alternating bands keep the long page readable; the tint stays faint so product photos lead. */
-.home :global(.ui-tint) { background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface-muted) 55%, transparent), var(--color-surface-muted)); }
+.home :global([data-home-block] > .ui-container) { padding-block: clamp(2rem, 5vw, 4.5rem); }
+.home :global([data-home-block]:not([data-home-hero]) h2) { font-size: clamp(1.65rem, 3vw, 2.5rem); line-height: 1.42; }
+.home :global(.ui-tint) { background: var(--home-band); }
 .home :global([data-home-block] .ui-product-grid) { gap: clamp(1rem, 2vw, 1.75rem); }
+.home :global([data-home-hero]) { scroll-margin-block-start: 9rem; }
+.fallback { padding-block: clamp(2rem, 4vw, 4rem); --stack-gap: var(--space-8); }
+.fallbackLinks { list-style: none; padding: 0; margin: var(--space-4) 0 0; }
+.fallbackLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  text-decoration: none;
+}
 .backTop {
   display: flex;
   align-items: center;
@@ -24,6 +32,7 @@
   margin: 2rem auto 0;
   padding-inline: 1.5rem;
   color: var(--color-primary);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
   text-decoration: none;

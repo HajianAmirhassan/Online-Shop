@@ -9,10 +9,11 @@ import { ListingToolbar } from '@/components/ListingToolbar';
 import { Pagination } from '@/components/Pagination';
 import { ProductCard } from '@/components/ProductCard';
 import { formatNumber } from '@/lib/format';
-import { getCategory, getProducts, type FacetsDto } from '@/lib/catalog';
+import { getCategory, getProducts } from '@/lib/catalog';
 import {
   clearFilters,
   hasFilters,
+  allowedOptions,
   listingHref,
   listingIndexing,
   parseListing,
@@ -20,7 +21,6 @@ import {
   serializeListing,
   serializeRequest,
   withPage,
-  type AllowedOptions,
 } from '@/lib/listing';
 import { messages } from '@/lib/messages';
 import { isPageInRange, type SearchParams } from '@/lib/paging';
@@ -36,12 +36,6 @@ import styles from './CategoryView.module.css';
 
 /** `path` is the category's current public path (the listing's base: filters, sort and paging are appended to it). */
 type Props = { slug: string; path: string; searchParams: SearchParams };
-
-/** Option slugs that exist in the category, from the unfiltered listing's facets. */
-function allowedOptions(facets: FacetsDto): AllowedOptions {
-  const slugs = (code: string) => new Set(facets.attributes.find((a) => a.code === code)?.options.map((o) => o.slug) ?? []);
-  return { brand: new Set(facets.brands.map((b) => b.slug)), wattage: slugs('wattage'), base: slugs('base'), cct: slugs('cct') };
-}
 
 /**
  * Resolves category + listing, or null for a 404 (unknown category, invalid or out-of-range page).

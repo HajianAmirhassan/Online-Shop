@@ -1,7 +1,14 @@
 import type { HomeBlock } from './site-config';
 
-/** Preserve the relative order within each group, and keep every configured block. */
-export function homeLayout(blocks: readonly HomeBlock[]): HomeBlock[] {
-  const rank = (block: HomeBlock) => block.type === 'hero' ? 0 : block.type === 'categoryTiles' ? 1 : block.type === 'text' || block.type === 'features' ? 2 : 3;
-  return [...blocks].sort((a, b) => rank(a) - rank(b));
+const TINTABLE: ReadonlySet<HomeBlock['type']> = new Set(['categoryTiles', 'productRow', 'text', 'features', 'blogPosts']);
+
+/** Decorate published blocks in their saved order. */
+export function homeLayout(blocks: readonly HomeBlock[]) {
+  const firstProductRow = blocks.find((block) => block.type === 'productRow');
+  let tintIndex = 0;
+  return blocks.map((block) => ({
+    block,
+    tint: TINTABLE.has(block.type) && tintIndex++ % 2 === 1,
+    firstProductRow: block === firstProductRow,
+  }));
 }

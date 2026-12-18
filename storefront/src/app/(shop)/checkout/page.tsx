@@ -4,6 +4,8 @@ import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import { pageMetadata } from '@/lib/seo';
 import { getCart } from '@/lib/store';
+import { getSiteConfig } from '@/lib/site-config';
+import { ShopActivityEvent } from '@/components/ShopActivityEvent';
 import type { PaymentMethod } from '@/lib/store-types';
 import { CheckoutForm } from './CheckoutForm';
 import { CheckoutAmount, CheckoutPricing } from './CheckoutPricing';
@@ -14,7 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function CheckoutPage() {
-  const cart = await getCart();
+  const [cart, { badges }] = await Promise.all([getCart(), getSiteConfig()]);
   // Nothing to buy, or something the customer must fix first: the cart page explains.
   if (cart.lines.length === 0 || cart.hasBlockingIssue) redirect('/cart');
 
@@ -25,9 +27,10 @@ export default async function CheckoutPage() {
 
   return (
     <div className="ui-container ui-section ui-stack" data-reveal>
+      <ShopActivityEvent kind="checkoutStart" />
       <h1 className="ui-heading-2">{messages.checkout}</h1>
-      <CheckoutPricing className={styles.layout} initialMethod={methods.length === 1 ? methods[0] : ''}>
-        <CheckoutForm idempotencyKey={randomUUID()} expectedTotal={cart.total} shippingFee={cart.shippingFee} methods={methods} />
+      <CheckoutPricing className={styles.layout} initialMethod={methods.length === 1 ? methods[0] : ''} quote={{ subtotal: cart.subtotal, shippingFee: cart.shippingFee, freeShippingThreshold: cart.freeShippingThreshold, shippingRules: cart.shippingRules }}>
+        <CheckoutForm idempotencyKey={randomUUID()} expectedTotal={cart.total} shippingFee={cart.shippingFee} methods={methods} shippingEstimate={badges.shippingEstimate} pickupInstructions={badges.pickupInstructions} />
 
         <aside className={styles.summary} aria-label={messages.orderSummary}>
           <h2 className="ui-heading-4">{messages.orderSummary}</h2>

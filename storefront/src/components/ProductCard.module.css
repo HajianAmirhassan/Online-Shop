@@ -2,15 +2,10 @@
 .host { display: block; block-size: 100%; }
 .card {
   position: relative;
-  display: flex;
-  flex-direction: column;
   block-size: 100%;
   overflow: hidden;
-  background: var(--color-surface);
-  /* The hairline is part of the shadow (see .ui-surface), so the card's shell has no hard edge. */
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--ring-soft), var(--shadow-soft);
+  gap: 0;
+  padding-block: 0;
   transition:
     box-shadow var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-spring);
@@ -29,6 +24,7 @@
   position: relative;
   aspect-ratio: 1;
   isolation: isolate;
+  overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 42%, var(--color-surface) 0, transparent 56%),
     linear-gradient(145deg, var(--color-primary-soft), var(--color-surface-muted));
@@ -100,23 +96,19 @@
 .info {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
+  gap: var(--space-2);
+  padding: clamp(0.75rem, 1.7vw, 1.25rem);
   flex: 1;
 }
 .brand {
-  inline-size: fit-content;
-  padding-inline: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   line-height: var(--line-height-snug);
 }
 .name {
   margin: 0;
   font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-snug);
   /* Two lines max keeps rows aligned; the full name is the link text for assistive technology. */
   display: -webkit-box;
@@ -141,12 +133,13 @@
 .priceBox {
   margin-block-start: auto;
   padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
 }
 .soldOut .priceBox {
   opacity: 0.7;
 }
   
-.skeleton { overflow: hidden; border: 1px solid transparent; border-radius: var(--radius-lg); box-shadow: var(--ring-soft); background: var(--color-surface); }
+.skeleton { overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface); }
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
@@ -157,5 +150,5 @@
   animation: shimmer 1.5s ease-in-out infinite;
 }
 .skelMedia { aspect-ratio: 1; }
-.skelInfo { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
+.skelInfo { display: flex; flex-direction: column; gap: var(--space-2); padding: clamp(0.75rem, 1.7vw, 1.25rem); }
 .skelLine { block-size: 1em; border-radius: var(--radius-sm); }

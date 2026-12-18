@@ -14,6 +14,8 @@ export interface BlogPostSummary {
   title: string;
   excerpt: string;
   publishedAtUtc: string;
+  coverUrl?: string | null;
+  isCollection?: boolean;
 }
 
 export interface BlogList {
@@ -49,8 +51,8 @@ export interface BlogSitemapEntry {
 const REVALIDATE_SECONDS = 60;
 
 /** One page of the list (newest first). API failures propagate (error page). */
-export const getBlogList = cache(async (page: number): Promise<BlogList> =>
-  (await apiGet<BlogList>(`/catalog/blog?page=${page}`, REVALIDATE_SECONDS)) ?? { items: [], page, pageSize: 12, total: 0, totalPages: 0 },
+export const getBlogList = cache(async (page: number, collectionsOnly = false): Promise<BlogList> =>
+  (await apiGet<BlogList>(`/catalog/blog?page=${page}${collectionsOnly ? '&collectionsOnly=true' : ''}`, REVALIDATE_SECONDS)) ?? { items: [], page, pageSize: 12, total: 0, totalPages: 0 },
 );
 
 /** A published post; null for an unknown or unpublished slug. */

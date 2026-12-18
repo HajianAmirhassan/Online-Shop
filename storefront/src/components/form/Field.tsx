@@ -54,7 +54,7 @@ function Label({ id, label, required, hidden }: { id: string; label: string; req
 }
 
 interface TextProps extends Shared {
-  type?: 'text' | 'password' | 'email' | 'tel' | 'search';
+  type?: 'text' | 'password' | 'email' | 'tel' | 'search' | 'datetime-local';
   /** Left-to-right content (prices, SKU, slug, card number, phone, postal code). */
   ltr?: boolean;
   inputMode?: 'numeric' | 'tel' | 'decimal' | 'email' | 'text' | 'search';

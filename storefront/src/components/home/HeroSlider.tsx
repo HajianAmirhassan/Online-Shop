@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@heroui/react/button';
 import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
@@ -7,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { messages } from '@/lib/messages';
 import { formatNumber } from '@/lib/format';
 import type { HeroSlide, HeroTransition } from '@/lib/site-config';
+import { AnimatedGroup } from './AnimatedGroup';
 import styles from './HeroSlider.module.css';
 
 interface HeroSliderProps {
@@ -41,12 +43,12 @@ function SlideLink({ href, children }: { href: string; children: string }) {
   return external ? (
     <a className={styles.cta} href={href} rel="noopener noreferrer nofollow" target="_blank">
       {children}
-      <Icon name="chevron-start" className={styles.ctaArrow} />
+      <Icon name="chevron-end" className={styles.ctaArrow} />
     </a>
   ) : (
     <Link className={styles.cta} href={href}>
       {children}
-      <Icon name="chevron-start" className={styles.ctaArrow} />
+      <Icon name="chevron-end" className={styles.ctaArrow} />
     </Link>
   );
 }
@@ -109,6 +111,7 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(true);
   const [hover, setHover] = useState(false);
+  const [hasNavigated, setHasNavigated] = useState(false);
   const [transit, setTransit] = useState<{ from: number; dir: 1 | -1; phase: 'start' | 'run' } | null>(null);
   const pointerStart = useRef<number | null>(null);
 
@@ -125,6 +128,7 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
 
   /** Moves to `next` (one step away, direction `dir`), animating per the configured transition. `pause` stops autoplay for good. */
   function advance(next: number, dir: 1 | -1, pause: boolean) {
+    setHasNavigated(true);
     setTransit({ from: index, dir, phase: 'start' });
     setIndex(next);
     if (pause) setPaused(true);
@@ -176,6 +180,7 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
   return (
     <section
       className={`${styles.hero} ${TRANSITION_CLASS[transition]}`}
+      data-multiple={many || undefined}
       aria-roledescription="carousel"
       aria-label={messages.heroLabel}
       onMouseEnter={() => setHover(true)}
@@ -221,12 +226,11 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
               {slide.image && OVERLAY_CLASS[slide.overlay] && <div className={OVERLAY_CLASS[slide.overlay]} />}
               {(slide.title || slide.text || (slide.link && slide.linkLabel)) && (
                 <div className={`ui-container ${styles.caption}`}>
-                  <div className={`${styles.captionBox} ${transit !== null && isActive ? styles.enter : ''}`}>
-                    <span className={styles.accent} aria-hidden="true" />
+                  <AnimatedGroup className={styles.captionBox} active={isActive && hasNavigated}>
                     {slide.title && <h2 className={styles.title}>{slide.title}</h2>}
                     {slide.text && <p className={styles.text}>{slide.text}</p>}
                     {slide.link && slide.linkLabel && <SlideLink href={slide.link}>{slide.linkLabel}</SlideLink>}
-                  </div>
+                  </AnimatedGroup>
                 </div>
               )}
             </div>
@@ -236,34 +240,33 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
 
       {many && (
         <div className={styles.controls}>
-          <button type="button" className={`${styles.arrow} ${styles.prev}`} aria-label={messages.heroPrev} onClick={() => goBy(-1)} />
+          <Button isIconOnly type="button" className={`${styles.arrow} ${styles.prev}`} aria-label={messages.heroPrev} onPress={() => goBy(-1)} />
           <ul className={styles.dots}>
             {slides.map((_, i) => (
               <li key={i}>
-                <button
+                <Button
+                  isIconOnly
                   type="button"
                   className={styles.dot}
                   aria-label={messages.slideOf(formatNumber(i + 1), formatNumber(slides.length))}
                   aria-current={i === index ? 'true' : undefined}
-                  onClick={() => goTo(i)}
-                  style={autoplay && i === index ? { '--dot-duration': `${autoplaySeconds}s` } as CSSProperties : undefined}
-                  data-autoplay={autoplay && i === index && !paused && !hover ? 'true' : undefined}
+                  onPress={() => goTo(i)}
                 />
               </li>
             ))}
           </ul>
-          <button type="button" className={`${styles.arrow} ${styles.next}`} aria-label={messages.heroNext} onClick={() => goBy(1)} />
+          <Button isIconOnly type="button" className={`${styles.arrow} ${styles.next}`} aria-label={messages.heroNext} onPress={() => goBy(1)} />
           {autoplay && (
-            <button
+            <Button
+              isIconOnly
               type="button"
               className={styles.pause}
               aria-pressed={paused}
               aria-label={paused ? messages.heroPlay : messages.heroPause}
-              title={paused ? messages.heroPlay : messages.heroPause}
-              onClick={() => setPaused((p) => !p)}
+              onPress={() => setPaused((p) => !p)}
             >
               <Icon name={paused ? 'play' : 'pause'} filled={paused} />
-            </button>
+            </Button>
           )}
         </div>
       )}

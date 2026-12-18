@@ -3,9 +3,12 @@ import { homeLayout } from '../src/lib/home-layout';
 import type { HomeBlock } from '../src/lib/site-config';
 
 describe('homeLayout', () => {
-  it('places collections before products, preserves all blocks and does not mutate configuration', () => {
+  it('preserves the published order and decorates rows without mutating configuration', () => {
     const blocks = [{ id: 'p', type: 'productRow' }, { id: 'h', type: 'hero' }, { id: 'c', type: 'categoryTiles' }, { id: 't', type: 'text' }, { id: 'p2', type: 'productRow' }] as HomeBlock[];
-    expect(homeLayout(blocks).map((block) => block.id)).toEqual(['h', 'c', 't', 'p', 'p2']);
+    const layout = homeLayout(blocks);
+    expect(layout.map(({ block }) => block.id)).toEqual(['p', 'h', 'c', 't', 'p2']);
+    expect(layout.filter((row) => row.tint).map(({ block }) => block.id)).toEqual(['c', 'p2']);
+    expect(layout.filter((row) => row.firstProductRow).map(({ block }) => block.id)).toEqual(['p']);
     expect(blocks[0].id).toBe('p');
     expect(homeLayout([])).toEqual([]);
   });

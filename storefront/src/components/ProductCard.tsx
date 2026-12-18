@@ -4,6 +4,7 @@ import { Badge } from './Badge';
 import { Icon } from './Icon';
 import { Price } from './Price';
 import { QuickAddButton } from './QuickAddButton';
+import { Card, CardContent } from './watermelon/Card';
 import { discountFraction, formatPercent } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import styles from './ProductCard.module.css';
@@ -43,7 +44,7 @@ export function ProductCard({ product, linkQuery = '', priority = false, imageSi
   const fraction = product.price === null ? 0 : discountFraction(product.price, product.compareAtPrice);
   return (
     <div className={styles.host}>
-      <article className={`${styles.card} ${product.inStock ? '' : styles.soldOut}`}>
+      <Card as="article" className={`${styles.card} ${product.inStock ? '' : styles.soldOut}`}>
         <div className={styles.media}>
           {product.imageUrl ? (
             <>
@@ -75,7 +76,7 @@ export function ProductCard({ product, linkQuery = '', priority = false, imageSi
           )}
           {product.inStock && product.singleVariantId != null && <QuickAddButton variantId={product.singleVariantId} />}
         </div>
-        <div className={styles.info}>
+        <CardContent className={styles.info}>
           {product.brand && <span className={styles.brand}>{product.brand}</span>}
           <h3 className={styles.name}>
             <Link href={`${product.path}${linkQuery}`}>{product.name}</Link>
@@ -83,8 +84,8 @@ export function ProductCard({ product, linkQuery = '', priority = false, imageSi
           <div className={styles.priceBox}>
             <Price amount={product.price} compareAt={product.inStock ? product.compareAtPrice : null} showBadge={false} />
           </div>
-        </div>
-      </article>
+        </CardContent>
+      </Card>
     </div>
   );
 }

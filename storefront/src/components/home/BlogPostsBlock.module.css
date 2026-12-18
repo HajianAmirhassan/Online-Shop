@@ -52,3 +52,5 @@
     animation-range: entry 0% entry 40%;
   }
 }
+.cover { display: block; position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-radius: var(--radius-md); }
+.cover img { object-fit: cover; }

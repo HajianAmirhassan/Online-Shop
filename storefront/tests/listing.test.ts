@@ -50,6 +50,15 @@ describe('URL normalization', () => {
     expect(normalize({ wattage: '9w,20w', brand: 'no-such-brand' })).toBe('wattage=9w');
   });
 
+  it('accepts additional category-specific option filters and preserves their URLs across pagination', () => {
+    const options = { ...allowed, style: new Set(['classic', 'modern']), mounting: new Set(['wall']) };
+    const { state } = parseListing({ style: 'modern', mounting: 'wall', wattage: '9w' }, options);
+    expect(serializeListing(state)).toBe('wattage=9w&mounting=wall&style=modern');
+    expect(listingHref('/category/lights', withPage(state, 2))).toBe('/category/lights?wattage=9w&mounting=wall&style=modern&page=2');
+    expect(hasFiltersOrSort(state)).toBe(true);
+    expect(serializeListing(clearFilters(state))).toBe('');
+  });
+
   it('matches keys case-insensitively and writes the canonical spelling', () => {
     expect(normalize({ Wattage: '9w', INSTOCK: 'true', minprice: '5000' })).toBe('wattage=9w&minPrice=5000&inStock=1');
   });

@@ -25,6 +25,7 @@ import { getProductReviews } from '@/lib/reviews';
 import { FaqSection } from '@/components/FaqSection';
 import { seoDefaults } from '@/lib/site-config';
 import { getStoreInfo } from '@/lib/store-info';
+import { getSiteConfig } from '@/lib/site-config';
 import { pickVariant, selectionFromParams, variantQuery } from '@/lib/variants';
 import { formatNumber } from '@/lib/format';
 import { reviewMessages } from '@/lib/review-messages';
@@ -105,7 +106,7 @@ function specRows(product: ProductDetailDto, variant: VariantDto | null): SpecRo
 }
 
 export async function ProductView({ slug, searchParams }: Props) {
-  const [product, seo, reviews, storeInfo] = await Promise.all([getProduct(slug), getEntitySeo('product', slug), getProductReviews(slug), getStoreInfo()]);
+  const [product, seo, reviews, storeInfo, { badges }] = await Promise.all([getProduct(slug), getEntitySeo('product', slug), getProductReviews(slug), getStoreInfo(), getSiteConfig()]);
   if (!product) notFound();
 
   const basePath = product.path;
@@ -152,7 +153,7 @@ export async function ProductView({ slug, searchParams }: Props) {
         ]}
       />
 
-      <div className="ui-product-layout" data-reveal>
+      <div className="ui-product-layout">
         <ProductGallery images={product.images} name={product.name} />
 
         <div className={`ui-stack ${styles.detailsPanel}`}>
@@ -191,14 +192,23 @@ export async function ProductView({ slug, searchParams }: Props) {
                   <>
                     <Badge variant="success">{messages.inStock}</Badge>
                     {/* A plain form posting to a Server Action: adds the selected variant with no JavaScript needed. */}
-                    <Form action={addToCartAction} inline>
+                    <Form action={addToCartAction} inline className={styles.mobilePurchase}>
                       <input type="hidden" name="variantId" value={variant.id} />
+                      <div className={styles.mobilePrice}>
+                        <Price amount={variant.price} showBadge={false} />
+                      </div>
                       <TextField name="quantity" label={messages.quantity} defaultValue={1} inputMode="numeric" ltr autoComplete="off" maxLength={3} compact />
                       <SubmitButton>{messages.addToCart}</SubmitButton>
                     </Form>
                   </>
                 ) : (
-                  <Badge>{messages.outOfStock}</Badge>
+                  <>
+                    <Badge>{messages.outOfStock}</Badge>
+                    <div className={`${styles.mobilePurchase} ${styles.mobileUnavailable}`}>
+                      <Price amount={variant.price} showBadge={false} />
+                      <Badge>{messages.outOfStock}</Badge>
+                    </div>
+                  </>
                 )}
               </div>
           ) : (
@@ -207,7 +217,7 @@ export async function ProductView({ slug, searchParams }: Props) {
 
           <CompareButton slug={product.slug} returnTo={basePath} />
 
-          {!archived && <ProductAssurances info={storeInfo} />}
+          {!archived && <ProductAssurances info={storeInfo} badges={badges} paths={[product.path, ...product.breadcrumb.map((entry) => entry.path).reverse()]} />}
 
           <section aria-labelledby="specs" className={`ui-stack ${styles.specs}`}>
             <h2 id="specs" className="ui-heading-4">

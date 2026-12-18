@@ -8,3 +8,5 @@
 .more { color: var(--color-primary); font-weight: var(--font-weight-medium); }
 .body { max-inline-size: 48rem; }
 .body a { color: var(--color-primary); text-decoration: underline; }
+.cover { display: block; position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-radius: var(--radius-md); }
+.cover img { object-fit: cover; }

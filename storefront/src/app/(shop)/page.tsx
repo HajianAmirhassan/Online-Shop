@@ -1,12 +1,16 @@
 import Link from 'next/link';
 import { HomeBlocks } from '@/components/home/HomeBlocks';
 import { HomeExperience } from '@/components/home/HomeExperience';
+import { HeroSlider } from '@/components/home/HeroSlider';
+import { heroSlides } from '@/components/home/HeroBlock';
+import styles from '@/components/home/HomeExperience.module.css';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductCard } from '@/components/ProductCard';
 import { getCategoryTree, getProducts } from '@/lib/catalog';
 import { messages } from '@/lib/messages';
-import { contactJsonLd, pageMetadata, site } from '@/lib/seo';
-import { getSiteConfig } from '@/lib/site-config';
+import { contactJsonLd, pageMetadata } from '@/lib/seo';
+import { getPreviewConfig, getSiteConfig } from '@/lib/site-config';
+import { isWithinSiteSchedule } from '@/lib/site-schedule';
 import { getStoreInfo } from '@/lib/store-info';
 
 /** The home title is used as is (not run through the title template). */
@@ -26,14 +30,16 @@ async function HomeJsonLd() {
 
 export default async function HomePage() {
   const { home, seo } = await getSiteConfig();
-  // The configured blocks, in order; with none configured (or the API unreachable) the built-in home page below.
-  if (home.blocks.length > 0) {
+  if (home.configured) {
+    const preview = await getPreviewConfig();
+    const now = Date.now();
+    const blocks = preview ? home.blocks : home.blocks.filter((block) => block.type !== 'banner' || isWithinSiteSchedule(block.data, now));
     return (
-      <HomeExperience>
+      <HomeExperience showBackTop={blocks.length > 0}>
         <span id="home-start" />
         <h1 className="ui-visually-hidden">{seo.siteName}</h1>
         <HomeJsonLd />
-        <HomeBlocks blocks={home.blocks} />
+        <HomeBlocks blocks={blocks} />
       </HomeExperience>
     );
   }
@@ -42,37 +48,36 @@ export default async function HomePage() {
 
   return (
     <HomeExperience>
-    <div id="home-start" className="ui-container ui-section ui-stack">
+      <span id="home-start" />
+      <h1 className="ui-visually-hidden">{seo.siteName}</h1>
       <HomeJsonLd />
-      <h1 className="ui-heading-1">{site.name}</h1>
-      <p className="ui-text-muted">{site.description}</p>
-
-      <section data-home-block aria-labelledby="cats">
-        <h2 id="cats" className="ui-heading-3">
-          {messages.categories}
-        </h2>
-        <ul className="ui-cluster">
-          {categories.map((c) => (
-            <li key={c.slug}>
-              <Link href={c.path}>{c.name}</Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {newest && newest.items.length > 0 && (
-        <section aria-labelledby="latest">
-          <h2 id="latest" className="ui-heading-3">
-            {messages.newestProducts}
-          </h2>
-          <div className="ui-product-grid">
-            {newest.items.map((p, i) => (
-              <ProductCard key={p.slug} product={p} priority={i < 4} />
-            ))}
-          </div>
-        </section>
+      <div data-home-block data-home-hero>
+        <HeroSlider slides={heroSlides([], categories)} autoplaySeconds={0} transition="fade" />
+      </div>
+      {(categories.length > 0 || (newest && newest.items.length > 0)) && (
+        <div className={`ui-container ui-stack ${styles.fallback}`}>
+          {categories.length > 0 && (
+            <section data-home-block aria-labelledby="cats">
+              <h2 id="cats" className="ui-heading-3">{messages.categories}</h2>
+              <ul className={`ui-cluster ${styles.fallbackLinks}`}>
+                {categories.map((category) => (
+                  <li key={category.slug}><Link href={category.path}>{category.name}</Link></li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {newest && newest.items.length > 0 && (
+            <section className="ui-stack" data-home-block aria-labelledby="latest">
+              <h2 id="latest" className="ui-heading-3">{messages.newestProducts}</h2>
+              <div className="ui-product-grid">
+                {newest.items.map((product, index) => (
+                  <ProductCard key={product.slug} product={product} priority={index < 4} />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       )}
-    </div>
     </HomeExperience>
   );
 }

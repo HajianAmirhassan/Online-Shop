@@ -145,6 +145,7 @@ export const messages = {
   get infoPages() { return t('shop.info-pages'); },
   get blog() { return t('shop.blog'); },
   get blogTitle() { return t('shop.blog-title'); },
+  get collectionsTitle() { return t('shop.collections-title'); },
   get relatedCatalog() { return t('shop.related-catalog'); },
   get blogDescription() { return t('shop.blog-description'); },
   get blogEmpty() { return t('shop.blog-empty'); },

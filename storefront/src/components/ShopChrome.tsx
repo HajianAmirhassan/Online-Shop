@@ -19,6 +19,7 @@ import { buildMenu } from '@/lib/site-menu';
 import { SOCIAL_PLATFORMS, getPreviewConfig, getSiteConfig } from '@/lib/site-config';
 import { getCartCount } from '@/lib/store';
 import { getStoreInfo } from '@/lib/store-info';
+import { isWithinSiteSchedule } from '@/lib/site-schedule';
 
 /** The public shop's header, footer and structured data around a page. The admin panel has its own shell. */
 export async function ShopChrome({ children }: { children: ReactNode }) {
@@ -44,7 +45,10 @@ export async function ShopChrome({ children }: { children: ReactNode }) {
   const sameAs = [...social.map((s) => s.href), ...(instagram ? [`https://www.instagram.com/${instagram}/`] : [])];
   const announcement = chrome.announcement;
   const compareCount = parseCompare((await cookies()).get(COMPARE_COOKIE)?.value).length;
-  const showAnnouncement = announcement.enabled && !isAnnouncementDismissed((await cookies()).get(ANNOUNCEMENT_COOKIE)?.value, announcement.text);
+  const showAnnouncement = announcement.enabled && (preview || (
+    isWithinSiteSchedule(announcement, Date.now()) &&
+    !isAnnouncementDismissed((await cookies()).get(ANNOUNCEMENT_COOKIE)?.value, announcement.text)
+  ));
 
   return (
     <>

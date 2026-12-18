@@ -7,6 +7,9 @@ import { isIdempotencyKey, mapApiErrors, readCheckoutValues, type CheckoutState 
 import { messages } from '@/lib/messages';
 import { storeFetch } from '@/lib/store-api';
 import type { PlacedOrderDto } from '@/lib/store-types';
+import { getCart } from '@/lib/store';
+import { deliveryFee } from '@/lib/shipping';
+import { t } from '@/lib/i18n/texts';
 
 /**
  * Places the order. Used through `useActionState`, which keeps working without JavaScript: the form is a normal POST and
@@ -17,10 +20,11 @@ export async function placeOrderAction(_previous: CheckoutState, formData: FormD
   const idempotencyKey = formData.get('idempotencyKey');
   const baseTotal = Number(formData.get('expectedTotal'));
   const shippingFee = Number(formData.get('expectedShippingFee'));
-  const expectedTotal = values.paymentMethod === 'cashOnDelivery' || values.fulfillmentMethod === 'pickup' ? baseTotal - shippingFee : baseTotal;
+  const submittedFee = Number(formData.get('quotedShippingFee') ?? shippingFee);
+  const expectedTotal = values.paymentMethod === 'cashOnDelivery' || values.fulfillmentMethod === 'pickup' ? baseTotal - shippingFee : baseTotal - shippingFee + submittedFee;
   const fail = (formError: string, errors: Record<string, string> = {}): CheckoutState => ({ values, errors, formError });
 
-  if (!isIdempotencyKey(idempotencyKey) || !Number.isSafeInteger(shippingFee) || shippingFee < 0 || !Number.isSafeInteger(expectedTotal) || expectedTotal < 0) {
+  if (!isIdempotencyKey(idempotencyKey) || !Number.isSafeInteger(shippingFee) || shippingFee < 0 || !Number.isSafeInteger(submittedFee) || submittedFee < 0 || !Number.isSafeInteger(expectedTotal) || expectedTotal < 0) {
     return fail(messages.checkoutFailed);
   }
   if (values.paymentMethod !== 'cardToCard' && values.paymentMethod !== 'cashOnDelivery') {
@@ -54,8 +58,16 @@ export async function placeOrderAction(_previous: CheckoutState, formData: FormD
   switch (problem.code) {
     case 'cart_empty':
       redirect('/cart?error=cart_empty');
-    case 'price_changed':
+    case 'price_changed': {
+      const cart = await getCart();
+      if (cart.lines.length > 0 && !cart.hasBlockingIssue && cart.total === baseTotal && cart.shippingFee === shippingFee) {
+        const actualFee = deliveryFee(cart, values.province, values.city, values.paymentMethod, values.fulfillmentMethod);
+        if (baseTotal - shippingFee + actualFee !== expectedTotal) {
+          return { ...fail(t('shop.shipping-quote-changed')), quotedShippingFee: actualFee };
+        }
+      }
       redirect('/cart?error=price_changed');
+    }
     case 'stock_insufficient': {
       const ids = (problem.lines ?? []).map((line) => line.variantId).join(',');
       redirect(`/cart?error=stock_insufficient&short=${ids}`);

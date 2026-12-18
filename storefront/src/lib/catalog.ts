@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import type { ProductCardModel } from '@/components/ProductCard';
 import { apiGet, revalidate } from './api';
-import { OPTION_KEYS, type ListingState } from './listing';
+import { optionKeys, type ListingState } from './listing';
 
 /**
  * Catalog reads for the pages: API DTOs (`/api/v1/catalog/*`, see docs/06-catalog-design.md) mapped to the shapes
@@ -203,7 +203,7 @@ export function productListPath({ category, q, page = 1, pageSize = PAGE_SIZE, i
   if (category) params.set('category', category);
   const query = q?.trim().slice(0, Q_MAX_LENGTH);
   if (query) params.set('q', query);
-  for (const key of OPTION_KEYS) {
+  for (const key of optionKeys(listing?.options ?? {})) {
     const values = listing?.options[key] ?? [];
     if (values.length > 0) params.set(key, values.join(','));
   }

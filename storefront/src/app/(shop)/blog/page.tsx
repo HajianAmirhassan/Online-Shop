@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Pagination } from '@/components/Pagination';
 import { getBlogList } from '@/lib/blog';
@@ -17,12 +18,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const page = typeof query.page === 'string' || query.page === undefined ? parsePageParam(query.page) : null;
   // Every page is indexable and canonical to itself; page 1 is the clean URL.
   const defaults = await seoDefaults();
+  const collections = query.collections === '1';
+  const title = collections ? messages.collectionsTitle : messages.blogTitle;
+  const params = new URLSearchParams(collections ? { collections: '1' } : {});
+  if (page && page > 1) params.set('page', String(page));
   return pageMetadata({
     siteName: defaults.siteName,
     image: defaults.image,
-    title: page && page > 1 ? messages.blogPageTitle(messages.blogTitle, String(page)) : messages.blogTitle,
+    title: page && page > 1 ? messages.blogPageTitle(title, String(page)) : title,
     description: messages.blogDescription,
-    path: page && page > 1 ? `/blog?page=${page}` : '/blog',
+    path: params.size ? `/blog?${params}` : '/blog',
   });
 }
 
@@ -33,18 +38,24 @@ export default async function BlogListPage({ searchParams }: Props) {
 
   const page = typeof query.page === 'string' || query.page === undefined ? parsePageParam(query.page) : null;
   if (page === null) notFound();
-  const list = await getBlogList(page);
+  const collections = query.collections === '1';
+  const list = await getBlogList(page, collections);
   if (!isPageInRange(page, list.totalPages)) notFound();
 
   return (
     <div className="ui-container ui-section ui-stack">
-      <h1 className="ui-heading-2">{messages.blogTitle}</h1>
+      <h1 className="ui-heading-2">{collections ? messages.collectionsTitle : messages.blogTitle}</h1>
+      <nav className="ui-cluster">
+        <Link href="/blog" aria-current={!collections ? 'page' : undefined}>{messages.blogTitle}</Link>
+        <Link href="/blog?collections=1" aria-current={collections ? 'page' : undefined}>{messages.collectionsTitle}</Link>
+      </nav>
       {list.items.length === 0 ? (
         <p>{messages.blogEmpty}</p>
       ) : (
         <ul className={styles.list}>
           {list.items.map((post) => (
             <li key={post.slug} className={styles.card}>
+              {post.coverUrl && <Link href={post.path} className={styles.cover}><Image src={post.coverUrl} alt={post.title} fill sizes="(min-width: 768px) 48rem, 100vw" /></Link>}
               <h2 className="ui-heading-4">
                 <Link href={post.path}>{post.title}</Link>
               </h2>
@@ -59,7 +70,7 @@ export default async function BlogListPage({ searchParams }: Props) {
           ))}
         </ul>
       )}
-      <Pagination page={list.page} pageCount={list.totalPages} basePath="/blog" />
+      <Pagination page={list.page} pageCount={list.totalPages} basePath="/blog" query={collections ? { collections: '1' } : {}} />
     </div>
   );
 }
