@@ -60,6 +60,7 @@ export function GeneralFields({ categories, brands, product, route }: Props) {
         ))}
       </SelectField>
       <TextAreaField name="description" label={t.description} defaultValue={product?.description} />
+      <TextAreaField name="searchKeywords" label={t.searchKeywords} hint={t.searchKeywordsHint} defaultValue={product?.searchKeywords ?? ''} maxLength={400} rows={2} />
       <PathField key={route?.rowVersion ?? 'new'} route={route} defaultPattern="/product/<slug>" />
     </>
   );

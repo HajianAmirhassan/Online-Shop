@@ -8,12 +8,13 @@ import styles from '../admin.module.css';
 import { Icon } from '@/components/Icon';
 import type { IconName } from '@/lib/icons';
 
-const navIcons: Record<string, IconName> = { orders: 'cart', products: 'package', categories: 'menu', brands: 'star', content: 'info', blog: 'mail', site: 'home', redirects: 'compare', translations: 'info', settings: 'filter', reviews: 'star', reports: 'compare', discounts: 'plus', staff: 'user', account: 'user' };
+const navIcons: Record<string, IconName> = { orders: 'cart', consultations: 'mail', products: 'package', categories: 'menu', brands: 'star', content: 'info', blog: 'mail', site: 'home', redirects: 'compare', translations: 'info', settings: 'filter', reviews: 'star', reports: 'compare', discounts: 'plus', staff: 'user', account: 'user' };
 
 /** `permission`: the item shows only for accounts that hold it (no `permission`: everyone). The API checks every call anyway. */
 const items = (): { href: string; label: string; exact?: boolean; permission?: string }[] => [
   { href: '/admin', label: adminMessages.nav.dashboard, exact: true },
   { href: '/admin/orders', permission: 'Orders.View', label: adminMessages.nav.orders },
+  { href: '/admin/consultations', permission: 'Orders.View', label: adminMessages.nav.consultations },
   { href: '/admin/products', permission: 'Catalog.View', label: adminMessages.nav.products },
   { href: '/admin/categories', permission: 'Catalog.View', label: adminMessages.nav.categories },
   { href: '/admin/brands', permission: 'Catalog.View', label: adminMessages.nav.brands },

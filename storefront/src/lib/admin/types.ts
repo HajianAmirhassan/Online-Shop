@@ -37,6 +37,7 @@ export interface Dashboard {
   orders: DashboardOrders | null;
   reports: DashboardReports | null;
   pendingReviews: number | null;
+  newConsultations?: number | null;
   lowStock: DashboardLowStock | null;
   draftProducts: number | null;
 }
@@ -143,6 +144,7 @@ export interface AdminProduct {
   slug: string;
   name: string;
   description: string | null;
+  searchKeywords?: string | null;
   categoryId: number;
   brandId: number | null;
   status: ProductStatus;
@@ -151,6 +153,18 @@ export interface AdminProduct {
   variants: AdminVariant[];
   images: { id: number; url: string; alt: string; sortOrder: number }[];
   attributes: { attributeId: number; variantId: number | null; optionId: number | null; text: string | null }[];
+}
+
+export type ConsultationStatus = 'new' | 'contacted' | 'closed';
+export interface AdminConsultation {
+  id: number;
+  fullName: string;
+  mobile: string;
+  details: string;
+  status: ConsultationStatus;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
+  rowVersion: string;
 }
 
 export interface AdminProductListItem {

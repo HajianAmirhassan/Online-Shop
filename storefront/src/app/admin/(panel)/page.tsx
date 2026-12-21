@@ -60,6 +60,9 @@ export default async function DashboardPage() {
   if (data.pendingReviews !== null) {
     cards.push({ label: t.pendingReviews, value: formatNumber(data.pendingReviews), href: '/admin/reviews?status=pending' });
   }
+  if (data.newConsultations != null) {
+    cards.push({ label: t.newConsultations, value: formatNumber(data.newConsultations), href: '/admin/consultations?status=new' });
+  }
 
   if (data.lowStock) {
     cards.push({ label: t.lowStock(formatNumber(data.lowStock.threshold)), value: formatNumber(data.lowStock.count), href: '/admin/products/low-stock' });

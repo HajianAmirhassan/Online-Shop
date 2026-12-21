@@ -42,6 +42,7 @@ function productBody(formData: FormData) {
     brandId: whole(formData, 'brandId'),
     name: text(formData, 'name'),
     description: text(formData, 'description') || null,
+    ...(formData.has('searchKeywords') ? { searchKeywords: text(formData, 'searchKeywords') } : {}),
     status: STATUSES.includes(status) ? status : 'draft',
   };
 }
