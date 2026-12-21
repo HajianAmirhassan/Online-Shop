@@ -328,7 +328,7 @@ internal sealed class CatalogAdminService(
         // Persian punctuation, which never appears in a SKU anyway).
         foreach (var token in PersianText.SearchKey(q).Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            query = query.Where(p => p.SearchKey.Contains(token) || p.Slug.Contains(token) || p.Variants.Any(v => v.Sku.Contains(token)));
+            query = query.Where(p => p.SearchKey.Contains(token) || (p.SearchKeywords != null && p.SearchKeywords.Contains(token)) || p.Slug.Contains(token) || p.Variants.Any(v => v.Sku.Contains(token)));
         }
 
         if (status is not null)
@@ -401,6 +401,10 @@ internal sealed class CatalogAdminService(
 
         var product = Product.Create(request.CategoryId, request.BrandId, references.BrandName, request.Name, request.Slug,
             request.Description, request.Status, clock.GetUtcNow().UtcDateTime);
+        if (request.SearchKeywords is not null)
+        {
+            product.SetSearchKeywords(request.SearchKeywords, clock.GetUtcNow().UtcDateTime);
+        }
         product.Variants.AddRange(variants.Select(v =>
         {
             var variant = ProductVariant.Create(v.Sku, v.Price, v.CompareAtPrice, v.Stock, v.IsActive, v.SortOrder);
@@ -429,6 +433,10 @@ internal sealed class CatalogAdminService(
 
         product.Update(request.CategoryId, request.BrandId, references.BrandName, request.Name, request.Description,
             request.Status, clock.GetUtcNow().UtcDateTime);
+        if (request.SearchKeywords is not null)
+        {
+            product.SetSearchKeywords(request.SearchKeywords, clock.GetUtcNow().UtcDateTime);
+        }
         await db.SaveChangesAsync(ct);
         return ToDto(product);
     }
@@ -779,5 +787,5 @@ internal sealed class CatalogAdminService(
         p.Id, p.Slug, p.Name, p.Description, p.CategoryId, p.BrandId, p.Status, p.CreatedAtUtc, p.UpdatedAtUtc,
         p.Variants.OrderBy(v => v.SortOrder).ThenBy(v => v.Id).Select(ToDto).ToList(),
         p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(ToDto).ToList(),
-        p.AttributeValues.Select(v => new AdminAttributeValueDto(v.AttributeId, v.VariantId, v.OptionId, v.Text)).ToList());
+        p.AttributeValues.Select(v => new AdminAttributeValueDto(v.AttributeId, v.VariantId, v.OptionId, v.Text)).ToList(), p.SearchKeywords);
 }

@@ -89,7 +89,7 @@ public sealed class AdminPhoneOrderTests(ApiFixture fixture) : StoreTestBase(fix
         Assert.Equal(2, await StockOfAsync(variants[1]));
 
         var orders = await GetOkAsync<AdminOrderListBody>(admin, $"/api/v1/admin/orders?q={placed.Number}");
-        var adminOrder = await AdminOrderAsync(admin, orders.Items.Single().Id);
+        var adminOrder = await AdminOrderAsync(admin, orders.Items.Single(item => item.Number == placed.Number).Id);
         Assert.Equal("admin", adminOrder.Source);
         Assert.NotNull(adminOrder.StatusLog.Single().AdminUserId);
     }
@@ -181,7 +181,7 @@ public sealed class AdminPhoneOrderTests(ApiFixture fixture) : StoreTestBase(fix
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var placed = await Shopper.ReadAsync<PlacedBody>(response);
         var orders = await GetOkAsync<AdminOrderListBody>(admin, $"/api/v1/admin/orders?q={placed.Number}");
-        var adminOrder = await AdminOrderAsync(admin, orders.Items.Single().Id);
+        var adminOrder = await AdminOrderAsync(admin, orders.Items.Single(item => item.Number == placed.Number).Id);
         Assert.Equal(code, adminOrder.Order.DiscountCode);
     }
 }

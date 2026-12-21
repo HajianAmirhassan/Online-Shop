@@ -15,7 +15,7 @@ public sealed record AdminVariantBody(int Id, string Sku, long Price, long? Comp
 
 public sealed record AdminImageBody(int Id, string Url, string Alt, int SortOrder);
 
-public sealed record AdminProductBody(int Id, string Slug, string Name, string Status, AdminVariantBody[] Variants, AdminImageBody[] Images);
+public sealed record AdminProductBody(int Id, string Slug, string Name, string Status, AdminVariantBody[] Variants, AdminImageBody[] Images, string? SearchKeywords = null);
 
 public sealed record PublicImageBody(string Url, string Alt);
 

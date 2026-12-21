@@ -87,6 +87,7 @@ public static class DependencyInjection
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IReportsService, Shop.Infrastructure.Orders.ReportsService>();
         services.AddScoped<IShopActivityService, ShopActivityService>();
+        services.AddScoped<IConsultationService, ConsultationService>();
         services.Configure<CheckoutOptions>(configuration.GetSection(CheckoutOptions.SectionName));
         services.Configure<StoreDefaultsOptions>(configuration.GetSection(StoreDefaultsOptions.SectionName));
         services.AddSingleton<StoreSettingsProvider>();

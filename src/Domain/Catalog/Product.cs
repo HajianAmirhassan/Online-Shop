@@ -22,6 +22,7 @@ public sealed class Product
     public const int NameMaxLength = 200;
     public const int DescriptionMaxLength = 10_000;
     public const int SearchKeyMaxLength = 400;
+    public const int SearchKeywordsMaxLength = 400;
 
     private Product()
     {
@@ -36,6 +37,7 @@ public sealed class Product
 
     /// <summary><see cref="PersianText.SearchKey"/> of name + brand name; what <c>q</c> is matched against.</summary>
     public string SearchKey { get; private set; }
+    public string? SearchKeywords { get; private set; }
 
     public string? Description { get; private set; }
     public ProductStatus Status { get; private set; }
@@ -84,6 +86,18 @@ public sealed class Product
     {
         var key = PersianText.SearchKey($"{Name} {brandName}");
         SearchKey = key.Length <= SearchKeyMaxLength ? key : key[..SearchKeyMaxLength];
+    }
+
+    public void SetSearchKeywords(string keywords, DateTime utcNow)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(keywords.Length, SearchKeywordsMaxLength);
+        var normalized = PersianText.SearchKey(keywords.Replace(',', ' ').Replace('،', ' '));
+        var value = normalized.Length == 0 ? null : normalized;
+        if (SearchKeywords != value)
+        {
+            SearchKeywords = value;
+            Touch(utcNow);
+        }
     }
 
     public void Touch(DateTime utcNow) => UpdatedAtUtc = utcNow;

@@ -23,6 +23,7 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<ConsultationRequest> ConsultationRequests => Set<ConsultationRequest>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Product> Products => Set<Product>();
@@ -96,6 +97,14 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
             activity.Property(a => a.Kind).HasMaxLength(20).IsUnicode(false);
             activity.Property(a => a.SearchTerm).HasMaxLength(60);
             activity.HasIndex(a => a.AtUtc);
+        });
+        builder.Entity<ConsultationRequest>(request =>
+        {
+            request.Property(r => r.FullName).HasMaxLength(ConsultationRequest.NameMaxLength);
+            request.Property(r => r.Mobile).HasMaxLength(11).IsUnicode(false);
+            request.Property(r => r.Details).HasMaxLength(ConsultationRequest.DetailsMaxLength);
+            request.Property(r => r.RowVersion).IsRowVersion();
+            request.HasIndex(r => new { r.Status, r.CreatedAtUtc });
         });
 
         builder.ApplyConfigurationsFromAssembly(typeof(ShopDbContext).Assembly);

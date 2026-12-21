@@ -313,6 +313,13 @@
         ],
         "type": "object"
       },
+      "ConsultationStatus": {
+        "enum": [
+          "new",
+          "contacted",
+          "closed"
+        ]
+      },
       "CreateAttributeRequest": {
         "properties": {
           "code": {
@@ -381,6 +388,25 @@
           "excerpt",
           "body",
           "publish"
+        ],
+        "type": "object"
+      },
+      "CreateConsultationRequest": {
+        "properties": {
+          "details": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "mobile": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullName",
+          "mobile",
+          "details"
         ],
         "type": "object"
       },
@@ -778,6 +804,12 @@
             "type": "string"
           },
           "path": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "searchKeywords": {
             "type": [
               "null",
               "string"
@@ -1473,6 +1505,22 @@
         },
         "required": [
           "quantity"
+        ],
+        "type": "object"
+      },
+      "UpdateConsultationRequest": {
+        "properties": {
+          "rowVersion": {
+            "format": "byte",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConsultationStatus"
+          }
+        },
+        "required": [
+          "status",
+          "rowVersion"
         ],
         "type": "object"
       },
@@ -2476,6 +2524,88 @@
         },
         "tags": [
           "Admin catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/consultations": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin consultations"
+        ]
+      }
+    },
+    "/api/v1/admin/consultations/{id}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConsultationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin consultations"
         ]
       }
     },
@@ -6303,6 +6433,35 @@
         ]
       }
     },
+    "/api/v1/store/consultations": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConsultationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Store"
+        ]
+      }
+    },
     "/api/v1/store/orders": {
       "post": {
         "requestBody": {
@@ -6505,6 +6664,9 @@
     },
     {
       "name": "Admin catalog import and export"
+    },
+    {
+      "name": "Admin consultations"
     },
     {
       "name": "Admin content"

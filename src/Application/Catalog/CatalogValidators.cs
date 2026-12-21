@@ -99,6 +99,7 @@ public sealed class ProductRequestValidator : AbstractValidator<ProductRequest>
         RuleFor(x => x.CategoryId).GreaterThan(0);
         RuleFor(x => x.Name).PersianName(Product.NameMaxLength);
         RuleFor(x => x.Description).MaximumLength(Product.DescriptionMaxLength);
+        RuleFor(x => x.SearchKeywords).MaximumLength(Product.SearchKeywordsMaxLength);
         RuleFor(x => x.Status).IsInEnum();
         RuleFor(x => x.Slug).ValidSlug().When(x => x.Slug is not null);
         RuleForEach(x => x.Variants).SetValidator(new VariantRequestValidator());

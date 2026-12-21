@@ -5,6 +5,7 @@ using Shop.Application.Admin;
 using Shop.Application.Catalog;
 using Shop.Application.Common;
 using Shop.Domain.Catalog;
+using Shop.Domain.Customers;
 using Shop.Domain.Inventory;
 using Shop.Domain.Orders;
 using Shop.Domain.Reviews;
@@ -155,7 +156,11 @@ internal sealed class DashboardService(ShopDbContext db, TimeProvider clock, ICu
             ? await db.Products.CountAsync(p => p.Status == ProductStatus.Draft, ct)
             : null;
 
-        return new DashboardDto(orders, reportsCard, pendingReviews, lowStock, draftProducts);
+        int? newConsultations = currentUser.HasPermission(Permissions.OrdersView)
+            ? await db.ConsultationRequests.CountAsync(r => r.Status == ConsultationStatus.New, ct)
+            : null;
+
+        return new DashboardDto(orders, reportsCard, pendingReviews, lowStock, draftProducts, newConsultations);
     }
 }
 

@@ -17,7 +17,8 @@ public sealed record DashboardLowStockDto(int Count, int Threshold);
 /// admin page.
 /// </summary>
 public sealed record DashboardDto(
-    DashboardOrdersDto? Orders, DashboardReportsDto? Reports, int? PendingReviews, DashboardLowStockDto? LowStock, int? DraftProducts);
+    DashboardOrdersDto? Orders, DashboardReportsDto? Reports, int? PendingReviews, DashboardLowStockDto? LowStock, int? DraftProducts,
+    int? NewConsultations = null);
 
 public interface IDashboardService
 {

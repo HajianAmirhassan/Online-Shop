@@ -51,6 +51,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(x => x.Name).IsRequired().HasMaxLength(Product.NameMaxLength);
         builder.Property(x => x.Slug).IsRequired().HasMaxLength(Slug.MaxLength).IsUnicode(false);
         builder.Property(x => x.SearchKey).IsRequired().HasMaxLength(Product.SearchKeyMaxLength);
+        builder.Property(x => x.SearchKeywords).HasMaxLength(Product.SearchKeywordsMaxLength);
         builder.Property(x => x.Description).HasMaxLength(Product.DescriptionMaxLength);
         builder.Property(x => x.ViewCount).HasDefaultValue(0L);
         builder.Property(x => x.CreatedAtUtc).HasColumnType("datetime2");

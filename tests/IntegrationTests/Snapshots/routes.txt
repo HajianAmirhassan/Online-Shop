@@ -16,6 +16,7 @@ GET /api/v1/admin/brands | auth: Catalog.View+authenticated | - | rate: - | -
 GET /api/v1/admin/catalog/export | auth: Catalog.Export+authenticated | - | rate: - | -
 GET /api/v1/admin/catalog/template | auth: Catalog.Import+authenticated | - | rate: - | -
 GET /api/v1/admin/categories | auth: Catalog.View+authenticated | - | rate: - | -
+GET /api/v1/admin/consultations | auth: Orders.View+authenticated | - | rate: - | -
 GET /api/v1/admin/content-pages | auth: Content.View+authenticated | - | rate: - | -
 GET /api/v1/admin/content-pages/{slug} | auth: Content.View+authenticated | - | rate: - | -
 GET /api/v1/admin/content-pages/{slug}/audit | auth: Content.View+authenticated | - | rate: - | -
@@ -117,6 +118,7 @@ POST /api/v1/auth/register | auth:  | anonymous | rate: auth | -
 POST /api/v1/store/activity | auth:  | anonymous | rate: store-activity | storefront
 POST /api/v1/store/cart/discount | auth:  | anonymous | rate: store-discount | storefront
 POST /api/v1/store/cart/items | auth:  | anonymous | rate: store-cart | storefront
+POST /api/v1/store/consultations | auth:  | anonymous | rate: store-consultation | storefront
 POST /api/v1/store/orders | auth:  | anonymous | rate: store-order | storefront
 POST /api/v1/store/orders/{token:length(43)}/transfer-reference | auth:  | anonymous | rate: store-lookup | storefront
 POST /api/v1/store/products/{slug}/view | auth:  | anonymous | rate: store-product-view | storefront
@@ -125,6 +127,7 @@ PUT /api/v1/admin/attributes/{id:int} | auth: Catalog.Update+authenticated | - |
 PUT /api/v1/admin/blog/{id:int} | auth: Blog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/brands/{id:int} | auth: Catalog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/categories/{id:int} | auth: Catalog.Update+authenticated | - | rate: - | -
+PUT /api/v1/admin/consultations/{id:int} | auth: Orders.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/content-pages/{slug} | auth: Content.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/discounts/{id:int} | auth: Discounts.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/orders/draft/items/{variantId:int} | auth: Orders.Create+authenticated | - | rate: - | -

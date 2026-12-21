@@ -344,7 +344,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
 
         foreach (var token in filter.Tokens)
         {
-            query = query.Where(p => p.SearchKey.Contains(token));
+            query = query.Where(p => p.SearchKey.Contains(token) || (p.SearchKeywords != null && p.SearchKeywords.Contains(token)));
         }
 
         if (filter.FuzzyIds is { } fuzzyIds)

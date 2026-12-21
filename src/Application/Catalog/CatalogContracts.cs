@@ -158,7 +158,7 @@ public sealed record UpdateVariantRequest(
 /// <summary>Create: slug is set here only. Update: <see cref="Slug"/> and <see cref="Variants"/> are ignored.</summary>
 public sealed record ProductRequest(
     int CategoryId, int? BrandId, string Name, string? Slug, string? Description, ProductStatus Status,
-    IReadOnlyList<VariantRequest>? Variants, string? Path = null);
+    IReadOnlyList<VariantRequest>? Variants, string? Path = null, string? SearchKeywords = null);
 
 public sealed record ProductBatchUpdateItem(
     int Id, int CategoryId, int? BrandId, string Name, string? Description, ProductStatus Status);
@@ -195,7 +195,7 @@ public sealed record AdminProductDto(
     DateTime UpdatedAtUtc,
     IReadOnlyList<AdminVariantDto> Variants,
     IReadOnlyList<AdminImageDto> Images,
-    IReadOnlyList<AdminAttributeValueDto> Attributes);
+    IReadOnlyList<AdminAttributeValueDto> Attributes, string? SearchKeywords = null);
 
 public sealed record AdminLowStockVariantDto
 {

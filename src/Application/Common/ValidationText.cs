@@ -61,6 +61,8 @@ public static class ValidationText
         ["CompareAtPrice"] = "api.field.compare-at-price",
         ["CurrentPassword"] = "api.field.current-password",
         ["Description"] = "api.field.description",
+        ["Details"] = "api.field.details",
+        ["SearchKeywords"] = "api.field.search-keywords",
         ["Email"] = "api.field.email",
         ["ExpectedTotal"] = "api.field.expected-total",
         ["FullName"] = "api.field.full-name",
