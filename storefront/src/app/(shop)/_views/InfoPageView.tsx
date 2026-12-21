@@ -10,6 +10,7 @@ import { getEntitySeo } from '@/lib/entity-seo';
 import { seoDefaults } from '@/lib/site-config';
 import { getStoreInfo } from '@/lib/store-info';
 import styles from './info-page.module.css';
+import { ConsultationForm } from './ConsultationForm';
 
 type Props = { slug: InfoSlug };
 
@@ -92,6 +93,7 @@ export async function InfoPageView({ slug }: Props) {
           )}
         </>
       )}
+      {slug === 'contact' && <ConsultationForm />}
     </div>
   );
 }

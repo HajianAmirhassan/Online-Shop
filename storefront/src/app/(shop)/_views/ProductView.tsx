@@ -31,6 +31,8 @@ import { formatNumber } from '@/lib/format';
 import { reviewMessages } from '@/lib/review-messages';
 import styles from './ProductView.module.css';
 import { ProductViewCounter } from './ProductViewCounter';
+import { getContentPage } from '@/lib/content';
+import { t } from '@/lib/i18n/texts';
 
 type Props = { slug: string; searchParams: SearchParams };
 
@@ -106,7 +108,7 @@ function specRows(product: ProductDetailDto, variant: VariantDto | null): SpecRo
 }
 
 export async function ProductView({ slug, searchParams }: Props) {
-  const [product, seo, reviews, storeInfo, { badges }] = await Promise.all([getProduct(slug), getEntitySeo('product', slug), getProductReviews(slug), getStoreInfo(), getSiteConfig()]);
+  const [product, seo, reviews, storeInfo, { badges }, contactPage] = await Promise.all([getProduct(slug), getEntitySeo('product', slug), getProductReviews(slug), getStoreInfo(), getSiteConfig(), getContentPage('contact')]);
   if (!product) notFound();
 
   const basePath = product.path;
@@ -218,6 +220,7 @@ export async function ProductView({ slug, searchParams }: Props) {
           <CompareButton slug={product.slug} returnTo={basePath} />
 
           {!archived && <ProductAssurances info={storeInfo} badges={badges} paths={[product.path, ...product.breadcrumb.map((entry) => entry.path).reverse()]} />}
+          {contactPage && <Link href={`${contactPage.path}#consultation`}>{t('shop.consultation-title')}</Link>}
 
           <section aria-labelledby="specs" className={`ui-stack ${styles.specs}`}>
             <h2 id="specs" className="ui-heading-4">
