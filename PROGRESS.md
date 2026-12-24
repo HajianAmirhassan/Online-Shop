@@ -24,6 +24,7 @@ Update this file in the same commit as each item.
 
 - 2026-12-24: Maintenance mode serves a standalone HTTP 503 during API outages. Regression coverage checks the response body and retry and cache headers.
 - 2026-12-24: Pickup checkout accepts contact details alone with JavaScript disabled and ignores a postal code left over from shipping on phone orders. Browser and API regressions cover both paths.
+- 2026-12-24: Cart writes serialize per cart and commit quantity and activity together. A concurrent-add regression verifies the final quantity and which requests were capped.
 
 ## Decisions (approved 2026-10-21)
 

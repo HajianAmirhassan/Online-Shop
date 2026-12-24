@@ -27,8 +27,8 @@ internal sealed class CartService(
         var now = clock.GetUtcNow().UtcDateTime;
         if (cart.LastActivityAtUtc < now.AddDays(-1))
         {
-            cart.Touch(now);
-            await db.SaveChangesAsync(ct);
+            await db.Carts.Where(c => c.Id == cart.Id && c.LastActivityAtUtc < now.AddDays(-1))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(c => c.LastActivityAtUtc, now), ct);
         }
 
         return await BuildAsync(cart, ct);
@@ -62,8 +62,10 @@ internal sealed class CartService(
             return Error.Conflict("variant_unavailable", "api.error.cart-product-unavailable");
         }
 
+        var max = info.MaxQuantity((await settings.GetAsync(ct)).MaxQuantityPerLine);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var cart = await CartStore.FindAsync(db, token, clock, ct, forUpdate: true);
         var now = clock.GetUtcNow().UtcDateTime;
-        var cart = await CartStore.FindAsync(db, token, clock, ct);
         string? newToken = null;
         if (cart is null)
         {
@@ -82,50 +84,39 @@ internal sealed class CartService(
             return Error.Conflict("cart_full", "api.error.cart-full");
         }
 
-        var max = info.MaxQuantity((await settings.GetAsync(ct)).MaxQuantityPerLine);
         var wanted = (line?.Quantity ?? 0) + request.Quantity;
         var quantity = Math.Min(wanted, max);
-        var clamped = wanted > quantity;
         if (line is null)
         {
             cart.Items.Add(CartItem.Create(request.VariantId, quantity, info.Price));
         }
         else
         {
-            var updated = await db.CartItems
-                .Where(i => i.CartId == cart.Id && i.VariantId == request.VariantId)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(i => i.Quantity, i => i.Quantity + request.Quantity > max ? max : i.Quantity + request.Quantity)
-                    .SetProperty(i => i.SeenPrice, info.Price), ct);
-            if (updated == 0)
-            {
-                return Error.Conflict("concurrent_update", "api.error.cart-concurrent-update");
-            }
-
-            await db.Entry(line).ReloadAsync(ct);
-            quantity = line.Quantity;
-            clamped = wanted > quantity;
+            line.Set(quantity, info.Price);
         }
 
         cart.Touch(now);
         try
         {
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex, "UX_CartItems_CartId_VariantId"))
         {
             return Error.Conflict("concurrent_update", "api.error.cart-concurrent-update");
         }
 
-        return new CartMutationDto(newToken, await BuildAsync(cart, ct), Clamped: clamped);
+        return new CartMutationDto(newToken, await BuildAsync(cart, ct), Clamped: wanted > quantity);
     }
 
     public async Task<Result<CartMutationDto>> SetQuantityAsync(string? token, int variantId, int quantity, CancellationToken ct)
     {
-        var cart = await CartStore.FindAsync(db, token, clock, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var cart = await CartStore.FindAsync(db, token, clock, ct, forUpdate: true);
         var line = cart?.Items.FirstOrDefault(i => i.VariantId == variantId);
         if (cart is null || line is null)
         {
+            await tx.CommitAsync(ct);
             return new CartMutationDto(null, await BuildAsync(cart, ct), Clamped: false);
         }
 
@@ -150,12 +141,14 @@ internal sealed class CartService(
 
         cart.Touch(clock.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return new CartMutationDto(null, await BuildAsync(cart, ct), clamped);
     }
 
     public async Task<Result<CartDto>> ApplyDiscountAsync(string? token, string code, CancellationToken ct)
     {
-        var cart = await CartStore.FindAsync(db, token, clock, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var cart = await CartStore.FindAsync(db, token, clock, ct, forUpdate: true);
         if (cart is null || cart.Items.Count == 0)
         {
             return Error.Conflict("cart_empty", "api.error.cart-empty");
@@ -171,12 +164,14 @@ internal sealed class CartService(
         cart.ApplyDiscount(normalized);
         cart.Touch(clock.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await BuildAsync(cart, ct);
     }
 
     public async Task<CartDto> RemoveDiscountAsync(string? token, CancellationToken ct)
     {
-        var cart = await CartStore.FindAsync(db, token, clock, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var cart = await CartStore.FindAsync(db, token, clock, ct, forUpdate: true);
         if (cart is not null && cart.DiscountCode is not null)
         {
             cart.RemoveDiscount();
@@ -184,6 +179,7 @@ internal sealed class CartService(
             await db.SaveChangesAsync(ct);
         }
 
+        await tx.CommitAsync(ct);
         return await BuildAsync(cart, ct);
     }
 

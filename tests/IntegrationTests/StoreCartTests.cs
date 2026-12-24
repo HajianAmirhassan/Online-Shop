@@ -58,6 +58,22 @@ public sealed class StoreCartTests(ApiFixture fixture) : StoreTestBase(fixture)
     }
 
     [Fact]
+    public async Task AddItem_ConcurrentRequests_ReportWhichAddsWereClamped()
+    {
+        var variant = await CreateVariantAsync(await LoginAdminAsync(), 100_000, 10);
+        var shopper = NewShopper();
+        Assert.Equal(HttpStatusCode.OK, (await shopper.AddAsync(variant, 8)).StatusCode);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => shopper.AddAsync(variant, 2)));
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        var mutations = await Task.WhenAll(responses.Select(Shopper.ReadAsync<CartMutationBody>));
+
+        Assert.Single(mutations, mutation => !mutation.Clamped);
+        Assert.All(mutations, mutation => Assert.Equal(10, Assert.Single(mutation.Cart.Lines).Quantity));
+        Assert.Equal(10, Assert.Single((await shopper.CartAsync()).Lines).Quantity);
+    }
+
+    [Fact]
     public async Task AddItem_ClampsToStock_AndToTheConfiguredMaximum()
     {
         var admin = await LoginAdminAsync();

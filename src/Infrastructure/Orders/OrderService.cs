@@ -62,7 +62,7 @@ internal sealed class OrderService(
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-        // Lock order is fixed (key, ip, mobile) so concurrent checkouts can never deadlock on these. Equal idempotency keys
+        // Lock order is fixed (key, cart, ip, mobile). Equal idempotency keys
         // serialise on the first lock, so the second one finds the first one's order instead of racing for the stock.
         await LockAsync($"order-key:{context.IdempotencyKey:N}", ct);
         var replay = await ReplayAsync(context.IdempotencyKey, ct);
@@ -71,7 +71,7 @@ internal sealed class OrderService(
             return replay;
         }
 
-        var cart = await CartStore.FindAsync(db, context.CartToken, clock, ct);
+        var cart = await CartStore.FindAsync(db, context.CartToken, clock, ct, forUpdate: true);
         if (cart is null || cart.Items.Count == 0)
         {
             return Error.Conflict("cart_empty", "api.error.cart-empty");
