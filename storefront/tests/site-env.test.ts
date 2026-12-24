@@ -4,11 +4,41 @@ import robots from '../src/app/robots';
 import { productionEnvProblems, requireProductionEnv, siteEnv, isProductionSite } from '../src/lib/site-env';
 import { securityHeaders } from '../src/lib/security-headers';
 import { proxy } from '../src/proxy';
+import shopTexts from '../src/lib/i18n/defaults.shop.json';
 import nextConfig from '../next.config';
 
 afterEach(() => vi.unstubAllEnvs());
 
 const GOOD = { SITE_ENV: 'production', NEXT_PUBLIC_SITE_URL: 'https://shop.example.ir', API_BASE_URL: 'http://127.0.0.1:5167' };
+
+describe('maintenance mode during an API outage', () => {
+  it('serves the maintenance document and headers without fetching the API or rendering a shop route', async () => {
+    vi.stubEnv('MAINTENANCE', '1');
+    vi.stubEnv('SITE_ENV', 'production');
+    vi.stubEnv('API_BASE_URL', 'http://127.0.0.1:5167');
+    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('API offline'));
+    try {
+      for (const path of ['/', '/maintenance', '/checkout']) {
+        const response = await proxy(new NextRequest(`https://shop.example.ir${path}`));
+        expect(response.status).toBe(503);
+        expect(response.headers.get('retry-after')).toBe('600');
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+        expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+        const body = await response.text();
+        expect(body).toContain(shopTexts['shop.maintenance-title']);
+        expect(body).toContain(shopTexts['shop.maintenance-text']);
+      }
+
+      const head = await proxy(new NextRequest('https://shop.example.ir/', { method: 'HEAD' }));
+      expect(head.status).toBe(503);
+      expect(await head.text()).toBe('');
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+});
 
 describe('siteEnv', () => {
   it.each([

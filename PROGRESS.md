@@ -22,6 +22,8 @@ Update this file in the same commit as each item.
 - 2026-12-10: Stabilize discount browser coverage by waiting for the applied code to render instead of sampling before the server action finishes; remove trailing stylesheet whitespace.
 - 2026-12-10: Release verification: all 31 browser scenarios passed across the complete run and targeted reruns on isolated LocalDB with Microsoft Edge; axe checks included admin reports, discounts and phone-order confirmation. Build/typecheck, 505 unit, 572 integration, 429 frontend tests, i18n sync and npm audit passed. A fresh five-run Lighthouse before/after comparison was not performed in this commit session.
 
+- 2026-12-24: Maintenance mode serves a standalone HTTP 503 during API outages. Regression coverage checks the response body and retry and cache headers.
+
 ## Decisions (approved 2026-10-21)
 
 - Slugs: English, lowercase, hyphenated (`/product/led-bulb-9w-e27-warm`). Immutable: set on create, never edited in the MVP (so no redirect table is needed yet).
