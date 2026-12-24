@@ -29,9 +29,15 @@ internal sealed class OrderService(
             return Error.Validation(new Dictionary<string, string[]> { ["paymentMethod"] = ["api.error.order-payment-method-inactive"] });
         }
 
-        if (!IranianMobile.TryNormalize(request.Mobile, out var mobile) || !PostalCodes.TryNormalize(request.PostalCode, out var postalCode))
+        if (!IranianMobile.TryNormalize(request.Mobile, out var mobile))
         {
-            return Error.Validation(new Dictionary<string, string[]> { ["mobile"] = ["api.error.order-mobile-or-postal-invalid"] });
+            return Error.Validation(new Dictionary<string, string[]> { ["mobile"] = ["api.validation.order-mobile"] });
+        }
+
+        var postalCode = string.Empty;
+        if (request.FulfillmentMethod == FulfillmentMethod.Shipping && !PostalCodes.TryNormalize(request.PostalCode, out postalCode))
+        {
+            return Error.Validation(new Dictionary<string, string[]> { ["postalCode"] = ["api.validation.order-postal-code"] });
         }
 
         var ip = string.IsNullOrWhiteSpace(context.ClientIp) ? UnknownIp : context.ClientIp;
@@ -136,7 +142,7 @@ internal sealed class OrderService(
             Tokens.New(), context.IdempotencyKey, request.PaymentMethod,
             PersianText.Normalize(request.FullName), mobile,
             pickup ? string.Empty : PersianText.Normalize(request.Province), pickup ? string.Empty : PersianText.Normalize(request.City),
-            pickup ? string.Empty : PersianText.NormalizeLetters(request.Address), pickup ? string.Empty : postalCode,
+            pickup ? string.Empty : PersianText.NormalizeLetters(request.Address), postalCode,
             request.Note is null ? null : PersianText.NormalizeLetters(request.Note),
             ip, subtotal, shipping, discountCode, discountAmount,
             request.PaymentMethod == PaymentMethod.CardToCard ? new CardSnapshot(store.CardNumber, store.CardHolderName, store.BankName) : null,

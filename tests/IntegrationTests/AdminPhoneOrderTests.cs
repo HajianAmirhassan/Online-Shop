@@ -95,6 +95,35 @@ public sealed class AdminPhoneOrderTests(ApiFixture fixture) : StoreTestBase(fix
     }
 
     [Fact]
+    public async Task Pickup_IgnoresPostalCodeLeftOverFromShipping()
+    {
+        var admin = await LoginAdminAsync();
+        var variant = await CreateVariantAsync(admin, 100_000, 5);
+        var draft = await AddDraftItemAsync(admin, null, variant, 1);
+        var response = await PlaceDraftAsync(admin, draft.NewToken, Guid.NewGuid(), new
+        {
+            fullName = "علی رضایی",
+            mobile = NewMobile(),
+            province = "تهران",
+            city = "تهران",
+            address = "خیابان ولیعصر، پلاک ۱۲",
+            postalCode = "123",
+            paymentMethod = "cardToCard",
+            fulfillmentMethod = "pickup",
+            expectedTotal = draft.Cart.Subtotal,
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var placed = await Shopper.ReadAsync<PlacedBody>(response);
+        var order = await GetOrderAsync(NewShopper(), placed.AccessToken);
+        Assert.Equal(0, order.ShippingFee);
+        Assert.Equal(string.Empty, order.PostalCode);
+        Assert.Equal(string.Empty, order.Address);
+        Assert.Equal(string.Empty, order.Province);
+        Assert.Equal(string.Empty, order.City);
+    }
+
+    [Fact]
     public async Task BypassesTheUnpaidLimit_ButAGuestOrderOfTheSameMobileStillCounts()
     {
         var admin = await LoginAdminAsync();

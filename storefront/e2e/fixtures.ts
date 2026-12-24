@@ -8,7 +8,7 @@ import { expect, test as base } from '@playwright/test';
 export const test = base.extend<{ watch: void; provokesCspViolation: boolean }>({
   provokesCspViolation: [false, { option: true }],
   watch: [
-    async ({ page, provokesCspViolation }, use) => {
+    async ({ page, javaScriptEnabled, provokesCspViolation }, use) => {
       const problems: string[] = [];
       await page.addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (event) => {
@@ -24,6 +24,7 @@ export const test = base.extend<{ watch: void; provokesCspViolation: boolean }>(
         if (/Error with Permissions-Policy header/i.test(text)) problems.push(text);
       });
       page.on('requestfailed', (request) => {
+        if (javaScriptEnabled === false && request.resourceType() === 'script') return;
         if (['script', 'stylesheet', 'font', 'image'].includes(request.resourceType()) && request.url().startsWith('http://localhost')) {
           problems.push(`failed ${request.resourceType()}: ${request.url()} ${request.failure()?.errorText ?? ''}`);
         }
