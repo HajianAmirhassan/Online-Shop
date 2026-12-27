@@ -8,6 +8,7 @@ import { adminMessages } from '@/lib/admin/messages';
 import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import type { CartDto } from '@/lib/store-types';
+import { deliveryFee } from '@/lib/shipping';
 import {
   addDraftItemAction,
   applyDraftDiscountAction,
@@ -38,7 +39,7 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
   const [fulfillmentMethod, setFulfillmentMethod] = useState<'shipping' | 'pickup'>('shipping');
   const needsAddress = fulfillmentMethod === 'shipping';
   // Same rule as the server (OrderPricing): no shipping fee for cash on delivery or pickup.
-  const shippingFee = paymentMethod === 'cashOnDelivery' || !needsAddress ? 0 : cart.shippingFee;
+  const shippingFee = deliveryFee(cart, province, city, paymentMethod, fulfillmentMethod);
   const total = cart.total - cart.shippingFee + shippingFee;
 
   function applyOutcome(outcome: { ok: true; value: CartDto } | { ok: false; message: string }) {

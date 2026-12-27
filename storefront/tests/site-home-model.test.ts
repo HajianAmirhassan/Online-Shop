@@ -30,7 +30,7 @@ describe('home block model', () => {
     expect(state).toHaveLength(5);
     expect(state[1].type === 'categoryTiles' && state[1].data.items[0].label).toBe('');
     expect(state[4].type === 'banner' && state[4].data.link).toBe('');
-    expect(toPayload(state)).toEqual(stored);
+    expect(toPayload(state)).toEqual({ ...stored, layoutVersion: 1 });
   });
 
   it('keeps an entity link and drops the typed URL it replaces; a typed link has no entity', () => {
@@ -42,7 +42,7 @@ describe('home block model', () => {
     };
     const state = fromPayload(payload);
     expect(state[0].type === 'hero' && state[0].data.slides[0].entity).toEqual({ type: 'category', id: 5 });
-    expect(toPayload(state)).toEqual(payload);
+    expect(toPayload(state)).toEqual({ ...payload, layoutVersion: 1 });
   });
 
   it('drops unknown block types and tolerates a missing payload', () => {

@@ -52,14 +52,14 @@ internal sealed class CatalogSearchIndex(IServiceScopeFactory scopes, IRouteTabl
                 .Where(p => p.Status == ProductStatus.Published && p.Variants.Any(v => v.IsActive))
                 .Select(p => new
                 {
-                    p.Id, p.Slug, p.Name, p.SearchKey,
+                    p.Id, p.Slug, p.Name, Key = p.SearchKey + " " + (p.SearchKeywords ?? ""),
                     Price = p.Variants.Where(v => v.IsActive).Min(v => v.Price),
                     Image = p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.Path).FirstOrDefault(),
                 }).ToListAsync(ct);
             var categories = await db.Categories.AsNoTracking().Where(c => c.IsActive).Select(c => new { c.Id, c.Slug, c.Name }).ToListAsync(ct);
 
             var snapshot = new Snapshot(
-                products.Select(p => new Entry(p.Id, p.Slug, p.Name, p.SearchKey, Words(p.SearchKey), p.Price, p.Image)).ToArray(),
+                products.Select(p => new Entry(p.Id, p.Slug, p.Name, p.Key, Words(p.Key), p.Price, p.Image)).ToArray(),
                 categories.Select(c => new Entry(c.Id, c.Slug, c.Name, PersianText.SearchKey(c.Name), Words(PersianText.SearchKey(c.Name)), 0, null)).ToArray());
             _snapshot = snapshot;
             _builtVersion = wanted; // a change during the build leaves the version ahead, so the next query rebuilds again

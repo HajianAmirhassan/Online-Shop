@@ -6,9 +6,10 @@
 }
 
 .root :global(.ui-control) {
+  padding-inline-start: var(--space-4);
   padding-inline-end: calc(var(--control-height) + var(--space-1));
   border-radius: var(--radius-full);
-  background: var(--color-surface-muted);
+  background: color-mix(in srgb, var(--color-surface) 38%, var(--color-surface-muted));
 }
 
 .root :global(.ui-control):focus-visible {

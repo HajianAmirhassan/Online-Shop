@@ -11,18 +11,24 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { TrustBadges } from '@/components/TrustBadges';
 import { ANNOUNCEMENT_COOKIE, isAnnouncementDismissed } from '@/lib/announcement';
 import { getCategoryTree } from '@/lib/catalog';
-import { getInfoLinks } from '@/lib/content';
+import { getContentPages, getInfoLinks } from '@/lib/content';
+import { getEntitySeo } from '@/lib/entity-seo';
 import { messages } from '@/lib/messages';
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo';
 import { buildMenu } from '@/lib/site-menu';
 import { SOCIAL_PLATFORMS, getPreviewConfig, getSiteConfig } from '@/lib/site-config';
 import { getCartCount } from '@/lib/store';
 import { getStoreInfo } from '@/lib/store-info';
+import { isWithinSiteSchedule } from '@/lib/site-schedule';
 
 /** The public shop's header, footer and structured data around a page. The admin panel has its own shell. */
 export async function ShopChrome({ children }: { children: ReactNode }) {
   const [categories, config, preview] = await Promise.all([getCategoryTree(), getSiteConfig(), getPreviewConfig()]);
-  const [cartCount, info, infoLinks] = await Promise.all([getCartCount(), getStoreInfo(), getInfoLinks()]);
+  const [cartCount, info, infoLinks, pages] = await Promise.all([
+    getCartCount(), getStoreInfo(), getInfoLinks(), getContentPages().catch(() => []),
+  ]);
+  const returnPage = pages.find((page) => page.slug === 'returns' && page.isDraft === false);
+  const returnPolicyPath = returnPage && !(await getEntitySeo('contentPage', 'returns')).noIndex ? returnPage.path : null;
   const { seo, chrome, theme } = config;
 
   const categoryLinks = categories.map((c) => ({ label: c.name, href: c.path }));
@@ -39,11 +45,14 @@ export async function ShopChrome({ children }: { children: ReactNode }) {
   const sameAs = [...social.map((s) => s.href), ...(instagram ? [`https://www.instagram.com/${instagram}/`] : [])];
   const announcement = chrome.announcement;
   const compareCount = parseCompare((await cookies()).get(COMPARE_COOKIE)?.value).length;
-  const showAnnouncement = announcement.enabled && !isAnnouncementDismissed((await cookies()).get(ANNOUNCEMENT_COOKIE)?.value, announcement.text);
+  const showAnnouncement = announcement.enabled && (preview || (
+    isWithinSiteSchedule(announcement, Date.now()) &&
+    !isAnnouncementDismissed((await cookies()).get(ANNOUNCEMENT_COOKIE)?.value, announcement.text)
+  ));
 
   return (
     <>
-      <JsonLd data={{ ...organizationJsonLd({ logoUrl: theme.logo?.url, sameAs }), name: seo.siteName }} />
+      <JsonLd data={{ ...organizationJsonLd({ logoUrl: theme.logo?.url, sameAs, returnPolicyPath }), name: seo.siteName }} />
       <JsonLd data={{ ...websiteJsonLd(), name: seo.siteName }} />
       {preview && <PreviewBanner />}
       {/* Analytics: only with a configured id, never in a draft preview, started after the first interaction or idle time. */}

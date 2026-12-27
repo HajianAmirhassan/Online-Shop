@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Application.Blog;
+using Shop.Application.Site;
 using Shop.Domain.Security;
 
 namespace Shop.Api.Controllers;
@@ -9,8 +10,16 @@ namespace Shop.Api.Controllers;
 [Route("api/v1/admin/blog")]
 [Tags("Admin blog")]
 [Authorize]
-public sealed class AdminBlogController(IAdminBlogService blog) : ApiControllerBase
+public sealed class AdminBlogController(IAdminBlogService blog, ISiteLinkTargets links) : ApiControllerBase
 {
+    [HttpGet("catalog-targets")]
+    [Authorize(Policy = Permissions.BlogView)]
+    public async Task<IActionResult> CatalogTargets([FromQuery] string? type, [FromQuery] string? q, CancellationToken ct)
+    {
+        if (type is not ("category" or "product")) return BadRequest();
+        return Http(Results.Ok(await links.SearchAsync(type, q, ct)));
+    }
+
     [HttpGet]
     [Authorize(Policy = Permissions.BlogView)]
     public async Task<IActionResult> List(CancellationToken ct) =>

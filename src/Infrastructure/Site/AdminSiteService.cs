@@ -5,6 +5,7 @@ using Shop.Application.Catalog;
 using Shop.Application.Common;
 using Shop.Application.Site;
 using Shop.Domain.Site;
+using Shop.Domain.Routing;
 using Shop.Infrastructure.Catalog;
 using Shop.Infrastructure.Persistence;
 using Shop.Application.Translations;
@@ -87,6 +88,7 @@ internal sealed class AdminSiteService(
                 var references = SitePayloadValidator.CollectReferences(payload);
                 mediaIds.UnionWith(references.MediaIds);
                 linked.UnionWith(references.LinkEntities);
+                linked.UnionWith(references.ProductIds.Select(id => (RouteTargetTypes.Product, id)));
                 effective ??= payload;
             }
         }
@@ -104,8 +106,8 @@ internal sealed class AdminSiteService(
 
         return new SiteKindDto(
             kind.ToRoute(),
-            published is null ? null : new SitePublishedDto(published.Version ?? 0, ToElement(published.Payload), published.PublishedAtUtc ?? published.UpdatedAtUtc, NameOf(names, published.PublishedByUserId)),
-            draft is null ? null : new SiteDraftDto(ToElement(draft.Payload), draft.RowVersion, draft.UpdatedAtUtc, NameOf(names, draft.UpdatedByUserId)),
+            published is null ? null : new SitePublishedDto(published.Version ?? 0, EditorPayload(kind, published.Payload), published.PublishedAtUtc ?? published.UpdatedAtUtc, NameOf(names, published.PublishedByUserId)),
+            draft is null ? null : new SiteDraftDto(EditorPayload(kind, draft.Payload), draft.RowVersion, draft.UpdatedAtUtc, NameOf(names, draft.UpdatedByUserId)),
             history.Select(r => new SiteVersionInfoDto(r.Version!.Value, r.State.ToDb(), r.PublishedAtUtc, NameOf(names, r.PublishedByUserId))).ToList(),
             mediaMap,
             report)
@@ -130,6 +132,11 @@ internal sealed class AdminSiteService(
         return doc.RootElement.Clone();
     }
 
+    private static JsonElement EditorPayload(SiteKind kind, string json) =>
+        kind == SiteKind.Home && SiteJson.TryDeserialize(kind, json) is HomePayload home
+            ? ToElement(SiteJson.Serialize(SiteDefaults.UpgradeHomeLayout(home)))
+            : ToElement(json);
+
     // ---------------------------------------------------------------- draft
 
     public async Task<Result<SiteKindDto>> SaveDraftAsync(string kindText, SaveSiteDraftRequest request, CancellationToken ct)
@@ -139,7 +146,7 @@ internal sealed class AdminSiteService(
             return KindNotFound;
         }
 
-        var validated = await ValidateJsonAsync(kind, request.Payload, ct);
+        var validated = await ValidateJsonAsync(kind, request.Payload, ct, useSavedHomeOrder: true);
         if (validated.Error is { } error)
         {
             return error;
@@ -496,13 +503,17 @@ internal sealed class AdminSiteService(
 
     private sealed record Validated(string? Json, Error? Error);
 
-    private async Task<Validated> ValidateJsonAsync(SiteKind kind, JsonElement payload, CancellationToken ct)
+    private async Task<Validated> ValidateJsonAsync(SiteKind kind, JsonElement payload, CancellationToken ct, bool useSavedHomeOrder = false)
     {
         if (payload.ValueKind != JsonValueKind.Object || SiteJson.TryDeserialize(kind, payload) is not { } typed)
         {
             return new Validated(null, Invalid("payload", "api.validation.site-payload-structure"));
         }
 
+        if (useSavedHomeOrder && typed is HomePayload home)
+        {
+            typed = home with { LayoutVersion = HomePayload.CurrentLayoutVersion };
+        }
         var references = await LoadReferencesAsync(SitePayloadValidator.CollectReferences(typed), ct);
         var result = SitePayloadValidator.Validate(kind, typed, references);
         if (!result.IsValid)

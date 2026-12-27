@@ -120,7 +120,49 @@ public static class SiteDefaults
             Data = new TextBlockData { Heading = "چرا قصر روشنایی؟", Body = PromisesMarkdown },
         });
         blocks.Add(new HomeBlock { Id = Guid.NewGuid(), Type = "blogPosts", Enabled = true, Data = new BlogPostsData { Count = 4 } });
-        return new HomePayload { Blocks = blocks };
+        return UpgradeHomeLayout(new HomePayload { Blocks = blocks });
+    }
+
+    /// <summary>Make the old storefront's implicit order and sections explicit in legacy documents.</summary>
+    public static HomePayload UpgradeHomeLayout(HomePayload home)
+    {
+        if (home.LayoutVersion >= HomePayload.CurrentLayoutVersion)
+        {
+            return home;
+        }
+
+        var blocks = home.Blocks.OrderBy(block => block.Type switch
+        {
+            "hero" => 0,
+            "categoryTiles" => 1,
+            "text" or "features" => 2,
+            _ => 3,
+        }).ToList();
+        var collection = blocks.FindLastIndex(block => block.Enabled && block.Type == "categoryTiles");
+        if (collection >= 0)
+        {
+            blocks.InsertRange(collection + 1,
+            [
+                new HomeBlock
+                {
+                    Id = new Guid("35880dcb-2051-45f1-b653-11f24ed53c7a"), Type = "productRow",
+                    Data = new ProductRowData { Title = "محصولات منتخب", Source = "newest", Limit = 4, RequireImage = true, Link = "/search" },
+                },
+                new HomeBlock
+                {
+                    Id = new Guid("df15a00f-ef39-426a-b829-83e01d276902"), Type = "banner",
+                    Data = new BannerData
+                    {
+                        UseDefaultImage = true, Height = "lg", Alt = "لوستر کریستالی در فضای نشیمن کلاسیک",
+                        Title = "یک نور، یک حال‌وهوای تازه",
+                        Text = "نور مناسب، فقط فضا را روشن نمی‌کند؛ به بافت‌ها، رنگ‌ها و لحظه‌های خانه جان می‌دهد. مجموعه‌ها را ببینید و روشنایی متناسب با فضای خود را پیدا کنید.",
+                        Link = "/search", LinkLabel = "کشف مجموعه‌ها",
+                    },
+                },
+            ]);
+        }
+
+        return home with { LayoutVersion = HomePayload.CurrentLayoutVersion, Blocks = blocks };
     }
 
     public static object ForKind(SiteKind kind) => kind switch

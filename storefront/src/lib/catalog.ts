@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import type { ProductCardModel } from '@/components/ProductCard';
 import { apiGet, revalidate } from './api';
-import { OPTION_KEYS, type ListingState } from './listing';
+import { optionKeys, type ListingState } from './listing';
 
 /**
  * Catalog reads for the pages: API DTOs (`/api/v1/catalog/*`, see docs/06-catalog-design.md) mapped to the shapes
@@ -25,6 +25,7 @@ interface CategoryDetailDto extends CategoryLinkDto {
   description: string | null;
   parent: CategoryLinkDto | null;
   children: CategoryLinkDto[];
+  cover?: ImageDto | null;
 }
 
 interface ImageDto {
@@ -114,6 +115,7 @@ export interface Category {
   description: string;
   parent: CategoryLinkDto | null;
   children: CategoryLinkDto[];
+  cover?: ImageDto | null;
 }
 
 export interface ProductPage {
@@ -139,7 +141,7 @@ export function toProductCard(dto: ProductCardDto): ProductCardModel {
     compareAtPrice: dto.compareAtPrice,
     inStock: dto.inStock,
     imageUrl: dto.image?.url ?? null,
-    imageAlt: dto.image?.alt ?? dto.name,
+    imageAlt: dto.image?.alt.trim() || dto.name,
     singleVariantId: dto.singleVariantId ?? null,
     secondImageUrl: dto.secondImage?.url ?? null,
   };
@@ -178,7 +180,7 @@ export const getCategoryTree = cache(async (): Promise<CategoryTreeDto[]> =>
 
 export const getCategory = cache(async (slug: string): Promise<Category | null> => {
   const dto = await apiGet<CategoryDetailDto>(`/catalog/categories/${encodeURIComponent(slug)}`, revalidate.categories);
-  return dto && { slug: dto.slug, name: dto.name, path: dto.path, description: dto.description ?? '', parent: dto.parent, children: dto.children };
+  return dto && { slug: dto.slug, name: dto.name, path: dto.path, description: dto.description ?? '', parent: dto.parent, children: dto.children, cover: dto.cover };
 });
 
 export interface ProductQuery {
@@ -201,7 +203,7 @@ export function productListPath({ category, q, page = 1, pageSize = PAGE_SIZE, i
   if (category) params.set('category', category);
   const query = q?.trim().slice(0, Q_MAX_LENGTH);
   if (query) params.set('q', query);
-  for (const key of OPTION_KEYS) {
+  for (const key of optionKeys(listing?.options ?? {})) {
     const values = listing?.options[key] ?? [];
     if (values.length > 0) params.set(key, values.join(','));
   }

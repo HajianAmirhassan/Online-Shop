@@ -6,6 +6,8 @@ import { CART_COOKIE, cartCookieOptions } from '@/lib/cart-cookie';
 import { cartErrorKey, parseQuantity, parseVariantId } from '@/lib/cart-input';
 import { storeFetch } from '@/lib/store-api';
 import type { CartDto, CartMutationDto } from '@/lib/store-types';
+import { recordShopActivity } from '@/lib/shop-activity';
+import { after } from 'next/server';
 
 /**
  * Cart mutations. Plain `<form action>` targets: they work without JavaScript (a normal POST, then a redirect), and Next
@@ -22,6 +24,7 @@ async function mutate(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: un
   // New cart → remember its token; existing cart → push the cookie's 30-day expiry forward.
   const active = result.body.newToken ?? token;
   if (active) jar.set(CART_COOKIE, active, cartCookieOptions());
+  if (method === 'POST' && path === '/cart/items') after(() => recordShopActivity('addToCart'));
   redirect(result.body.clamped ? '/cart?notice=clamped' : '/cart');
 }
 
@@ -46,6 +49,7 @@ export async function quickAddToCartAction(variantId: number): Promise<{ ok: boo
 
   const active = result.body.newToken ?? token;
   if (active) jar.set(CART_COOKIE, active, cartCookieOptions());
+  after(() => recordShopActivity('addToCart'));
   return { ok: true };
 }
 

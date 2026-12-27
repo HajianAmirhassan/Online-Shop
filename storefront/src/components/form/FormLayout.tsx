@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { formMessages } from '@/lib/form-messages';
 
 /** A titled block of a form. `card` draws the bordered panel used for the big admin forms. */
-export function FormSection({ title, hint, card, children }: { title?: string; hint?: string; card?: boolean; children: ReactNode }) {
+export function FormSection({ id, title, hint, card, children }: { id?: string; title?: string; hint?: string; card?: boolean; children: ReactNode }) {
   return (
-    <section className={`ui-form-section ${card ? 'ui-form-section--card' : ''}`}>
+    <section id={id} className={`ui-form-section ${card ? 'ui-form-section--card' : ''}`}>
       {title && <h2 className="ui-form-section__title">{title}</h2>}
       {hint && <p className="ui-form-section__hint">{hint}</p>}
       {children}

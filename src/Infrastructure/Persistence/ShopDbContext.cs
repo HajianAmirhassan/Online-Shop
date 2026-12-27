@@ -23,9 +23,11 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<ConsultationRequest> ConsultationRequests => Set<ConsultationRequest>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ShopActivity> ShopActivities => Set<ShopActivity>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<AttributeDefinition> Attributes => Set<AttributeDefinition>();
@@ -90,6 +92,20 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
         builder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
 
         builder.HasSequence<int>("OrderNumbers").StartsAt(1001).IncrementsBy(1);
+        builder.Entity<ShopActivity>(activity =>
+        {
+            activity.Property(a => a.Kind).HasMaxLength(20).IsUnicode(false);
+            activity.Property(a => a.SearchTerm).HasMaxLength(60);
+            activity.HasIndex(a => a.AtUtc);
+        });
+        builder.Entity<ConsultationRequest>(request =>
+        {
+            request.Property(r => r.FullName).HasMaxLength(ConsultationRequest.NameMaxLength);
+            request.Property(r => r.Mobile).HasMaxLength(11).IsUnicode(false);
+            request.Property(r => r.Details).HasMaxLength(ConsultationRequest.DetailsMaxLength);
+            request.Property(r => r.RowVersion).IsRowVersion();
+            request.HasIndex(r => new { r.Status, r.CreatedAtUtc });
+        });
 
         builder.ApplyConfigurationsFromAssembly(typeof(ShopDbContext).Assembly);
     }

@@ -8,6 +8,7 @@ export interface StoreInfo {
   instagramHandle: string;
   shippingFlatFee: number;
   freeShippingThreshold: number | null;
+  hasCityShippingRules?: boolean;
   cardToCard: boolean;
   cashOnDelivery: boolean;
 }

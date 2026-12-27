@@ -20,6 +20,7 @@ internal sealed class BlogPostConfiguration : IEntityTypeConfiguration<BlogPost>
         builder.Property(x => x.CreatedAtUtc).HasColumnType("datetime2");
         builder.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2");
         builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.HasOne<Shop.Domain.Site.SiteMedia>().WithMany().HasForeignKey(x => x.CoverMediaId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("UX_BlogPosts_Slug");
         builder.HasIndex(x => new { x.IsPublished, x.PublishedAtUtc }).HasDatabaseName("IX_BlogPosts_IsPublished_PublishedAtUtc");

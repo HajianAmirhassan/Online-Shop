@@ -44,5 +44,14 @@ export function parseBadgesForm(formData: FormData): BadgesPayload {
   const enamad = { id: text(formData, 'enamad.id'), code: text(formData, 'enamad.code') };
   const samandehi = { id: text(formData, 'samandehi.id'), verifyCode: text(formData, 'samandehi.verifyCode'), logoCode: text(formData, 'samandehi.logoCode') };
   const empty = (values: Record<string, string>) => Object.values(values).every((v) => v === '');
-  return { enamad: empty(enamad) ? null : enamad, samandehi: empty(samandehi) ? null : samandehi };
+  return {
+    enamad: empty(enamad) ? null : enamad,
+    samandehi: empty(samandehi) ? null : samandehi,
+    productWarranty: text(formData, 'productWarranty'),
+    productInstallation: text(formData, 'productInstallation'),
+    productSupport: text(formData, 'productSupport'),
+    shippingEstimate: text(formData, 'shippingEstimate'),
+    pickupInstructions: text(formData, 'pickupInstructions'),
+    productRules: JSON.parse(text(formData, 'productRules') || '[]'),
+  };
 }

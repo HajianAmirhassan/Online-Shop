@@ -49,6 +49,10 @@ public sealed class AdminOrdersController(IAdminOrderService orders, IOrderServi
         [FromQuery] string? paymentStatus,
         [FromQuery] string? q,
         [FromQuery][ModelBinder(typeof(DocumentationOnlyModelBinder))] int? page,
+        [FromQuery(Name = "ref")] string? transferReference,
+        [FromQuery] string? period,
+        [FromQuery] string? fulfillment,
+        [FromQuery] string? order,
         CancellationToken ct)
     {
         if (!QueryBinding.TryGet(Request.Query, "page", out var pageValue))
@@ -56,12 +60,17 @@ public sealed class AdminOrdersController(IAdminOrderService orders, IOrderServi
             return BadRequest();
         }
 
-        if (!TryParseFilter<OrderStatus>(status, out var statusFilter) || !TryParseFilter<PaymentStatus>(paymentStatus, out var paymentFilter))
+        var newOnly = status == "new";
+        if (!TryParseFilter<OrderStatus>(newOnly ? null : status, out var statusFilter) ||
+            !TryParseFilter<PaymentStatus>(paymentStatus, out var paymentFilter) ||
+            !TryParseFilter<FulfillmentMethod>(fulfillment, out var fulfillmentFilter) ||
+            transferReference is not (null or "" or "0" or "1") || period is not (null or "" or "today") || order is not (null or "" or "oldest"))
         {
             return Http(Results.ValidationProblem(Messages.Resolve(new Dictionary<string, string[]> { ["filter"] = ["api.validation.order-filter"] }), title: ProblemText.BadRequest));
         }
 
-        return Http(Results.Ok(await orders.ListAsync(statusFilter, paymentFilter, q, pageValue ?? 1, ct)));
+        var filter = new AdminOrderFilter(statusFilter, paymentFilter, q, newOnly, transferReference == "1", period == "today", fulfillmentFilter, transferReference == "0", order == "oldest");
+        return Http(Results.Ok(await orders.ListAsync(filter, pageValue ?? 1, ct)));
     }
 
     [HttpGet("{id:int}")]

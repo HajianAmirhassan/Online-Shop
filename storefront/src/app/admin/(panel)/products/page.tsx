@@ -41,6 +41,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       </div>
       <p>
         <Link href="/admin/products/transfer">{transferMessages.link}</Link>
+        {' · '}
+        <Link href="/admin/products/low-stock">{adminMessages.products.lowStock}</Link>
+        {' · '}
+        <Link href="/admin/products/attributes">{adminMessages.products.attributes}</Link>
       </p>
 
       <Form method="get" inline>

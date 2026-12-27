@@ -20,7 +20,7 @@ export const CATALOG_TAG = 'catalog';
 export const revalidate = {
   products: 60,
   categories: 300,
-  sitemap: 300,
+  sitemap: 60,
 } as const;
 
 const TIMEOUT_MS = 10_000;

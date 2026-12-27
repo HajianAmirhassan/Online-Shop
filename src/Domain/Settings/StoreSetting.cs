@@ -17,6 +17,7 @@ public sealed class StoreSetting
     public int Id { get; private set; } = SingletonId;
     public long ShippingFlatFee { get; private set; }
     public long? FreeShippingThreshold { get; private set; }
+    public string? ShippingRules { get; private set; }
     public bool CardToCardEnabled { get; private set; }
     public bool CashOnDeliveryEnabled { get; private set; }
     public string CardNumber { get; private set; }
@@ -33,7 +34,7 @@ public sealed class StoreSetting
 
     public StoreSettingsValues Values => new(
         ShippingFlatFee, FreeShippingThreshold, CardToCardEnabled, CashOnDeliveryEnabled, CardNumber, CardHolderName, BankName,
-        MaxQuantityPerLine, StorePhone, StoreAddress, WorkingHours, InstagramHandle);
+        MaxQuantityPerLine, StorePhone, StoreAddress, WorkingHours, InstagramHandle, ShippingRules);
 
     public static StoreSetting Create(StoreSettingsValues values, DateTime utcNow)
     {
@@ -46,6 +47,7 @@ public sealed class StoreSetting
     {
         ShippingFlatFee = values.ShippingFlatFee;
         FreeShippingThreshold = values.FreeShippingThreshold;
+        if (values.ShippingRules is not null) ShippingRules = values.ShippingRules;
         CardToCardEnabled = values.CardToCardEnabled;
         CashOnDeliveryEnabled = values.CashOnDeliveryEnabled;
         CardNumber = values.CardNumber;

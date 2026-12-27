@@ -2,8 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Shop.Application.Catalog;
+using Shop.Application.Site;
 using Shop.Domain.Blog;
 using Shop.Domain.Content;
+using Shop.Domain.Common;
 using Shop.Domain.Routing;
 using Shop.Domain.Settings;
 using Shop.Domain.Site;
@@ -83,6 +85,12 @@ public static class ImportInitialContentCommand
     // only the text — so both sides are compared with line endings normalized to LF.
     private static string Lf(string value) => value.Replace("\r\n", "\n");
 
+    private static bool CanAttachCover(BlogPost post, ManifestPost source) =>
+        !post.IsPublished && post.PublishedAtUtc is null && post.UpdatedByUserId is null && post.CoverMediaId is null &&
+        Lf(post.Body) == Lf(PersianText.NormalizeLetters(source.Body)) &&
+        post.Title == PersianText.Normalize(source.Title) &&
+        post.Excerpt == PersianText.Normalize(source.Excerpt);
+
     public static async Task<int> RunAsync(string[] args)
     {
         var dryRun = false;
@@ -142,7 +150,15 @@ public static class ImportInitialContentCommand
             }
 
             var (previousTitle, previousBody) = PreviousPageDefaults[slug];
-            var willUpdate = page.Title == previousTitle && Lf(page.Body) == Lf(previousBody);
+            var importedDraft = slug switch
+            {
+                ContentSlugs.About => ContentSeeds.ImportedAboutBodyV1,
+                ContentSlugs.Contact => ContentSeeds.ImportedContactBodyV1,
+                _ => null,
+            };
+            var willUpdate = page.Title == previousTitle &&
+                (Lf(page.Body) == Lf(PersianText.NormalizeLetters(previousBody)) ||
+                    importedDraft is not null && Lf(page.Body) == Lf(PersianText.NormalizeLetters(importedDraft)));
             Console.WriteLine(willUpdate ? $"{slug}: update (still the previous seeded draft)" : $"{slug}: kept (edited by owner)");
             if (willUpdate)
             {
@@ -191,6 +207,22 @@ public static class ImportInitialContentCommand
         {
             Console.WriteLine($"  create {post.Slug} (published {post.PublishedAtUtc:yyyy-MM-dd})");
         }
+
+        var covers = new Dictionary<string, (byte[] Bytes, ImageInfo Image)>();
+        var manifestSlugs = manifest.Posts.Select(p => p.Slug).ToArray();
+        var existingPosts = await db.BlogPosts.Where(p => manifestSlugs.Contains(p.Slug)).ToDictionaryAsync(p => p.Slug);
+        foreach (var source in manifest.Posts)
+        {
+            if (existingPosts.TryGetValue(source.Slug, out var existing) && !CanAttachCover(existing, source)) continue;
+            var file = source.Image?.File;
+            if (string.IsNullOrEmpty(file) || Path.GetFileName(file) != file) continue;
+            var imagePath = Path.Combine(contentDir, "images", file);
+            if (!File.Exists(imagePath)) continue;
+            var bytes = await File.ReadAllBytesAsync(imagePath);
+            var image = ImageProbe.Probe(bytes);
+            if (image is not null) covers.Add(source.Slug, (bytes, image));
+        }
+        Console.WriteLine($"blog covers: {covers.Count} to attach.");
 
         var heroSlidesManifest = manifest.Hero ?? [];
         HeroImportPlan? heroPlan = null;
@@ -276,6 +308,20 @@ public static class ImportInitialContentCommand
             }
 
             await db.SaveChangesAsync();
+            // Only untouched imported drafts without an existing cover receive their original cover.
+            foreach (var (slug, cover) in covers)
+            {
+                var post = await db.BlogPosts.SingleAsync(p => p.Slug == slug);
+                var (bytes, image) = cover;
+                await using var stream = new MemoryStream(bytes);
+                var storedPath = await media.SaveAsync(stream, "site", image.Extension, null, CancellationToken.None);
+                savedMediaPaths.Add(storedPath);
+                var mediaRow = SiteMedia.Create(storedPath, image.ContentType, image.Width, image.Height, bytes.Length, "banner", null, now);
+                db.SiteMedia.Add(mediaRow);
+                await db.SaveChangesAsync();
+                post.SetMerchandising(post.IsCollection, mediaRow.Id, post.RelatedProductIds, post.RelatedCategoryIds, now);
+                await db.SaveChangesAsync();
+            }
             await tx.CommitAsync();
         }
         catch

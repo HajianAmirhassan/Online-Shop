@@ -84,19 +84,21 @@ public sealed record SiteHeroDataDto(int AutoplaySeconds, string Transition, boo
 
 public sealed record SiteCategoryTileDto(string Label, string Slug, string? ImageUrl);
 
-public sealed record SiteCategoryTilesDataDto(IReadOnlyList<SiteCategoryTileDto> Items);
+public sealed record SiteCategoryTilesDataDto(IReadOnlyList<SiteCategoryTileDto> Items, string Title);
 
-public sealed record SiteProductRowDataDto(string Title, string Source, int Limit, string? CategorySlug, IReadOnlyList<string> ProductSlugs, string? ViewAllHref);
+public sealed record SiteProductRowDataDto(string Title, string Source, int Limit, string? CategorySlug, IReadOnlyList<string> ProductSlugs, string? ViewAllHref, bool RequireImage = false);
 
 public sealed record SiteTextDataDto(string Heading, string Body);
 
-public sealed record SiteBannerDataDto(SiteImageRefDto Image, string Alt, string? Link, string Height);
+public sealed record SiteBannerDataDto(
+    SiteImageRefDto Image, string Alt, string? Link, string Height, string Title, string Text, string LinkLabel,
+    DateTimeOffset? StartsAt, DateTimeOffset? EndsAt);
 
 public sealed record SiteFeatureItemDto(string Icon, string Title, string Text);
 
 public sealed record SiteFeaturesDataDto(IReadOnlyList<SiteFeatureItemDto> Items);
 
-public sealed record SiteBlogPostsDataDto(IReadOnlyList<Shop.Application.Blog.BlogPostSummaryDto> Posts);
+public sealed record SiteBlogPostsDataDto(IReadOnlyList<Shop.Application.Blog.BlogPostSummaryDto> Posts, string Title);
 
 public sealed record SiteHomeDto(IReadOnlyList<SiteBlockDto> Blocks);
 

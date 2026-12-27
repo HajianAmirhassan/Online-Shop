@@ -6,6 +6,7 @@ import { ICONS, type IconName } from './icons';
 import { fetchDraftDocument, readPreviewAuth } from './site-preview';
 import { DEFAULT_THEME, sanitizeTheme, type ThemeValues } from './theme-css';
 import { absoluteUrl, site } from './seo';
+import { readSiteSchedule, type SiteSchedule } from './site-schedule';
 
 /**
  * The compiled site configuration (`GET /api/v1/catalog/site`, see docs/10-site-customization.md §11). Everything read from the
@@ -49,16 +50,16 @@ export type ProductRowSource = 'newest' | 'discounted' | 'category' | 'handpicke
 
 export type HomeBlock =
   | { id: string; type: 'hero'; data: { autoplaySeconds: number; transition: HeroTransition; autoFill: boolean; maxSlides: number; slides: HeroSlide[] } }
-  | { id: string; type: 'categoryTiles'; data: { items: { label: string; slug: string; imageUrl: string | null }[] } }
+  | { id: string; type: 'categoryTiles'; data: { title?: string; items: { label: string; slug: string; imageUrl: string | null }[] } }
   | {
       id: string;
       type: 'productRow';
-      data: { title: string; source: ProductRowSource; limit: number; categorySlug: string | null; productSlugs: string[]; viewAllHref: string | null };
+      data: { title: string; source: ProductRowSource; limit: number; categorySlug: string | null; productSlugs: string[]; viewAllHref: string | null; requireImage?: boolean };
     }
   | { id: string; type: 'text'; data: { heading: string; body: string } }
-  | { id: string; type: 'banner'; data: { image: SiteImage; alt: string; link: string | null; height: 'sm' | 'md' | 'lg' } }
+  | { id: string; type: 'banner'; data: SiteSchedule & { image: SiteImage; alt: string; link: string | null; height: 'sm' | 'md' | 'lg'; title: string; text: string; linkLabel: string } }
   | { id: string; type: 'features'; data: { items: { icon: IconName; title: string; text: string }[] } }
-  | { id: string; type: 'blogPosts'; data: { posts: BlogPostSummary[] } };
+  | { id: string; type: 'blogPosts'; data: { title?: string; posts: BlogPostSummary[] } };
 
 export interface BlogPostSummary {
   slug: string;
@@ -66,11 +67,12 @@ export interface BlogPostSummary {
   title: string;
   excerpt: string;
   publishedAtUtc: string;
+  coverUrl?: string;
 }
 
 export type AnnouncementStyle = 'primary' | 'accent' | 'neutral';
 
-export interface Announcement {
+export interface Announcement extends SiteSchedule {
   enabled: boolean;
   text: string;
   link: string | null;
@@ -113,12 +115,18 @@ export interface SiteSeo {
 export interface Badges {
   enamad: { id: string; code: string } | null;
   samandehi: { id: string; verifyCode: string; logoCode: string } | null;
+  productWarranty?: string;
+  productInstallation?: string;
+  productSupport?: string;
+  shippingEstimate?: string;
+  pickupInstructions?: string;
+  productRules?: (Pick<Badges, 'productWarranty' | 'productInstallation' | 'productSupport'> & { path: string })[];
 }
 
 export interface SiteConfig {
   version: string;
   theme: SiteTheme;
-  home: { blocks: HomeBlock[] };
+  home: { blocks: HomeBlock[]; configured: boolean };
   chrome: {
     announcement: Announcement;
     headerMenu: MenuItem[];
@@ -133,7 +141,7 @@ export interface SiteConfig {
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   version: 'default',
   theme: { ...DEFAULT_THEME, logo: null, favicon: null },
-  home: { blocks: [] },
+  home: { blocks: [], configured: false },
   chrome: {
     announcement: { enabled: false, text: '', link: null, style: 'primary', dismissible: true },
     headerMenu: [],
@@ -187,8 +195,8 @@ const link = (value: unknown): string | null => (isSafeSiteLink(value) ? value :
 
 const MEDIA_URL = /^\/media\/[A-Za-z0-9/_.-]+$/;
 
-function image(value: unknown): SiteImage | null {
-  if (!isObject(value) || typeof value.url !== 'string' || !MEDIA_URL.test(value.url) || value.url.includes('..')) return null;
+function image(value: unknown, bundledImage?: string): SiteImage | null {
+  if (!isObject(value) || typeof value.url !== 'string' || (!MEDIA_URL.test(value.url) && value.url !== bundledImage) || value.url.includes('..')) return null;
   const width = int(value.width, 1, 20000);
   const height = int(value.height, 1, 20000);
   return width && height ? { url: value.url, width, height } : null;
@@ -262,7 +270,7 @@ function parseBlock(raw: unknown): HomeBlock | null {
         const imageUrl = typeof item.imageUrl === 'string' && MEDIA_URL.test(item.imageUrl) ? item.imageUrl : null;
         return [{ label, slug, imageUrl }];
       });
-      return items.length > 0 ? { id, type: 'categoryTiles', data: { items } } : null;
+      return items.length > 0 ? { id, type: 'categoryTiles', data: { items, title: text(data.title, 80) ?? '' } } : null;
     }
     case 'productRow': {
       const source = (['newest', 'discounted', 'category', 'handpicked'] as const).find((s) => s === data.source);
@@ -274,18 +282,25 @@ function parseBlock(raw: unknown): HomeBlock | null {
       return {
         id,
         type: 'productRow',
-        data: { title: text(data.title, 60) ?? '', source, limit: int(data.limit, 4, 12) ?? 8, categorySlug, productSlugs: slugs, viewAllHref: link(data.viewAllHref) },
+        data: { title: text(data.title, 60) ?? '', source, limit: int(data.limit, 4, 12) ?? 8, categorySlug, productSlugs: slugs, viewAllHref: link(data.viewAllHref), requireImage: data.requireImage === true },
       };
     }
     case 'text': {
-      const body = text(data.body, 3000, { min: 1 });
-      return body ? { id, type: 'text', data: { heading: text(data.heading, 80) ?? '', body } } : null;
+      const body = text(data.body, 3000) ?? '';
+      const heading = text(data.heading, 80) ?? '';
+      return heading || body ? { id, type: 'text', data: { heading, body } } : null;
     }
     case 'banner': {
-      const img = image(data.image);
+      const img = image(data.image, '/home/interior.webp');
       const alt = text(data.alt, 150, { min: 1 });
       const height = (['sm', 'md', 'lg'] as const).find((h) => h === data.height) ?? 'md';
-      return img && alt ? { id, type: 'banner', data: { image: img, alt, link: link(data.link), height } } : null;
+      return img && alt ? {
+        id, type: 'banner', data: {
+          image: img, alt, link: link(data.link), height,
+          title: text(data.title, 80) ?? '', text: text(data.text, 200) ?? '', linkLabel: text(data.linkLabel, 30) ?? '',
+          ...readSiteSchedule(data),
+        },
+      } : null;
     }
     case 'features': {
       const items = list(data.items, 8).flatMap((item) => {
@@ -305,9 +320,10 @@ function parseBlock(raw: unknown): HomeBlock | null {
         const title = text(item.title, 200, { min: 1 });
         const excerpt = text(item.excerpt, 500) ?? '';
         const publishedAtUtc = typeof item.publishedAtUtc === 'string' ? item.publishedAtUtc : null;
-        return slug && path && title && publishedAtUtc ? [{ slug, path, title, excerpt, publishedAtUtc }] : [];
+        const coverUrl = typeof item.coverUrl === 'string' && MEDIA_URL.test(item.coverUrl) && !item.coverUrl.includes('..') ? item.coverUrl : undefined;
+        return slug && path && title && publishedAtUtc ? [{ slug, path, title, excerpt, publishedAtUtc, ...(coverUrl ? { coverUrl } : {}) }] : [];
       });
-      return posts.length > 0 ? { id, type: 'blogPosts', data: { posts } } : null;
+      return posts.length > 0 ? { id, type: 'blogPosts', data: { posts, title: text(data.title, 80) ?? '' } } : null;
     }
     default:
       return null; // unknown types are dropped (forward compatibility)
@@ -367,7 +383,7 @@ function parseChrome(raw: unknown): SiteConfig['chrome'] {
     return title && links.length > 0 ? [{ title, links }] : [];
   });
   return {
-    announcement: { enabled: a.enabled === true && announcementText.length > 0, text: announcementText, link: link(a.link), style, dismissible: a.dismissible !== false },
+    announcement: { enabled: a.enabled === true && announcementText.length > 0, text: announcementText, link: link(a.link), style, dismissible: a.dismissible !== false, ...readSiteSchedule(a) },
     headerMenu: parseHeaderMenu(source.headerMenu),
     footer: { about: text(footer.about, 300) ?? DEFAULT_SITE_CONFIG.chrome.footer.about, columns },
     social: parseSocial(source.social),
@@ -398,12 +414,34 @@ function parseBadges(raw: unknown): Badges {
   const source = isObject(raw) ? raw : {};
   const en = isObject(source.enamad) ? source.enamad : null;
   const sa = isObject(source.samandehi) ? source.samandehi : null;
+  const productWarranty = text(source.productWarranty, 160);
+  const productInstallation = text(source.productInstallation, 160);
+  const productSupport = text(source.productSupport, 160);
+  const shippingEstimate = text(source.shippingEstimate, 300);
+  const pickupInstructions = text(source.pickupInstructions, 300);
+  const productRules = list(source.productRules, 100).flatMap((rule) => {
+    if (!isObject(rule)) return [];
+    const path = link(rule.path);
+    if (!path || !path.startsWith('/')) return [];
+    return [{
+      path,
+      productWarranty: text(rule.productWarranty, 160) ?? undefined,
+      productInstallation: text(rule.productInstallation, 160) ?? undefined,
+      productSupport: text(rule.productSupport, 160) ?? undefined,
+    }];
+  });
   return {
     enamad: en && typeof en.id === 'string' && ID.test(en.id) && typeof en.code === 'string' && CODE.test(en.code) ? { id: en.id, code: en.code } : null,
     samandehi:
       sa && typeof sa.id === 'string' && ID.test(sa.id) && typeof sa.verifyCode === 'string' && CODE.test(sa.verifyCode) && typeof sa.logoCode === 'string' && CODE.test(sa.logoCode)
         ? { id: sa.id, verifyCode: sa.verifyCode, logoCode: sa.logoCode }
         : null,
+    ...(productWarranty ? { productWarranty } : {}),
+    ...(productInstallation ? { productInstallation } : {}),
+    ...(productSupport ? { productSupport } : {}),
+    ...(shippingEstimate ? { shippingEstimate } : {}),
+    ...(pickupInstructions ? { pickupInstructions } : {}),
+    ...(productRules.length ? { productRules } : {}),
   };
 }
 
@@ -414,7 +452,7 @@ export function parseSiteConfig(raw: unknown): SiteConfig {
   return {
     version: text(raw.version, 64) ?? 'unknown',
     theme: parseTheme(raw.theme),
-    home: { blocks: list(home.blocks, 20).map(parseBlock).filter((b): b is HomeBlock => b !== null) },
+    home: { blocks: list(home.blocks, 22).map(parseBlock).filter((b): b is HomeBlock => b !== null), configured: Array.isArray(home.blocks) },
     chrome: parseChrome(raw.chrome),
     seo: parseSeo(raw.seo),
     badges: parseBadges(raw.badges),

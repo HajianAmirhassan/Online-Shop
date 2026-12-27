@@ -12,8 +12,20 @@ internal sealed class ContentService(ShopDbContext db, IRouteTable routes) : ICo
 {
     public async Task<IReadOnlyList<ContentPageSummaryDto>> ListAsync(CancellationToken ct) =>
         (await db.ContentPages.AsNoTracking().OrderBy(p => p.Id)
-            .Select(p => new { p.Id, p.Slug, p.Title, p.UpdatedAtUtc }).ToListAsync(ct))
-        .Select(p => new ContentPageSummaryDto(p.Slug, routes.PathOf(RouteTargetTypes.ContentPage, p.Id, p.Slug), p.Title, p.UpdatedAtUtc)).ToList();
+            .Select(p => new
+            {
+                p.Id, p.Slug, p.Title, p.UpdatedAtUtc, p.Body,
+                Seo = db.SeoMetas.Where(m => m.TargetType == RouteTargetTypes.ContentPage && m.TargetId == p.Id).Max(m => (DateTime?)m.UpdatedAtUtc),
+                Path = db.RoutePaths.Where(r => r.TargetType == RouteTargetTypes.ContentPage && r.TargetId == p.Id && r.IsCurrent && !r.IsGone)
+                    .Max(r => (DateTime?)r.UpdatedAtUtc),
+                Contact = p.Slug == ContentSlugs.Contact
+                    ? db.SettingsAuditLogs.Where(a => a.Field == "storePhone" || a.Field == "storeAddress"
+                        || a.Field == "workingHours" || a.Field == "instagramHandle").Max(a => (DateTime?)a.AtUtc)
+                    : null,
+            }).ToListAsync(ct))
+        .Select(p => new ContentPageSummaryDto(p.Slug, routes.PathOf(RouteTargetTypes.ContentPage, p.Id, p.Slug), p.Title,
+            new[] { p.UpdatedAtUtc, p.Seo, p.Path, p.Contact }.Max() ?? p.UpdatedAtUtc,
+            p.Body.Contains(ContentPage.DraftMarker, StringComparison.Ordinal))).ToList();
 
     public async Task<Result<ContentPageDto>> GetAsync(string slug, CancellationToken ct)
     {
@@ -21,7 +33,8 @@ internal sealed class ContentService(ShopDbContext db, IRouteTable routes) : ICo
             .Select(p => new { p.Id, p.Slug, p.Title, p.Body, p.UpdatedAtUtc }).SingleOrDefaultAsync(ct);
         return page is null
             ? Error.NotFound("page_not_found", "api.error.page-not-found")
-            : new ContentPageDto(page.Slug, routes.PathOf(RouteTargetTypes.ContentPage, page.Id, page.Slug), page.Title, page.Body, page.UpdatedAtUtc);
+            : new ContentPageDto(page.Slug, routes.PathOf(RouteTargetTypes.ContentPage, page.Id, page.Slug), page.Title, page.Body, page.UpdatedAtUtc,
+                page.Body.Contains(ContentPage.DraftMarker, StringComparison.Ordinal));
     }
 }
 

@@ -9,7 +9,13 @@ import { parsePageParam, type SearchParams } from './paging';
 
 /** Option filters, in URL order. Values are API slugs; OR within a key, AND across keys (the API's semantics). */
 export const OPTION_KEYS = ['brand', 'wattage', 'base', 'cct'] as const;
-export type OptionKey = (typeof OPTION_KEYS)[number];
+export type OptionKey = string;
+
+/** Preserve existing filter URLs and sort additional attribute codes deterministically. */
+export function optionKeys(options: Readonly<Record<string, unknown>>): string[] {
+  const known = new Set<string>(OPTION_KEYS);
+  return [...OPTION_KEYS, ...Object.keys(options).filter(key => !known.has(key)).sort()];
+}
 
 /** Attribute filters a product page understands for variant preselection. */
 export const VARIANT_KEYS = ['wattage', 'cct'] as const satisfies readonly OptionKey[];
@@ -38,9 +44,14 @@ export const emptyState = (): ListingState => ({
   page: 1,
 });
 
-const KNOWN_KEYS = new Map<string, string>(
-  [...OPTION_KEYS, 'minPrice', 'maxPrice', 'inStock', 'sort', 'page'].map((key) => [key.toLowerCase(), key]),
-);
+const RESERVED_KEYS = new Set(['category', 'q', 'minprice', 'maxprice', 'instock', 'discounted', 'sort', 'page', 'pagesize']);
+
+export function allowedOptions(facets: import('./catalog').FacetsDto): AllowedOptions {
+  return Object.fromEntries([
+    ['brand', new Set(facets.brands.map(item => item.slug))],
+    ...facets.attributes.filter(item => item.code !== 'brand' && !RESERVED_KEYS.has(item.code)).map(item => [item.code, new Set(item.options.map(option => option.slug))]),
+  ]);
+}
 
 const values = (raw: string | string[] | undefined): string[] =>
   (Array.isArray(raw) ? raw : raw === undefined ? [] : [raw])
@@ -62,17 +73,18 @@ export interface ParsedListing {
 
 /** Reads any query (also non-normalized ones, e.g. from the price form) into a state. */
 export function parseListing(params: SearchParams, allowed: AllowedOptions): ParsedListing {
+  const knownKeys = new Map([...Object.keys(allowed), 'minPrice', 'maxPrice', 'inStock', 'sort', 'page'].map(key => [key.toLowerCase(), key]));
   // Keys are matched case-insensitively; repeated keys (any spelling) are merged.
   const byKey = new Map<string, string[]>();
   for (const [rawKey, raw] of Object.entries(params)) {
-    const key = KNOWN_KEYS.get(rawKey.toLowerCase());
+    const key = knownKeys.get(rawKey.toLowerCase());
     if (!key || raw === undefined) continue;
     byKey.set(key, [...(byKey.get(key) ?? []), ...(Array.isArray(raw) ? raw : [raw])]);
   }
 
   const state = emptyState();
-  for (const key of OPTION_KEYS) {
-    state.options[key] = [...new Set(values(byKey.get(key)))].filter((v) => allowed[key].has(v)).sort();
+  for (const key of optionKeys(allowed)) {
+    state.options[key] = [...new Set(values(byKey.get(key)))].filter((v) => allowed[key]?.has(v)).sort();
   }
 
   state.minPrice = price(byKey.get('minPrice'));
@@ -97,8 +109,8 @@ export function parseListing(params: SearchParams, allowed: AllowedOptions): Par
 /** The normalized query string (without "?"), or "" for the clean category URL. */
 export function serializeListing(state: ListingState): string {
   const parts: string[] = [];
-  for (const key of OPTION_KEYS) {
-    const list = [...new Set(state.options[key])].sort();
+  for (const key of optionKeys(state.options)) {
+    const list = [...new Set(state.options[key] ?? [])].sort();
     // Literal commas (slugs are URL-safe): `?wattage=12w,9w`, not `12w%2C9w`.
     if (list.length > 0) parts.push(`${key}=${list.map(encodeURIComponent).join(',')}`);
   }
@@ -126,7 +138,7 @@ export const listingHref = (basePath: string, state: ListingState): string => {
 /** Any filter or sort in the URL: such pages are `noindex, follow` and have no canonical. */
 export function hasFiltersOrSort(state: ListingState): boolean {
   return (
-    OPTION_KEYS.some((key) => state.options[key].length > 0) ||
+    Object.values(state.options).some(options => options.length > 0) ||
     state.minPrice !== null ||
     state.maxPrice !== null ||
     state.inStock ||
@@ -157,7 +169,7 @@ const fresh = (state: ListingState, change: Partial<ListingState>): ListingState
 });
 
 export function toggleOption(state: ListingState, key: OptionKey, slug: string): ListingState {
-  const current = state.options[key];
+  const current = state.options[key] ?? [];
   const next = current.includes(slug) ? current.filter((v) => v !== slug) : [...current, slug].sort();
   const result = fresh(state, {});
   result.options[key] = next;

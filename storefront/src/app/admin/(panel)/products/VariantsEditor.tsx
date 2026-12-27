@@ -9,6 +9,7 @@ import { formatJalaliDate, formatNumber } from '@/lib/format';
 import { FormBanner } from '../../_components/FormBits';
 import { addVariantAction, adjustStockAction, saveVariantAction } from './actions';
 import styles from '../../admin.module.css';
+import { t as translate } from '@/lib/i18n/texts';
 
 const t = adminMessages.products;
 
@@ -29,6 +30,7 @@ function VariantForm({ productId, variant }: { productId: number; variant: Admin
           <TextField name="compareAtPrice" label={t.compareAt} ltr inputMode="numeric" autoComplete="off" defaultValue={variant.compareAtPrice} />
           <TextField name="costPrice" label={t.costPrice} hint={t.costPriceHint} ltr inputMode="numeric" autoComplete="off" defaultValue={variant.costPrice} />
           <TextField name="stock" label={t.setStock} ltr inputMode="numeric" autoComplete="off" defaultValue={variant.stock} required />
+          <TextField name="lowStockThreshold" label={translate('admin.products.low-stock-threshold')} ltr inputMode="numeric" defaultValue={variant.lowStockThreshold ?? 3} />
           <TextField name="sortOrder" label={t.sortOrder} ltr inputMode="numeric" autoComplete="off" defaultValue={variant.sortOrder} />
           <CheckField name="isActive" label={adminMessages.active} defaultChecked={variant.isActive} full />
         </FormGrid>
@@ -87,6 +89,7 @@ function AddVariantForm({ productId }: { productId: number }) {
         <TextField name="compareAtPrice" label={t.compareAt} ltr inputMode="numeric" autoComplete="off" />
         <TextField name="costPrice" label={t.costPrice} hint={t.costPriceHint} ltr inputMode="numeric" autoComplete="off" />
         <TextField name="stock" label={t.stock} ltr inputMode="numeric" autoComplete="off" defaultValue={0} required />
+        <TextField name="lowStockThreshold" label={translate('admin.products.low-stock-threshold')} ltr inputMode="numeric" defaultValue={3} />
         <CheckField name="isActive" label={adminMessages.active} defaultChecked full />
       </FormGrid>
       <FormActions>
@@ -101,7 +104,7 @@ export function VariantsEditor({ productId, variants, history }: { productId: nu
     <div id="variants">
       <FormSection title={t.variants}>
         {variants.map((variant, index) => (
-          <FormSection key={variant.id} card title={`${t.variantRow(formatNumber(index + 1))} · ${variant.sku} · ${t.stock}: ${formatNumber(variant.stock)}`}>
+          <FormSection key={variant.id} id={`variant-${variant.id}`} card title={`${t.variantRow(formatNumber(index + 1))} · ${variant.sku} · ${t.stock}: ${formatNumber(variant.stock)}`}>
             <VariantForm productId={productId} variant={variant} />
             <AdjustForm productId={productId} variantId={variant.id} />
             <History entries={history[variant.id] ?? []} />

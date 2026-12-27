@@ -77,7 +77,7 @@ internal sealed class StoreInfoService(IStoreSettings settings) : IStoreInfoServ
         var s = await settings.GetAsync(ct);
         return new StoreInfoDto(
             s.StorePhone, s.StoreAddress, s.WorkingHours, s.InstagramHandle,
-            s.ShippingFlatFee, s.FreeShippingThreshold, s.CardToCardOffered, s.CashOnDeliveryEnabled);
+            s.ShippingFlatFee, s.FreeShippingThreshold, s.CardToCardOffered, s.CashOnDeliveryEnabled, s.CityShippingRules.Count > 0);
     }
 }
 
@@ -102,6 +102,7 @@ internal sealed class AdminSettingsService(
         }
 
         var row = await db.StoreSettings.SingleAsync(ct);
+        if (values.ShippingRules is null) values = values with { ShippingRules = row.ShippingRules };
         // The version the admin loaded the form with: if someone saved in between, SaveChanges fails and nothing is lost.
         db.Entry(row).Property(x => x.RowVersion).OriginalValue = request.RowVersion;
 
@@ -194,6 +195,7 @@ internal sealed class AdminSettingsService(
 
         Check("shippingFlatFee", before.ShippingFlatFee, after.ShippingFlatFee);
         Check("freeShippingThreshold", before.FreeShippingThreshold, after.FreeShippingThreshold);
+        Check("shippingRules", before.ShippingRules, after.ShippingRules);
         Check("cardToCardEnabled", before.CardToCardEnabled, after.CardToCardEnabled, v => v ? "true" : "false");
         Check("cashOnDeliveryEnabled", before.CashOnDeliveryEnabled, after.CashOnDeliveryEnabled, v => v ? "true" : "false");
         Check("cardNumber", before.CardNumber, after.CardNumber, CardNumbers.Mask);

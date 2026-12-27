@@ -4,14 +4,18 @@ import { useActionState } from 'react';
 import { CheckField, Form, FormActions, FormBlock, FormGrid, FormSection, RequiredNote, SelectField, SubmitButton, TextAreaField, TextField } from '@/components/form';
 import { INITIAL_FORM_STATE } from '@/lib/admin/form-state';
 import { adminMessages } from '@/lib/admin/messages';
-import type { AdminCategory, RouteTarget } from '@/lib/admin/types';
+import type { AdminAttribute, AdminCategory, RouteTarget } from '@/lib/admin/types';
+import { t } from '@/lib/i18n/texts';
 import { PathField } from '../../_components/PathField';
 import { FormBanner } from '../../_components/FormBits';
-import { deleteCategoryAction, saveCategoryAction } from './actions';
+import { ImageUploadField } from '../site/_components/ImageUploadField';
+import { deleteCategoryAction, saveCategoryAction, type CategoryFormState } from './actions';
 
 /** Create (no `category`, with a `title`) or edit a category. */
-export function CategoryForm({ category, roots, title, route }: { category?: AdminCategory; roots: AdminCategory[]; title?: string; route?: RouteTarget }) {
-  const [state, action] = useActionState(saveCategoryAction, INITIAL_FORM_STATE);
+export function CategoryForm({ category, roots, title, route, canEditCover, attributes }: {
+  category?: AdminCategory; roots: AdminCategory[]; title?: string; route?: RouteTarget; canEditCover: boolean; attributes: AdminAttribute[];
+}) {
+  const [state, action] = useActionState<CategoryFormState, FormData>(saveCategoryAction, INITIAL_FORM_STATE);
   const parents = roots.filter((r) => r.id !== category?.id);
   return (
     <Form action={action} errors={state.errors} banner={<FormBanner state={state} />}>
@@ -39,7 +43,13 @@ export function CategoryForm({ category, roots, title, route }: { category?: Adm
           <TextAreaField name="description" label={adminMessages.products.description} defaultValue={category?.description} rows={3} />
           <PathField key={route?.rowVersion ?? 'new'} route={route} defaultPattern="/category/<slug>" />
           <CheckField name="isActive" label={adminMessages.active} defaultChecked={category?.isActive ?? true} full />
+          <TextField name="filterCodes" label={t('admin.attributes.category-order')} defaultValue={category?.filterCodes?.join(', ') ?? ''} ltr full hint={attributes.filter(attribute => attribute.isFilterable).map(attribute => `${attribute.name} (${attribute.code})`).join(', ')} />
+          <CheckField name="customFilters" label={t('admin.attributes.category-custom')} defaultChecked={category?.filterCodes != null} full />
         </FormGrid>
+        {canEditCover && (
+          <ImageUploadField key={category ? category.cover?.id ?? 'empty' : state.createdId ?? 'new'}
+            name="coverMediaId" label={adminMessages.taxonomy.categoryCover} purpose="banner" initial={category?.cover ?? null} removable />
+        )}
         <FormActions>
           <SubmitButton>{category ? adminMessages.save : adminMessages.create}</SubmitButton>
         </FormActions>

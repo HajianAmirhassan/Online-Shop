@@ -1,11 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.Application.Catalog;
+using Shop.Application.Blog;
 using Shop.Application.Common;
 using Shop.Application.Seo;
 using Shop.Domain.Catalog;
+using Shop.Domain.Blog;
 using Shop.Domain.Common;
 using Shop.Domain.Routing;
 using Shop.Domain.Seo;
+using Shop.Domain.Site;
 using Shop.Infrastructure.Persistence;
 
 namespace Shop.Infrastructure.Seo;
@@ -117,7 +120,17 @@ internal sealed class SeoService(ShopDbContext db, ICurrentUser currentUser, Tim
         }
         else
         {
-            db.Entry(meta).Property(m => m.RowVersion).OriginalValue = request.RowVersion ?? [];
+            if (request.RowVersion is null || !meta.RowVersion.SequenceEqual(request.RowVersion))
+            {
+                return Stale;
+            }
+
+            var oldFaq = SupportsFaq(type) ? await LoadFaqAsync(type, id, ct) : [];
+            if (meta.MetaTitle == title && meta.MetaDescription == description && meta.OgMediaId == og
+                && meta.NoIndex == request.NoIndex && target.Intro == intro && oldFaq.SequenceEqual(faq))
+            {
+                return await GetAsync(type, id, ct);
+            }
         }
 
         meta.Apply(title, description, og, request.NoIndex, currentUser.UserId, now);
@@ -189,6 +202,31 @@ internal sealed class SeoService(ShopDbContext db, ICurrentUser currentUser, Tim
         }
 
         return new NoIndexDto(await Slugs(RouteTargetTypes.Product), await Slugs(RouteTargetTypes.Category), await Slugs(RouteTargetTypes.ContentPage), await Slugs(RouteTargetTypes.BlogPost));
+    }
+
+    public async Task<SitemapPageDatesDto> GetSitemapPageDatesAsync(CancellationToken ct)
+    {
+        var home = await db.SiteConfigVersions.Where(v => v.State == SiteState.Published && v.Kind == SiteKind.Home)
+            .MaxAsync(v => v.PublishedAtUtc, ct);
+        var homeStoreDetails = await db.SettingsAuditLogs
+            .Where(a => a.Field == "storePhone" || a.Field == "storeAddress" || a.Field == "instagramHandle")
+            .MaxAsync(a => (DateTime?)a.AtUtc, ct);
+        var blogEntries = await db.BlogPosts.Where(p => p.IsPublished)
+            .OrderByDescending(p => p.PublishedAtUtc).ThenByDescending(p => p.Id).Take(BlogPaging.PageSize)
+            .Select(p => new
+            {
+                Content = p.ListingUpdatedAtUtc ?? p.PublishedAtUtc,
+                Path = db.RoutePaths.Where(r => r.TargetType == RouteTargetTypes.BlogPost && r.TargetId == p.Id && r.IsCurrent && !r.IsGone)
+                    .Max(r => (DateTime?)r.UpdatedAtUtc),
+            }).ToListAsync(ct);
+        var visibilityChanges = db.BlogAuditLogs.Where(a => a.Action == BlogAuditLog.Published || a.Action == BlogAuditLog.Unpublished);
+        var lastRemoval = await db.BlogAuditLogs.Where(a => a.Action == BlogAuditLog.Unpublished ||
+                a.Action == BlogAuditLog.Deleted && visibilityChanges.Where(v => v.Slug == a.Slug && v.Id < a.Id)
+                    .OrderByDescending(v => v.Id).Select(v => v.Action).FirstOrDefault() == BlogAuditLog.Published)
+            .MaxAsync(a => (DateTime?)a.AtUtc, ct);
+
+        return new SitemapPageDatesDto(new[] { home, homeStoreDetails }.Max(),
+            blogEntries.Select(e => e.Content).Concat(blogEntries.Select(e => e.Path)).Append(lastRemoval).Max());
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------------------------

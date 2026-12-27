@@ -24,6 +24,28 @@
 .md { aspect-ratio: 3 / 1; min-block-size: 10rem; }
 .lg { aspect-ratio: 2 / 1; min-block-size: 14rem; }
 
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.banner .frame { border-radius: 0; }
+.copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+.copy p { margin: 0; }
+@media (min-width: 768px) {
+  .banner { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .banner .frame { inline-size: 100%; }
+}
+
 @supports (animation-timeline: view()) {
   @keyframes fade-slide-in {
     from { opacity: 0; transform: translateY(16px); }

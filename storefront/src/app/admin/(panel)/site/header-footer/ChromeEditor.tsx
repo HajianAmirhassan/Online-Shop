@@ -25,6 +25,7 @@ import { formatNumber } from '@/lib/format';
 import { SiteEditor } from '../_components/SiteEditor';
 import styles from '../_components/site.module.css';
 import { LinkField } from '../_components/LinkField';
+import { ScheduleFields } from '../_components/ScheduleFields';
 import { chromeAction } from './actions';
 
 const t = siteEditorMessages.chrome;
@@ -74,6 +75,7 @@ function ChromeFields({ doc }: { doc: AdminSiteDocument<ChromePayload> }) {
         <FormGrid>
           <TextField name="announcement.text" label={t.annText} value={ann.text} onChange={(e) => setAnn({ ...ann, text: e.target.value })} maxLength={CHROME_LIMITS.announcementText} full />
           <LinkField name="announcement.link" label={t.annLink} value={{ link: ann.link, entity: ann.entity ?? null }} known={known} onChange={(v) => setAnn({ ...ann, ...v })} />
+          <ScheduleFields name="announcement" value={ann} onChange={(change) => setAnn({ ...ann, ...change })} />
           <SelectField name="announcement.style" label={t.annStyle} value={ann.style} onChange={(e) => setAnn({ ...ann, style: e.target.value as AnnouncementStyle })}>
             {ANNOUNCEMENT_STYLES.map((s) => (
               <option key={s} value={s}>

@@ -4,10 +4,14 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import type { FulfillmentMethod, PaymentMethod } from '@/lib/store-types';
+import { deliveryFee, type ShippingQuote } from '@/lib/shipping';
 
 interface Choice {
   payment: PaymentMethod | '';
   fulfillment: FulfillmentMethod;
+  province?: string;
+  city?: string;
+  quote?: ShippingQuote;
 }
 
 const ChoiceContext = createContext<Choice>({ payment: '', fulfillment: 'shipping' });
@@ -22,11 +26,16 @@ export function useCheckoutChoice(): Choice {
   return useContext(ChoiceContext);
 }
 
-export function CheckoutPricing({ initialMethod, children, className }: { initialMethod: PaymentMethod | ''; children: ReactNode; className: string }) {
-  const [choice, setChoice] = useState<Choice>({ payment: initialMethod, fulfillment: 'shipping' });
+export function CheckoutPricing({ initialMethod, children, className, quote }: { initialMethod: PaymentMethod | ''; children: ReactNode; className: string; quote?: ShippingQuote }) {
+  const [choice, setChoice] = useState<Choice>({ payment: initialMethod, fulfillment: 'shipping', quote });
   return (
     <ChoiceContext.Provider value={choice}>
-      <div className={className} onChangeCapture={(event) => {
+      <div className={className} onInputCapture={(event) => {
+        const target = event.target;
+        if (target instanceof HTMLInputElement && (target.name === 'province' || target.name === 'city')) {
+          setChoice(current => ({ ...current, [target.name]: target.value }));
+        }
+      }} onChangeCapture={(event) => {
         const target = event.target;
         if (!(target instanceof HTMLInputElement)) return;
         if (target.name === 'paymentMethod' && (target.value === 'cashOnDelivery' || target.value === 'cardToCard')) {
@@ -42,6 +51,13 @@ export function CheckoutPricing({ initialMethod, children, className }: { initia
 }
 
 export function CheckoutAmount({ amount, shippingFee, shipping = false }: { amount: number; shippingFee: number; shipping?: boolean }) {
-  const value = shippingApplies(useCheckoutChoice()) ? amount : amount - shippingFee;
+  const choice = useCheckoutChoice();
+  const fee = checkoutShipping(choice, shippingFee);
+  const value = shipping ? fee : amount - shippingFee + fee;
   return <span aria-live="polite">{shipping && value === 0 ? messages.shippingFree : `${formatNumber(value)} ${messages.currencyUnit}`}</span>;
+}
+
+export function checkoutShipping(choice: Choice, shippingFee: number) {
+  if (!shippingApplies(choice)) return 0;
+  return choice.quote ? deliveryFee(choice.quote, choice.province ?? '', choice.city ?? '', choice.payment, choice.fulfillment) : shippingFee;
 }

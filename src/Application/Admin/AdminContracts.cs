@@ -3,9 +3,11 @@ using Shop.Application.Common;
 
 namespace Shop.Application.Admin;
 
-public sealed record DashboardOrdersDto(int NewOrders, int TransferReferenceWaiting, int ConfirmedToShip, int OrdersToday);
+public sealed record DashboardOrdersDto(int NewOrders, int TransferReferenceWaiting, int ConfirmedToShip, int OrdersToday, int ConfirmedForPickup);
 
-public sealed record DashboardReportsDto(long TodayRevenue, long TodayProfit, long MonthRevenue, long MonthProfit, IReadOnlyList<long> Sparkline30d);
+public sealed record DashboardReportsDto(
+    long TodayRevenue, long TodayProfit, long MonthRevenue, long MonthProfit,
+    IReadOnlyList<long> Sparkline30d, DateTime TodayStartUtc, DateTime MonthStartUtc);
 
 public sealed record DashboardLowStockDto(int Count, int Threshold);
 
@@ -15,7 +17,8 @@ public sealed record DashboardLowStockDto(int Count, int Threshold);
 /// admin page.
 /// </summary>
 public sealed record DashboardDto(
-    DashboardOrdersDto? Orders, DashboardReportsDto? Reports, int? PendingReviews, DashboardLowStockDto? LowStock, int? DraftProducts);
+    DashboardOrdersDto? Orders, DashboardReportsDto? Reports, int? PendingReviews, DashboardLowStockDto? LowStock, int? DraftProducts,
+    int? NewConsultations = null);
 
 public interface IDashboardService
 {

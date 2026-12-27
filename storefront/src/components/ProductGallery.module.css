@@ -69,6 +69,8 @@
   --icon-size: 4rem;
   color: var(--color-text-subtle);
 }
+.empty { aspect-ratio: auto; min-block-size: 8rem; cursor: default; }
+.empty .placeholder { --icon-size: 2.5rem; }
 .thumbs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));

@@ -20,7 +20,7 @@ export function ProductGallery({ images, name }: { images: readonly GalleryImage
 
   if (images.length === 0) {
     return (
-      <div className={styles.main} role="img" aria-label={name}>
+      <div className={`${styles.main} ${styles.empty}`} aria-hidden="true">
         <Icon name="image" className={styles.placeholder} />
       </div>
     );

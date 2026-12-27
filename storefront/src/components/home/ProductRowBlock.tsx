@@ -12,12 +12,16 @@ type Data = Extract<HomeBlock, { type: 'productRow' }>['data'];
 async function loadProducts(data: Data): Promise<ProductCardModel[]> {
   try {
     const query = rowQuery(data);
-    if (query) return (await getProducts(query))?.items.slice(0, data.limit) ?? [];
-    const details = await Promise.all(data.productSlugs.slice(0, data.limit).map((slug) => getProduct(slug).catch(() => null)));
+    if (query) {
+      const products = (await getProducts(query))?.items ?? [];
+      return products.filter((p) => !data.requireImage || p.imageUrl).slice(0, data.limit);
+    }
+    const slugs = data.requireImage ? data.productSlugs : data.productSlugs.slice(0, data.limit);
+    const details = await Promise.all(slugs.map((slug) => getProduct(slug).catch(() => null)));
     return details.flatMap((detail) => {
       const card = detail ? cardFromDetail(detail) : null;
-      return card ? [card] : [];
-    });
+      return card && (!data.requireImage || card.imageUrl) ? [card] : [];
+    }).slice(0, data.limit);
   } catch {
     return [];
   }

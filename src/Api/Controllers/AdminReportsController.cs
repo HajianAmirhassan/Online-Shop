@@ -11,8 +11,16 @@ namespace Shop.Api.Controllers;
 [Route("api/v1/admin/reports")]
 [Tags("Admin reports")]
 [Authorize(Policy = Permissions.ReportsView)]
-public sealed class AdminReportsController(IReportsService reports) : ApiControllerBase
+public sealed class AdminReportsController(IReportsService reports, IShopActivityService activity) : ApiControllerBase
 {
+    [HttpGet("activity")]
+    public async Task<IActionResult> Activity([FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct)
+    {
+        var fromUtc = DateTime.SpecifyKind(from, DateTimeKind.Utc);
+        var toUtc = DateTime.SpecifyKind(to, DateTimeKind.Utc);
+        if (toUtc <= fromUtc || (toUtc - fromUtc).TotalDays > 366) return BadRequest();
+        return Http(Results.Ok(await activity.ReportAsync(fromUtc, toUtc, ct)));
+    }
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct)
     {

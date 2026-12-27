@@ -33,6 +33,19 @@ public sealed class AdminProductsController(ICatalogAdminService catalog) : ApiC
         return Http(Results.Ok(await catalog.GetProductsAsync(qValue, statusValue, pageValue ?? 1, ct)));
     }
 
+    [HttpGet("low-stock")]
+    [Authorize(Policy = Permissions.CatalogView)]
+    public async Task<IActionResult> LowStock(
+        [FromQuery][ModelBinder(typeof(DocumentationOnlyModelBinder))] int? page, CancellationToken ct)
+    {
+        if (!QueryBinding.TryGet(Request.Query, "page", out var pageValue))
+        {
+            return BadRequest();
+        }
+
+        return Http(Results.Ok(await catalog.GetLowStockVariantsAsync(pageValue ?? 1, ct)));
+    }
+
     [HttpGet("{id:int}")]
     [Authorize(Policy = Permissions.CatalogView)]
     public async Task<IActionResult> Get(int id, CancellationToken ct) =>

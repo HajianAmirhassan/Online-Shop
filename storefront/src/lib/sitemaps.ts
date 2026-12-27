@@ -1,3 +1,4 @@
+import { apiGet, revalidate } from './api';
 import { getBlogSitemap } from './blog';
 import { getSitemap, parseUtc } from './catalog';
 import { getContentPages, isInfoSlug } from './content';
@@ -15,7 +16,7 @@ export type SitemapName = (typeof SITEMAP_NAMES)[number];
 export interface SitemapEntry {
   loc: string;
   lastmod: string | null;
-  images?: readonly { url: string; title: string }[];
+  images?: readonly { url: string }[];
 }
 
 export const escapeXml = (value: string) =>
@@ -34,19 +35,29 @@ export async function entriesFor(name: SitemapName): Promise<SitemapEntry[]> {
       const { products } = await getSitemap();
       return products
         .filter((p) => !noindex.product.has(p.slug))
-        .map((p) => ({ ...entry(p.path, p.updatedAtUtc), images: p.images.map((i) => ({ url: absoluteUrl(i.url), title: i.title })) }));
+        .map((p) => ({ ...entry(p.path, p.updatedAtUtc), images: p.images.map((i) => ({ url: absoluteUrl(i.url) })) }));
     }
     case 'categories': {
       const { categories } = await getSitemap();
       return categories.filter((c) => !noindex.category.has(c.slug)).map((c) => entry(c.path, c.updatedAtUtc));
     }
     case 'pages': {
-      const pages = await getContentPages();
-      return [entry('/', null), entry('/blog', null), ...pages.filter((p) => isInfoSlug(p.slug) && !noindex.contentPage.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc))];
+      const [pages, dates] = await Promise.all([
+        getContentPages(),
+        apiGet<{ homeUpdatedAtUtc: string | null; blogUpdatedAtUtc: string | null }>('/catalog/seo/sitemap-pages', revalidate.sitemap),
+      ]);
+      return [
+        entry('/', dates?.homeUpdatedAtUtc ?? null),
+        entry('/blog', dates?.blogUpdatedAtUtc ?? null),
+        ...pages.filter((p) => isInfoSlug(p.slug) && !p.isDraft && !noindex.contentPage.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc)),
+      ];
     }
     case 'blog': {
       const posts = await getBlogSitemap();
-      return posts.filter((p) => !noindex.blogPost.has(p.slug)).map((p) => entry(p.path, p.updatedAtUtc));
+      return posts.filter((p) => !noindex.blogPost.has(p.slug)).map((p) => ({
+        ...entry(p.path, p.updatedAtUtc),
+        ...(p.coverUrl ? { images: [{ url: absoluteUrl(p.coverUrl) }] } : {}),
+      }));
     }
   }
 }
@@ -54,7 +65,7 @@ export async function entriesFor(name: SitemapName): Promise<SitemapEntry[]> {
 export function urlsetXml(entries: readonly SitemapEntry[]): string {
   const urls = entries
     .map((e) => {
-      const images = (e.images ?? []).map((i) => `<image:image><image:loc>${escapeXml(i.url)}</image:loc><image:title>${escapeXml(i.title)}</image:title></image:image>`).join('');
+      const images = (e.images ?? []).map((i) => `<image:image><image:loc>${escapeXml(i.url)}</image:loc></image:image>`).join('');
       return `<url><loc>${escapeXml(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}${images}</url>`;
     })
     .join('');
@@ -64,12 +75,12 @@ export function urlsetXml(entries: readonly SitemapEntry[]): string {
 export function indexXml(parts: readonly { name: SitemapName; entries: readonly SitemapEntry[] }[]): string {
   const items = parts
     .filter((part) => part.entries.length > 0)
-    .map((part) => {
-      const last = part.entries.map((e) => e.lastmod).filter((m): m is string => Boolean(m)).sort().at(-1);
-      return `<sitemap><loc>${escapeXml(absoluteUrl(`/sitemaps/${part.name}.xml`))}</loc>${last ? `<lastmod>${last}</lastmod>` : ''}</sitemap>`;
-    })
+    .map((part) => `<sitemap><loc>${escapeXml(absoluteUrl(`/sitemaps/${part.name}.xml`))}</loc></sitemap>`)
     .join('');
   return `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</sitemapindex>`;
 }
 
-export const XML_HEADERS = { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=300' };
+export const XML_HEADERS = {
+  'content-type': 'application/xml; charset=utf-8',
+  'cache-control': `public, max-age=${revalidate.sitemap}, s-maxage=${revalidate.sitemap}`,
+};

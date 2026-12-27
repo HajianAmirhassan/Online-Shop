@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { adminFetch } from '@/lib/admin/api';
-import { checked, id as readId, text } from '@/lib/admin/form-input';
+import { checked, id as readId, text, whole } from '@/lib/admin/form-input';
+import type { LinkTarget } from '@/lib/admin/site-types';
 import { failState, okState, problemState, submittedFrom, type FormState } from '@/lib/admin/form-state';
 import { adminMessages } from '@/lib/admin/messages';
 import { applyPathChange, refreshPublicPaths } from '@/lib/admin/route-actions';
@@ -29,6 +30,12 @@ export async function saveBlogAction(_previous: FormState, formData: FormData): 
     excerpt: text(formData, 'excerpt'),
     body: String(formData.get('body') ?? ''),
     publish: checked(formData, 'publish'),
+    merchandising: {
+      isCollection: checked(formData, 'isCollection'),
+      coverMediaId: whole(formData, 'coverMediaId'),
+      productIds: formData.getAll('relatedProductId').map(Number),
+      categoryIds: formData.getAll('relatedCategoryId').map(Number),
+    },
   };
 
   if (postId === null) {
@@ -50,6 +57,11 @@ export async function saveBlogAction(_previous: FormState, formData: FormData): 
   revalidatePath('/admin/blog');
   revalidatePath(`/admin/blog/${postId}`);
   return okState(adminMessages.saved);
+}
+
+export async function searchBlogCatalog(type: 'product' | 'category', query: string): Promise<LinkTarget[]> {
+  const result = await adminFetch<LinkTarget[]>('GET', `/admin/blog/catalog-targets?type=${type}&q=${encodeURIComponent(query.trim().slice(0, 60))}`);
+  return result.ok ? result.body : [];
 }
 
 export async function deleteBlogAction(_previous: FormState, formData: FormData): Promise<FormState> {

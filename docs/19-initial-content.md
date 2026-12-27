@@ -30,12 +30,9 @@ other cities, data retention period) stay as `[...]` placeholders for the owner 
 a `PreviousPageDefaults` dictionary (slug → previous title/body) drives one loop instead of two near-duplicate
 blocks, so terms/returns/privacy are now also updated when a page is still on its previous seed, and left alone
 (and reported as "kept (edited by owner)") otherwise — same rule, same idempotency.
-- **Blog**: the previous site's 4 posts (2019) were scraped and are seeded as Draft `BlogPost` rows (never
-  published by this import). `BlogPost` has no cover-image field in the current domain model, so each post's
-  feature image is kept only as a local WebP file under `src/Api/SeedData/initial-content/images/`
-  (~450 KB total) — not wired into the post row or rendered; markdown images are intentionally disabled in the
-  storefront's renderer (`storefront/src/lib/markdown.ts`) for security, so embedding it in the body would not
-  have rendered either.
+- **Blog**: the previous site's four posts (2019) are imported as draft `BlogPost` rows. The importer attaches their
+  original cover images from `src/Api/SeedData/initial-content/images/` to new or unchanged imported drafts without
+  a cover. Editors can review the articles and their images before publishing them.
 - **Store information**: `StoreDefaults` in `appsettings.json` (`StorePhone`, `StoreAddress`,
   `InstagramHandle`) now carry the previous site's confirmed values. `WorkingHours` stays empty — not shown on
   the previous site. The chrome social links in `SiteDefaults.cs` (Twitter, Pinterest, Aparat) already matched
@@ -66,7 +63,8 @@ Previous-site hero slide texts (not imported, kept here for reference only):
      `PreviousContactBody`). Anything else is printed as "kept (edited by owner)" and left untouched. This
      also makes the command idempotent: after the first real run the stored value no longer equals the old
      default, so a re-run changes nothing.
-   - **Blog posts — create-only by slug.** An existing post (by slug) is never updated or removed.
+   - **Blog posts**: create-only by slug for article content. Unchanged imported drafts without a cover can receive the
+     bundled cover image. Existing covers and edited articles are preserved.
    - Never touches payment fields (`CardNumber`, `CardHolderName`, `BankName`, `CardToCardEnabled`).
    - Runs `RouteSeeder.EnsureAsync` afterwards, same as `import-initial-catalog`, so new blog posts get a
      route immediately instead of waiting for the next API start.

@@ -4,21 +4,16 @@ import { ListingFilters } from '@/components/ListingFilters';
 import { ListingToolbar } from '@/components/ListingToolbar';
 import { Pagination } from '@/components/Pagination';
 import { ProductCard } from '@/components/ProductCard';
-import { getProducts, type FacetsDto } from '@/lib/catalog';
-import { clearFilters, hasFilters, listingHref, parseListing, serializeListing, withPage, type AllowedOptions } from '@/lib/listing';
+import { getCategoryTree, getProducts } from '@/lib/catalog';
+import { allowedOptions, clearFilters, hasFilters, listingHref, parseListing, productLinkQuery, serializeListing, withPage } from '@/lib/listing';
 import { isPageInRange, pageOneRedirect, type SearchParams } from '@/lib/paging';
 import { messages } from '@/lib/messages';
 import { suggestMessages } from '@/lib/suggest-messages';
 import { pageMetadata } from '@/lib/seo';
+import { ShopActivityEvent } from '@/components/ShopActivityEvent';
 
 export async function generateMetadata() {
   return pageMetadata({ title: messages.searchTitle, description: messages.searchDescription, path: '/search', noindex: true });
-}
-
-/** Option slugs the unfiltered result set actually contains; anything else in the URL is dropped. */
-function allowedOptions(facets: FacetsDto): AllowedOptions {
-  const slugs = (code: string) => new Set(facets.attributes.find((a) => a.code === code)?.options.map((o) => o.slug) ?? []);
-  return { brand: new Set(facets.brands.map((b) => b.slug)), wattage: slugs('wattage'), base: slugs('base'), cct: slugs('cct') };
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -36,9 +31,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   // The page stays noindex, so the URL is used as it came in: no normalizing redirect, unlike a category listing.
   const basePath = q ? `/search?q=${encodeURIComponent(q)}` : '/search';
+  const categories = result.items.length === 0 ? await getCategoryTree() : [];
 
   return (
     <div className="ui-container ui-section ui-stack" data-reveal>
+      {q && all.total === 0 && <ShopActivityEvent kind="emptySearch" searchTerm={q} />}
       <h1 className="ui-heading-2">{q ? messages.searchHeading(q) : messages.searchTitle}</h1>
       {result.fuzzyMatched && <p role="status">{suggestMessages.fuzzyNotice(q)}</p>}
 
@@ -59,12 +56,19 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   </Link>
                 </p>
               )}
+              <Link href="/search">{messages.productsHeading}</Link>
+              {categories.length > 0 && (
+                <section className="ui-stack">
+                  <h2 className="ui-heading-4">{messages.categories}</h2>
+                  <ul className="ui-cluster">{categories.map(category => <li key={category.slug}><Link href={category.path}>{category.name}</Link></li>)}</ul>
+                </section>
+              )}
             </div>
           ) : (
             <div className="ui-product-grid ui-product-grid--listing">
               <h2 className="ui-visually-hidden">{messages.productsHeading}</h2>
               {result.items.map((p, i) => (
-                <ProductCard key={p.slug} product={p} priority={i < 4} />
+                <ProductCard key={p.slug} product={p} linkQuery={productLinkQuery(state)} priority={i < 4} />
               ))}
             </div>
           )}

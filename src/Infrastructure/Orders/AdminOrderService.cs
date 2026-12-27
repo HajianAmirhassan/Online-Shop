@@ -15,32 +15,25 @@ internal sealed class AdminOrderService(
     private const int PageSize = 20;
 
     public async Task<PagedList<AdminOrderListItemDto>> ListAsync(
-        OrderStatus? status, PaymentStatus? paymentStatus, string? q, int page, CancellationToken ct)
+        AdminOrderFilter filter, int page, CancellationToken ct)
     {
-        var query = db.Orders.AsNoTracking().AsQueryable();
-        if (status is { } s)
-        {
-            query = query.Where(o => o.Status == s);
-        }
+        var query = db.Orders.AsNoTracking().ApplyAdminFilter(filter, TehranTime.LocalMidnightUtc(clock.GetUtcNow()));
 
-        if (paymentStatus is { } p)
+        if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            query = query.Where(o => o.PaymentStatus == p);
-        }
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var digits = Digits.ToLatin(q);
-            var name = PersianText.Normalize(q);
+            var digits = Digits.ToLatin(filter.Search);
+            var name = PersianText.Normalize(filter.Search);
             query = int.TryParse(digits, out var number)
                 ? query.Where(o => o.Number == number || o.Mobile.Contains(digits))
                 : query.Where(o => o.Mobile.Contains(digits) || o.FullName.Contains(name));
         }
 
-        page = Math.Max(page, 1);
+        page = Math.Clamp(page, 1, int.MaxValue / PageSize);
         var total = await query.CountAsync(ct);
-        var items = await query
-            .OrderByDescending(o => o.CreatedAtUtc).ThenByDescending(o => o.Id)
+        var ordered = filter.OldestFirst
+            ? query.OrderBy(o => o.CreatedAtUtc).ThenBy(o => o.Id)
+            : query.OrderByDescending(o => o.CreatedAtUtc).ThenByDescending(o => o.Id);
+        var items = await ordered
             .Skip((page - 1) * PageSize).Take(PageSize)
             .Select(o => new AdminOrderListItemDto(
                 o.Id, o.Number, o.Status, o.PaymentStatus, o.PaymentMethod, o.FulfillmentMethod, o.Source,
@@ -134,4 +127,31 @@ internal sealed class AdminOrderService(
             .Select(l => new OrderStatusLogDto(l.FromStatus, l.ToStatus, l.AdminUserId, l.AtUtc)).ToList());
 
     private static Error NotFound() => Error.NotFound("order_not_found", "api.error.order-not-found");
+}
+
+internal static class AdminOrderQueries
+{
+    public static IQueryable<Order> ApplyAdminFilter(this IQueryable<Order> orders, AdminOrderFilter filter, DateTime todayStartUtc)
+    {
+        if (filter.NewOnly)
+            orders = orders.Where(o => o.Status == OrderStatus.Pending || o.Status == OrderStatus.AwaitingPayment);
+        else if (filter.Status is { } status)
+            orders = orders.Where(o => o.Status == status);
+
+        if (filter.PaymentStatus is { } paymentStatus)
+            orders = orders.Where(o => o.PaymentStatus == paymentStatus);
+        if (filter.WithTransferReference)
+            orders = orders.Where(o => o.TransferTracking != null);
+        if (filter.WithoutTransferReference)
+            orders = orders.Where(o => o.TransferTracking == null);
+        if (filter.Fulfillment is { } fulfillment)
+            orders = orders.Where(o => o.FulfillmentMethod == fulfillment);
+        if (filter.TodayOnly)
+        {
+            var tomorrowUtc = todayStartUtc.AddDays(1);
+            orders = orders.Where(o => o.CreatedAtUtc >= todayStartUtc && o.CreatedAtUtc < tomorrowUtc);
+        }
+
+        return orders;
+    }
 }

@@ -35,7 +35,10 @@ export interface CartDto {
   hasBlockingIssue: boolean;
   paymentMethods: { cardToCard: boolean; cashOnDelivery: boolean };
   discount: CartDiscountDto | null;
+  shippingRules?: ShippingRule[] | null;
 }
+
+export interface ShippingRule { province: string; city: string; fee: number; estimate: string }
 
 export interface CartMutationDto {
   newToken: string | null;

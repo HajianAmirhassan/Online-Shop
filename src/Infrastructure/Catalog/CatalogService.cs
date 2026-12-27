@@ -7,6 +7,7 @@ using Shop.Domain.Catalog;
 using Shop.Domain.Common;
 using Shop.Domain.Routing;
 using Shop.Infrastructure.Persistence;
+using Shop.Infrastructure.Reviews;
 
 namespace Shop.Infrastructure.Catalog;
 
@@ -37,13 +38,17 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
         }
 
         var parent = visible.SingleOrDefault(c => c.Id == category.ParentId);
+        var coverPath = category.CoverMediaId is { } coverId
+            ? await db.SiteMedia.Where(m => m.Id == coverId).Select(m => m.Path).SingleOrDefaultAsync(ct)
+            : null;
         return new CategoryDetailDto(
             category.Slug,
             category.Name,
             CategoryPath(category),
             category.Description,
             parent is null ? null : new CategoryLinkDto(parent.Slug, parent.Name, CategoryPath(parent)),
-            ChildrenOf(visible, category.Id));
+            ChildrenOf(visible, category.Id),
+            coverPath is null ? null : new ImageDto(media.GetUrl(coverPath), category.Name));
     }
 
     public async Task<IReadOnlyList<BrandDto>> GetBrandsAsync(CancellationToken ct) =>
@@ -56,6 +61,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
     public async Task<Result<ProductListDto>> GetProductsAsync(ProductListQuery query, CancellationToken ct)
     {
         List<int>? categoryIds = null;
+        string[]? filterCodes = null;
         if (query.Category is not null)
         {
             var visible = await VisibleCategoriesAsync(ct);
@@ -67,6 +73,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
 
             // A root category also lists its subcategories' products.
             categoryIds = [category.Id, .. visible.Where(c => c.ParentId == category.Id).Select(c => c.Id)];
+            filterCodes = category.FilterCodes?.Split(',', StringSplitOptions.RemoveEmptyEntries);
         }
 
         var brands = await db.Brands.AsNoTracking().Where(b => b.IsActive).Select(b => new { b.Id, b.Slug, b.Name }).ToListAsync(ct);
@@ -75,6 +82,11 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
             .Include(a => a.Options)
             .OrderBy(a => a.SortOrder)
             .ToListAsync(ct);
+
+        if (filterCodes is not null)
+        {
+            attributes = attributes.Where(a => filterCodes.Contains(a.Code)).OrderBy(a => Array.IndexOf(filterCodes, a.Code)).ToList();
+        }
 
         var filter = new ListFilter
         {
@@ -253,16 +265,36 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
 
     public async Task<CatalogSitemapDto> GetSitemapAsync(CancellationToken ct)
     {
-        var categories = (await VisibleCategoriesAsync(ct)).Select(c => new SitemapEntryDto(c.Slug, CategoryPath(c), null)).ToList();
+        var categorySeoDates = await db.SeoMetas.AsNoTracking().Where(m => m.TargetType == RouteTargetTypes.Category)
+            .ToDictionaryAsync(m => m.TargetId, m => (DateTime?)m.UpdatedAtUtc, ct);
+        var currentPaths = db.RoutePaths.AsNoTracking().Where(r => r.IsCurrent && !r.IsGone);
+        var categoryPathDates = await currentPaths.Where(r => r.TargetType == RouteTargetTypes.Category)
+            .ToDictionaryAsync(r => r.TargetId, r => (DateTime?)r.UpdatedAtUtc, ct);
+        var categories = (await VisibleCategoriesAsync(ct)).Select(c => new SitemapEntryDto(
+            c.Slug, CategoryPath(c), new[] { c.UpdatedAtUtc, categorySeoDates.GetValueOrDefault(c.Id), categoryPathDates.GetValueOrDefault(c.Id) }.Max())).ToList();
+        var storeInfoDate = await db.SettingsAuditLogs
+            .Where(a => a.Field == "shippingFlatFee" || a.Field == "freeShippingThreshold" || a.Field == "shippingRules" || a.Field == "workingHours")
+            .MaxAsync(a => (DateTime?)a.AtUtc, ct);
         var products = await db.Products.AsNoTracking()
-            .Where(p => p.Status == ProductStatus.Published && p.Variants.Any(v => v.IsActive))
+            .Where(p => p.Status == ProductStatus.Published)
             .OrderBy(p => p.Id)
-            .Select(p => new { p.Id, p.Slug, p.Name, p.UpdatedAtUtc, Images = p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new { i.Path, i.Alt }) })
+            .Select(p => new
+            {
+                p.Id, p.Slug, p.Name, p.UpdatedAtUtc,
+                Availability = p.Variants.Where(v => v.IsActive).Max(v => v.AvailabilityChangedAtUtc),
+                Seo = db.SeoMetas.Where(m => m.TargetType == RouteTargetTypes.Product && m.TargetId == p.Id).Max(m => (DateTime?)m.UpdatedAtUtc),
+                Path = currentPaths.Where(r => r.TargetType == RouteTargetTypes.Product && r.TargetId == p.Id).Max(r => (DateTime?)r.UpdatedAtUtc),
+                Reviews = db.ProductReviews.Where(r => r.ProductId == p.Id
+                    && db.ReviewModerationLogs.Any(l => l.ReviewId == r.Id && l.Action == AdminReviewService.ApprovedAction))
+                    .Max(r => r.ModeratedAtUtc),
+                Images = p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new { i.Path, i.Alt }),
+            })
             .ToListAsync(ct);
         return new CatalogSitemapDto(
             categories,
             products.Select(p => new SitemapProductEntryDto(
-                p.Slug, routes.PathOf(RouteTargetTypes.Product, p.Id, p.Slug), p.UpdatedAtUtc,
+                p.Slug, routes.PathOf(RouteTargetTypes.Product, p.Id, p.Slug),
+                new[] { p.UpdatedAtUtc, p.Availability, p.Seo, p.Path, p.Reviews, storeInfoDate }.Max(),
                 p.Images.Select(i => new SitemapImageDto(media.GetUrl(i.Path), string.IsNullOrWhiteSpace(i.Alt) ? p.Name : i.Alt)).ToList())).ToList());
     }
 
@@ -312,7 +344,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
 
         foreach (var token in filter.Tokens)
         {
-            query = query.Where(p => p.SearchKey.Contains(token));
+            query = query.Where(p => p.SearchKey.Contains(token) || (p.SearchKeywords != null && p.SearchKeywords.Contains(token)));
         }
 
         if (filter.FuzzyIds is { } fuzzyIds)

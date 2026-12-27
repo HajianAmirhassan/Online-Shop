@@ -24,12 +24,17 @@ public sealed class BlogPost
     public string Excerpt { get; private set; }
     public string Body { get; private set; }
     public bool IsPublished { get; private set; }
+    public bool IsCollection { get; private set; }
+    public int? CoverMediaId { get; private set; }
+    public List<int> RelatedProductIds { get; private set; } = [];
+    public List<int> RelatedCategoryIds { get; private set; } = [];
 
     /// <summary>When the post first went public; kept when it is unpublished and published again.</summary>
     public DateTime? PublishedAtUtc { get; private set; }
 
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
+    public DateTime? ListingUpdatedAtUtc { get; private set; }
     public Guid? UpdatedByUserId { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
@@ -42,8 +47,15 @@ public sealed class BlogPost
 
     public void Apply(string title, string excerpt, string body, bool publish, Guid? userId, DateTime utcNow)
     {
-        Title = PersianText.Normalize(title);
-        Excerpt = PersianText.Normalize(excerpt);
+        var newTitle = PersianText.Normalize(title);
+        var newExcerpt = PersianText.Normalize(excerpt);
+        if (publish && (!IsPublished || Title != newTitle || Excerpt != newExcerpt))
+        {
+            ListingUpdatedAtUtc = utcNow;
+        }
+
+        Title = newTitle;
+        Excerpt = newExcerpt;
         Body = PersianText.NormalizeLetters(body);
         if (publish && !IsPublished)
         {
@@ -53,6 +65,16 @@ public sealed class BlogPost
         IsPublished = publish;
         UpdatedAtUtc = utcNow;
         UpdatedByUserId = userId;
+    }
+
+    public void SetMerchandising(bool collection, int? coverMediaId, IReadOnlyList<int> products, IReadOnlyList<int> categories, DateTime utcNow)
+    {
+        IsCollection = collection;
+        CoverMediaId = coverMediaId;
+        RelatedProductIds = products.ToList();
+        RelatedCategoryIds = categories.ToList();
+        UpdatedAtUtc = utcNow;
+        if (IsPublished) ListingUpdatedAtUtc = utcNow;
     }
 
     /// <summary>Empty when valid, otherwise field → Persian message. <paramref name="slug"/> is checked only when given (create).</summary>

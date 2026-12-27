@@ -7,26 +7,35 @@ import { INITIAL_CHECKOUT_STATE } from '@/lib/checkout-form';
 import { messages } from '@/lib/messages';
 import type { PaymentMethod } from '@/lib/store-types';
 import { placeOrderAction } from './actions';
-import { useCheckoutChoice } from './CheckoutPricing';
+import { CheckoutAmount, checkoutShipping, useCheckoutChoice } from './CheckoutPricing';
+import { cityShippingRule } from '@/lib/shipping';
+import { formatNumber } from '@/lib/format';
+import { t } from '@/lib/i18n/texts';
+import styles from './checkout.module.css';
 
 interface CheckoutFormProps {
   idempotencyKey: string;
   expectedTotal: number;
   shippingFee: number;
   methods: readonly PaymentMethod[];
+  shippingEstimate?: string;
+  pickupInstructions?: string;
 }
 
 /**
  * The checkout form. A normal `<form>` whose action is a Server Action: it submits and shows errors without JavaScript;
  * with JavaScript the button also shows a pending state.
  */
-export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, methods }: CheckoutFormProps) {
+export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, methods, shippingEstimate, pickupInstructions }: CheckoutFormProps) {
   const [state, formAction] = useActionState(placeOrderAction, INITIAL_CHECKOUT_STATE);
   const { values, errors } = state;
   const choice = useCheckoutChoice();
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const needsAddress = (hydrated ? choice.fulfillment : values.fulfillmentMethod) !== 'pickup';
+  const quote = checkoutShipping(choice, shippingFee);
+  const quotedFee = choice.city === undefined && state.quotedShippingFee !== undefined ? state.quotedShippingFee : quote;
+  const cityRule = choice.quote && cityShippingRule(choice.quote, choice.province ?? '', choice.city ?? '');
   const selected = values.paymentMethod || (methods.length === 1 ? methods[0] : '');
   const options = [
     ...(methods.includes('cardToCard') ? [{ value: 'cardToCard', title: messages.cardToCard, description: messages.cardToCardHint }] : []),
@@ -39,6 +48,7 @@ export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, metho
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="expectedTotal" value={expectedTotal} />
       <input type="hidden" name="expectedShippingFee" value={shippingFee} />
+      <input type="hidden" name="quotedShippingFee" value={quotedFee} />
       <RequiredNote />
 
       <FormSection title={messages.fulfillmentMethod}>
@@ -47,13 +57,16 @@ export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, metho
           legend={messages.fulfillmentMethod}
           hideLegend
           options={[
-            { value: 'shipping', title: messages.fulfillmentShipping, description: messages.fulfillmentShippingHint },
-            { value: 'pickup', title: messages.fulfillmentPickup, description: messages.fulfillmentPickupHint },
+            { value: 'shipping', title: messages.fulfillmentShipping, description: shippingEstimate || messages.fulfillmentShippingHint },
+            { value: 'pickup', title: messages.fulfillmentPickup, description: pickupInstructions || messages.fulfillmentPickupHint },
           ]}
           defaultValue={values.fulfillmentMethod || 'shipping'}
           required
         />
       </FormSection>
+
+      {needsAddress && cityRule?.estimate && <p className="ui-text-muted" aria-live="polite">{cityRule.estimate}</p>}
+      {state.quotedShippingFee !== undefined && <Alert variant="info">{messages.shipping} {formatNumber(quotedFee)} {messages.currencyUnit} · {messages.total} {formatNumber(expectedTotal - shippingFee + quotedFee)} {messages.currencyUnit}</Alert>}
 
       <FormSection title={messages.paymentMethod}>
         <ChoiceGroup name="paymentMethod" legend={messages.paymentMethod} hideLegend options={options} defaultValue={selected} required />
@@ -76,6 +89,16 @@ export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, metho
         </FormGrid>
       </FormSection>
 
+      <dl className={styles.mobileTotal}>
+        <div className={styles.row}>
+          <dt>{messages.shipping}</dt>
+          <dd><CheckoutAmount amount={shippingFee} shippingFee={shippingFee} shipping /></dd>
+        </div>
+        <div className={`${styles.row} ${styles.totalRow}`}>
+          <dt>{messages.total}</dt>
+          <dd><CheckoutAmount amount={expectedTotal} shippingFee={shippingFee} /></dd>
+        </div>
+      </dl>
       <FormActions stretch>
         <SubmitButton size="lg" pendingLabel={messages.placingOrder}>
           {messages.placeOrder}

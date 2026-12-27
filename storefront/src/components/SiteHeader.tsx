@@ -1,9 +1,10 @@
 'use client';
 
+import { Button } from '@heroui/react/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { SearchBox } from './SearchBox';
 import { Icon } from './Icon';
 import { formatNumber } from '@/lib/format';
@@ -131,32 +132,25 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
     );
   };
 
-  const drawerItem = (node: MenuNode, index: number) => {
-    const children = node.children ?? [];
+  const drawerItem = (node: MenuNode, index: number): ReactElement => {
+    const active = node.href === pathname;
+    const link = node.href ? (
+      <Link href={node.href} className={linkClass(node.href)} aria-current={active ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
+        {node.label}
+      </Link>
+    ) : null;
+
     return (
       <li key={`${node.label}-${index}`}>
-        {node.href ? (
-          <Link href={node.href} className={linkClass(node.href)} aria-current={isActive(node.href) ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
-            {node.label}
-          </Link>
-        ) : (
-          <span className={styles.drawerGroup}>{node.label}</span>
-        )}
-        {children.length > 0 && (
-          <ul className={styles.drawerSub}>
-            {children.map((child) => (
-              <li key={`${child.label}-${child.href}`}>
-                {child.href ? (
-                  <Link href={child.href} className={linkClass(child.href)} onClick={() => setMenuOpen(false)}>
-                    {child.label}
-                  </Link>
-                ) : (
-                  <span className={styles.drawerGroup}>{child.label}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        {node.children?.length ? (
+          <details className={styles.drawerBranch} open={active || undefined}>
+            <summary>{node.label}<Icon name="plus" /></summary>
+            <ul className={styles.drawerSub}>
+              {link && <li>{link}</li>}
+              {node.children.map(drawerItem)}
+            </ul>
+          </details>
+        ) : link ?? <span className={styles.drawerGroup}>{node.label}</span>}
       </li>
     );
   };
@@ -178,16 +172,17 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
         {messages.skipToContent}
       </a>
       <div className={`ui-container ${styles.bar}`}>
-        <button
+        <Button
           type="button"
           className={`${styles.iconBtn} ${styles.menuBtn}`}
+          isIconOnly
           aria-label={messages.menu}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          onClick={() => setMenuOpen((open) => !open)}
+          onPress={() => setMenuOpen((open) => !open)}
         >
           <Icon name={menuOpen ? 'x' : 'menu'} />
-        </button>
+        </Button>
 
         <Link className={styles.brand} href="/">
           {logo ? (

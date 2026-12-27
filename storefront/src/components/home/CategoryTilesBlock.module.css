@@ -1,9 +1,8 @@
 .tiles {
-  counter-reset: collection;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
-  margin: var(--space-4) 0 0;
+  margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -11,14 +10,13 @@
   inline-size: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
-  counter-increment: collection;
   position: relative;
   display: grid;
   align-items: end;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 4 / 3;
   block-size: 100%;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--color-surface-muted);
   color: #ffffff;
   text-decoration: none;
@@ -39,6 +37,7 @@
   border-color: var(--color-primary);
   transform: translateY(-2px);
   box-shadow: var(--shadow-sm);
+  color: #ffffff;
 }
 .tile:active {
   transform: scale(0.98);
@@ -52,7 +51,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.65), rgb(0 0 0 / 0.05) 60%);
+  background: linear-gradient(to top, rgb(22 11 23 / 0.87), rgb(22 11 23 / 0.31) 44%, transparent 76%);
 }
 .image {
   object-fit: cover;
@@ -75,22 +74,32 @@
   display: flex;
   align-items: center;
   min-block-size: var(--control-height);
-  padding: var(--space-2) var(--space-4);
-  font-weight: var(--font-weight-medium);
+  padding: clamp(0.625rem, 1.8vw, 1.25rem);
+  font-weight: var(--font-weight-bold);
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
   font-size: clamp(1rem, 1.6vw, 1.25rem);
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-snug);
 }
-.label::after { content: counter(collection, decimal-leading-zero); font-size: 0.8rem; opacity: 0.75; }
+.arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  --icon-size: 0.85rem;
+}
 .tile:has(.placeholder) .label {
-  justify-content: center;
   color: var(--color-text);
 }
 .skeleton {
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: linear-gradient(90deg, var(--color-surface-sunken) 25%, var(--color-surface-muted) 50%, var(--color-surface-sunken) 75%);
   background-size: 200% 100%;
   animation: tile-shimmer 1.5s ease-in-out infinite;

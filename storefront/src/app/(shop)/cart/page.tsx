@@ -12,6 +12,7 @@ import { getCart } from '@/lib/store';
 import type { CartLineDto } from '@/lib/store-types';
 import { applyDiscountAction, removeDiscountAction, removeItemAction, updateQuantityAction } from './actions';
 import styles from './cart.module.css';
+import { t } from '@/lib/i18n/texts';
 
 export async function generateMetadata() {
   return pageMetadata({ title: messages.cart, description: messages.cart, path: '/cart', noindex: true });
@@ -125,6 +126,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
             {cart.freeShippingThreshold !== null && cart.subtotal < cart.freeShippingThreshold && (
               <p className="ui-text-sm ui-text-muted">{messages.freeShippingHint(formatNumber(cart.freeShippingThreshold - cart.subtotal))}</p>
             )}
+            {Boolean(cart.shippingRules?.length) && <p className="ui-text-sm ui-text-muted">{t('shop.shipping-city-hint')}</p>}
 
             {cart.discount ? (
               <>

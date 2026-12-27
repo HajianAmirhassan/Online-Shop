@@ -15,6 +15,18 @@ public sealed class AdminAttributesController(ICatalogAdminService catalog) : Ap
     public async Task<IActionResult> List(CancellationToken ct) =>
         Http(Results.Ok(await catalog.GetAttributesAsync(ct)));
 
+    [HttpPost]
+    [Authorize(Policy = Permissions.CatalogCreate)]
+    [ValidateRequest<CreateAttributeRequest>]
+    public async Task<IActionResult> Create([FromBody] CreateAttributeRequest request, CancellationToken ct) =>
+        Http(await catalog.CreateAttributeAsync(request, ct), item => Results.Created($"/api/v1/admin/attributes/{item.Id}", item));
+
+    [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.CatalogUpdate)]
+    [ValidateRequest<UpdateAttributeRequest>]
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateAttributeRequest request, CancellationToken ct) =>
+        Http(await catalog.UpdateAttributeAsync(id, request, ct), Results.Ok);
+
     [HttpPost("{id:int}/options")]
     [Authorize(Policy = Permissions.CatalogUpdate)]
     [ValidateRequest<AttributeOptionRequest>]

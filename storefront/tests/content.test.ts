@@ -56,6 +56,19 @@ describe('sitemap', () => {
     apiGet.mockReset(); // no return value: vitest would run a returned function as the teardown hook
   });
 
+  it('omits draft information pages from the sitemap', async () => {
+    apiGet.mockImplementation(async (path: string) => {
+      if (path === '/catalog/pages') return [
+        { slug: 'about', path: '/about', title: 'About', updatedAtUtc: '2026-10-26T10:30:00', isDraft: false },
+        { slug: 'returns', path: '/returns', title: 'Returns', updatedAtUtc: '2026-10-26T10:30:00', isDraft: true },
+      ];
+      return null;
+    });
+    const entries = await entriesFor('pages');
+    expect(entries.some((entry) => entry.loc.endsWith('/about'))).toBe(true);
+    expect(entries.some((entry) => entry.loc.endsWith('/returns'))).toBe(false);
+  });
+
   it('lists the info pages with their last modification', async () => {
     apiGet.mockImplementation(async (path: string) => {
       if (path === '/catalog/sitemap') return { categories: [{ slug: 'lamps', path: '/category/lamps', updatedAtUtc: '2026-10-20T08:00:00' }], products: [] };

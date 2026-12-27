@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
@@ -9,6 +11,10 @@ import { messages } from '@/lib/messages';
 import { absoluteUrl, organizationJsonLd, pageMetadata, withSeoOverrides } from '@/lib/seo';
 import { getEntitySeo } from '@/lib/entity-seo';
 import { getSiteConfig, seoDefaults } from '@/lib/site-config';
+import { categoriesForGuide } from '@/lib/related-guides';
+import { getProduct, parseUtc } from '@/lib/catalog';
+import { cardFromDetail } from '@/lib/home-products';
+import { ProductCard } from '@/components/ProductCard';
 import styles from '../blog/blog.module.css';
 
 type Props = { slug: string };
@@ -17,7 +23,7 @@ export async function blogPostMetadata({ slug }: Props): Promise<Metadata> {
   const post = await getBlogPost(slug);
   if (!post) return {};
   const [defaults, seo] = await Promise.all([seoDefaults(), getEntitySeo('blogPost', slug)]);
-  return pageMetadata(withSeoOverrides({ title: post.title, description: post.excerpt, path: post.path, type: 'article' as const, siteName: defaults.siteName, image: defaults.image }, seo));
+  return pageMetadata(withSeoOverrides({ title: post.title, description: post.excerpt, path: post.path, type: 'article' as const, siteName: defaults.siteName, image: post.coverUrl ?? defaults.image }, seo));
 }
 
 export async function BlogPostView({ slug }: Props) {
@@ -26,11 +32,18 @@ export async function BlogPostView({ slug }: Props) {
 
   const path = post.path;
   const crumbs = [{ label: messages.home, href: '/' }, { label: messages.blog, href: '/blog' }, { label: post.title }];
-  // Posts have no cover image field of their own: the site's own share image (real, already-configured data) stands
-  // in, the same fallback the OG image already uses - never an invented picture.
-  const { theme, seo } = await getSiteConfig();
+  const [{ theme, seo }, entitySeo, categories] = await Promise.all([
+    getSiteConfig(), getEntitySeo('blogPost', slug), categoriesForGuide(slug).catch(() => []),
+  ]);
   const organization = organizationJsonLd({ logoUrl: theme.logo?.url });
-  const image = seo.defaultOgImage ? absoluteUrl(seo.defaultOgImage.url) : undefined;
+  const imagePath = post.coverUrl ?? entitySeo.ogImageUrl ?? seo.defaultOgImage?.url;
+  const image = imagePath ? absoluteUrl(imagePath) : undefined;
+  const cover = post.coverUrl ?? entitySeo.ogImageUrl;
+  const products = (await Promise.all((post.productSlugs ?? []).map((productSlug) => getProduct(productSlug)))).flatMap((product) => {
+    const card = product && cardFromDetail(product);
+    return card ? [card] : [];
+  });
+  const linkedCategories = [...new Map([...(post.categories ?? []), ...categories].map((category) => [category.slug, category])).values()];
 
   return (
     <article className="ui-container ui-section ui-stack">
@@ -41,8 +54,8 @@ export async function BlogPostView({ slug }: Props) {
           headline: post.title,
           description: post.excerpt,
           ...(image ? { image } : {}),
-          datePublished: post.publishedAtUtc,
-          dateModified: post.updatedAtUtc,
+          datePublished: parseUtc(post.publishedAtUtc)?.toISOString(),
+          dateModified: parseUtc(post.updatedAtUtc)?.toISOString(),
           inLanguage: 'fa-IR',
           mainEntityOfPage: absoluteUrl(path),
           author: organization,
@@ -54,8 +67,28 @@ export async function BlogPostView({ slug }: Props) {
       <time className={styles.date} dateTime={post.publishedAtUtc}>
         {messages.publishedOn(formatJalaliDate(post.publishedAtUtc))}
       </time>
+      {cover && (
+        <div style={{ position: 'relative', aspectRatio: '16 / 9' }}>
+          <Image src={cover} alt={post.title} fill sizes="(min-width: 1024px) 70vw, 100vw" loading="eager" fetchPriority="high"
+            style={{ objectFit: 'contain' }} />
+        </div>
+      )}
       {/* Safe by construction: raw HTML is disabled and links are filtered (see lib/markdown.ts). */}
       <div className={`ui-prose ${styles.body}`} dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body) }} />
+      {linkedCategories.length > 0 && (
+        <section className="ui-stack" aria-labelledby="guide-categories">
+          <h2 id="guide-categories" className="ui-heading-3">{messages.categories}</h2>
+          <ul className="ui-cluster">
+            {linkedCategories.map((category) => <li key={category.slug}><Link href={category.path}>{category.name}</Link></li>)}
+          </ul>
+        </section>
+      )}
+      {products.length > 0 && (
+        <section className="ui-stack">
+          <h2 className="ui-heading-3">{messages.relatedCatalog}</h2>
+          <div className="ui-product-grid">{products.map((product) => <ProductCard key={product.slug} product={product} />)}</div>
+        </section>
+      )}
     </article>
   );
 }

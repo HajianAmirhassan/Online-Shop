@@ -3,7 +3,7 @@ import { Form, FormActions, FormGrid, SubmitButton, TextField } from '@/componen
 import type { FacetOptionDto, FacetsDto } from '@/lib/catalog';
 import { formatNumber } from '@/lib/format';
 import {
-  OPTION_KEYS,
+  optionKeys,
   listingHref,
   toggleOption,
   withInStock,
@@ -27,14 +27,14 @@ export function filterGroups(facets: FacetsDto, allFacets: FacetsDto, state: Lis
   const find = (source: FacetsDto, key: OptionKey) =>
     key === 'brand' ? { name: messages.brand, options: source.brands } : source.attributes.find((a) => a.code === key);
 
-  return OPTION_KEYS.flatMap((key) => {
+  return ['brand', ...allFacets.attributes.map(attribute => attribute.code).filter(code => code !== 'brand')].flatMap((key) => {
     const all = find(allFacets, key);
     if (!all || all.options.length === 0) return [];
     const counts = new Map((find(facets, key)?.options ?? []).map((o) => [o.slug, o.count]));
     // Keep the category's option order and labels; show options with matches plus selected ones.
     const options = all.options
       .map((o) => ({ ...o, count: counts.get(o.slug) ?? 0 }))
-      .filter((o) => o.count > 0 || state.options[key].includes(o.slug));
+      .filter((o) => o.count > 0 || state.options[key]?.includes(o.slug));
     return options.length > 0 ? [{ key, title: all.name, options }] : [];
   });
 }
@@ -66,7 +66,7 @@ export function ListingFilters({ basePath, state, facets, allFacets }: ListingFi
             <legend className={styles.legend}>{group.title}</legend>
             <ul className={styles.options}>
               {group.options.map((option) => {
-                const selected = state.options[group.key].includes(option.slug);
+                const selected = state.options[group.key]?.includes(option.slug) ?? false;
                 return (
                   <li key={option.slug}>
                     <Link
@@ -88,12 +88,13 @@ export function ListingFilters({ basePath, state, facets, allFacets }: ListingFi
         ))}
 
         {range && (
-          <Form className={styles.group} method="get" action={basePath}>
+          <Form className={styles.group} method="get" action={basePath.split('?')[0]}>
             <fieldset className={styles.priceFields}>
               <legend className={styles.legend}>{messages.price}</legend>
-              {OPTION_KEYS.map(
+              {basePath.includes('?') && <input type="hidden" name="q" value={new URLSearchParams(basePath.split('?')[1]).get('q') ?? ''} />}
+              {optionKeys(state.options).map(
                 (key) =>
-                  state.options[key].length > 0 && (
+                  (state.options[key]?.length ?? 0) > 0 && (
                     <input key={key} type="hidden" name={key} value={state.options[key].join(',')} />
                   ),
               )}

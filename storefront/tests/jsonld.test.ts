@@ -34,6 +34,12 @@ describe('JSON-LD of each page type matches the schema.org shapes', () => {
     expect(withShipping.offers![0].shippingDetails).toMatchObject({ '@type': 'OfferShippingDetails', shippingRate: { value: 500_000, currency: 'IRR' } });
     const withoutShipping = productJsonLd({ name: 'لامپ', description: 'توضیح', path: '/product/led-9w', images: [], offers: [{ sku: 'A1', priceToman: 98_000, availability: 'InStock', path: '/product/led-9w' }] });
     expect(withoutShipping.offers![0]).not.toHaveProperty('shippingDetails'); // not sourced from real data: omitted, never guessed
+    const freeShipping = productJsonLd({
+      name: 'لامپ', path: '/product/led-9w', images: [],
+      offers: [{ sku: 'A1', priceToman: 98_000, availability: 'InStock', path: '/product/led-9w' }],
+      shippingFeeToman: 50_000, freeShippingThresholdToman: 98_000,
+    });
+    expect(freeShipping.offers![0].shippingDetails?.shippingRate.value).toBe(0);
   });
 
   it('a product without any offer is not valid (nothing to show)', () => {
@@ -53,6 +59,10 @@ describe('JSON-LD of each page type matches the schema.org shapes', () => {
     valid(organizationJsonLd({ logoUrl: '/media/site/logo.webp', sameAs: ['https://www.instagram.com/shop/'] }));
     expect(organizationJsonLd({ logoUrl: '/media/site/logo.webp' }).logo).toMatch(/^https?:\/\/.+\/media\/site\/logo\.webp$/);
     expect(organizationJsonLd({ sameAs: [] })).not.toHaveProperty('sameAs'); // no social links set: left out, not an empty array
+    expect(organizationJsonLd()).not.toHaveProperty('hasMerchantReturnPolicy');
+    expect(organizationJsonLd({ returnPolicyPath: '/returns' }).hasMerchantReturnPolicy).toMatchObject({
+      '@type': 'MerchantReturnPolicy', merchantReturnLink: 'http://localhost:3000/returns',
+    });
     valid(websiteJsonLd());
     valid(contactJsonLd({ phone: '021-123', address: 'تهران', instagram: 'shop' }));
     valid(contactJsonLd({ phone: '021-123', address: '', instagram: '' }));

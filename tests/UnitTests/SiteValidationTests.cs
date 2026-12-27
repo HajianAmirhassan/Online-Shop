@@ -222,12 +222,12 @@ public class SitePayloadValidatorTests
     }
 
     [Fact]
-    public void Home_MoreThan20Blocks_IsRefused()
+    public void Home_MoreThanTheBlockLimit_IsRefused()
     {
-        var blocks = Enumerable.Range(0, 21).Select(_ => Block(new TextBlockData { Body = "x" }, "text")).ToArray();
+        var blocks = Enumerable.Range(0, SiteValues.MaxBlocks + 1).Select(_ => Block(new TextBlockData { Body = "x" }, "text")).ToArray();
 
         Assert.Contains("blocks", Validate(SiteKind.Home, Home(blocks)).Errors.Keys);
-        Assert.True(Validate(SiteKind.Home, Home(blocks.Take(20).ToArray())).IsValid);
+        Assert.True(Validate(SiteKind.Home, Home(blocks.Take(SiteValues.MaxBlocks).ToArray())).IsValid);
     }
 
     [Theory]

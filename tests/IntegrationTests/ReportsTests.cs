@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shop.Application.Admin;
 
 namespace Shop.IntegrationTests;
 
@@ -37,6 +38,37 @@ public sealed class ReportsTests(ApiFixture fixture) : StoreTestBase(fixture)
     private Task SetCreatedAsync(int orderId, DateTime createdUtc) =>
         Fixture.WithDbAsync(async db => await db.Orders.Where(o => o.Id == orderId)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedAtUtc, createdUtc)));
+
+    [Fact]
+    public async Task StoreActivity_ReportsEventsAndCatalogSearches_ExcludingPhoneNumbers()
+    {
+        var admin = await LoginAdminAsync();
+        var shopper = NewShopper();
+        var from = DateTime.UtcNow.AddMinutes(-1);
+        var to = from.AddMinutes(2);
+        var url = $"{Url}/activity?from={from:O}&to={to:O}";
+        var before = await GetOkAsync<ShopActivityReport>(admin, url);
+        const string term = "چراغ بدون نتیجه آزمایشی";
+
+        foreach (var request in new[]
+        {
+            new ShopActivityRequest("productView"), new ShopActivityRequest("addToCart"),
+            new ShopActivityRequest("checkoutStart"), new ShopActivityRequest("emptySearch", term),
+            new ShopActivityRequest("emptySearch", term), new ShopActivityRequest("emptySearch", "09123456789"),
+        })
+        {
+            var response = await shopper.SendAsync(HttpMethod.Post, "/api/v1/store/activity", request);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        }
+
+        var after = await GetOkAsync<ShopActivityReport>(admin, url);
+        Assert.Equal(before.ProductViews + 1, after.ProductViews);
+        Assert.Equal(before.AddToCart + 1, after.AddToCart);
+        Assert.Equal(before.CheckoutStarts + 1, after.CheckoutStarts);
+        Assert.Equal((before.EmptySearches.SingleOrDefault(x => x.Term == term)?.Count ?? 0) + 2,
+            after.EmptySearches.Single(x => x.Term == term).Count);
+        Assert.DoesNotContain(after.EmptySearches, x => x.Term.Contains("09123456789"));
+    }
 
     [Fact]
     public async Task Summary_DailySeries_AndTop10_MatchAHandComputedWorkedExample()

@@ -24,6 +24,8 @@ export const SOCIAL_PLATFORMS = ['telegram', 'whatsapp', 'aparat', 'twitter', 'p
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
 
 export interface Announcement {
+  startsAt?: string | null;
+  endsAt?: string | null;
   enabled: boolean;
   text: string;
   link: string | null;
@@ -75,6 +77,8 @@ export function normalizeChrome(raw: Partial<ChromePayload> | null | undefined):
       entity: raw?.announcement?.entity ?? null,
       style: raw?.announcement?.style ?? 'primary',
       dismissible: raw?.announcement?.dismissible ?? true,
+      ...(raw?.announcement?.startsAt ? { startsAt: raw.announcement.startsAt } : {}),
+      ...(raw?.announcement?.endsAt ? { endsAt: raw.announcement.endsAt } : {}),
     },
     headerMenu: raw?.headerMenu ?? [],
     footer: { about: raw?.footer?.about ?? '', columns: raw?.footer?.columns ?? [] },

@@ -45,6 +45,21 @@ public sealed class AttributeOptionRequestValidator : AbstractValidator<Attribut
     }
 }
 
+public sealed class CreateAttributeRequestValidator : AbstractValidator<CreateAttributeRequest>
+{
+    public CreateAttributeRequestValidator()
+    {
+        RuleFor(x => x.Name).PersianName(AttributeDefinition.NameMaxLength);
+        RuleFor(x => x.Code).Must(code => AttributeDefinition.IsValidCode(code) && !ProductListQuery.ReservedKeys.Contains(code))
+            .WithMessage("api.validation.attribute-code");
+    }
+}
+
+public sealed class UpdateAttributeRequestValidator : AbstractValidator<UpdateAttributeRequest>
+{
+    public UpdateAttributeRequestValidator() => RuleFor(x => x.Name).PersianName(AttributeDefinition.NameMaxLength);
+}
+
 public sealed class VariantFieldsValidator : AbstractValidator<IVariantFields>
 {
     public VariantFieldsValidator()
@@ -60,13 +75,18 @@ public sealed class VariantFieldsValidator : AbstractValidator<IVariantFields>
 
 public sealed class VariantRequestValidator : AbstractValidator<VariantRequest>
 {
-    public VariantRequestValidator() => Include(new VariantFieldsValidator());
+    public VariantRequestValidator()
+    {
+        Include(new VariantFieldsValidator());
+        RuleFor(x => x.LowStockThreshold).InclusiveBetween(0, ProductVariant.MaxStock);
+    }
 }
 
 public sealed class UpdateVariantRequestValidator : AbstractValidator<UpdateVariantRequest>
 {
     public UpdateVariantRequestValidator()
     {
+        RuleFor(x => x.LowStockThreshold).InclusiveBetween(0, ProductVariant.MaxStock);
         Include(new VariantFieldsValidator());
         RuleFor(x => x.RowVersion).NotEmpty();
     }
@@ -79,6 +99,7 @@ public sealed class ProductRequestValidator : AbstractValidator<ProductRequest>
         RuleFor(x => x.CategoryId).GreaterThan(0);
         RuleFor(x => x.Name).PersianName(Product.NameMaxLength);
         RuleFor(x => x.Description).MaximumLength(Product.DescriptionMaxLength);
+        RuleFor(x => x.SearchKeywords).MaximumLength(Product.SearchKeywordsMaxLength);
         RuleFor(x => x.Status).IsInEnum();
         RuleFor(x => x.Slug).ValidSlug().When(x => x.Slug is not null);
         RuleForEach(x => x.Variants).SetValidator(new VariantRequestValidator());

@@ -8,6 +8,7 @@ import { adminMessages } from '@/lib/admin/messages';
 import type { AdminSettings } from '@/lib/admin/types';
 import { FormBanner } from '../../_components/FormBits';
 import { saveSettingsAction } from './actions';
+import { t as translate } from '@/lib/i18n/texts';
 
 const t = adminMessages.settings;
 
@@ -38,6 +39,7 @@ export function SettingsForm({ data }: { data: AdminSettings }) {
             <TextField name="shippingFlatFee" label={t.shippingFee} inputMode="numeric" ltr autoComplete="off" defaultValue={v('shippingFlatFee', s.shippingFlatFee)} required />
             <TextField name="freeShippingThreshold" label={t.freeThreshold} hint={t.freeThresholdHint} inputMode="numeric" ltr autoComplete="off" defaultValue={v('freeShippingThreshold', s.freeShippingThreshold)} />
             <TextField name="maxQuantityPerLine" label={t.maxQty} inputMode="numeric" ltr autoComplete="off" defaultValue={v('maxQuantityPerLine', s.maxQuantityPerLine)} required />
+            <TextAreaField name="shippingRules" label={translate('admin.settings.shipping-rules')} hint={translate('admin.settings.shipping-rules-hint')} defaultValue={String(v('shippingRules', s.shippingRules ?? '') ?? '')} rows={5} />
           </FormGrid>
         </FormSection>
 

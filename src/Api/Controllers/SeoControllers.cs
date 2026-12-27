@@ -53,6 +53,9 @@ public sealed class CatalogSeoController(IPublicSeoService seo) : ApiControllerB
     [HttpGet("noindex")]
     public async Task<IActionResult> NoIndex(CancellationToken ct) => Http(Results.Ok(await seo.GetNoIndexAsync(ct)));
 
+    [HttpGet("sitemap-pages")]
+    public async Task<IActionResult> SitemapPages(CancellationToken ct) => Http(Results.Ok(await seo.GetSitemapPageDatesAsync(ct)));
+
     [HttpGet("{type}/{slug}")]
     public async Task<IActionResult> Get(string type, string slug, CancellationToken ct) =>
         RouteTargetTypes.IsKnown(type)

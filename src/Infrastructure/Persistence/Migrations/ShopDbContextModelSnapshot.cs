@@ -17,7 +17,7 @@ namespace Shop.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -174,6 +174,9 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("CoverMediaId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -182,11 +185,25 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<bool>("IsCollection")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("ListingUpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("PublishedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.PrimitiveCollection<string>("RelatedCategoryIds")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.PrimitiveCollection<string>("RelatedProductIds")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -212,6 +229,8 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CoverMediaId");
 
                     b.HasIndex("Slug")
                         .IsUnique()
@@ -395,9 +414,17 @@ namespace Shop.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CoverMediaId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("FilterCodes")
+                        .HasMaxLength(1024)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1024)");
 
                     b.Property<string>("IntroMarkdown")
                         .HasMaxLength(20000)
@@ -423,7 +450,12 @@ namespace Shop.Infrastructure.Persistence.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CoverMediaId");
 
                     b.HasIndex("ParentId")
                         .HasDatabaseName("IX_Categories_ParentId");
@@ -466,6 +498,10 @@ namespace Shop.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("SearchKey")
                         .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("SearchKeywords")
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
@@ -585,6 +621,9 @@ namespace Shop.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AvailabilityChangedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<long?>("CompareAtPrice")
                         .HasColumnType("bigint");
 
@@ -593,6 +632,9 @@ namespace Shop.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("LowStockThreshold")
+                        .HasColumnType("int");
 
                     b.Property<long>("Price")
                         .HasColumnType("bigint");
@@ -637,6 +679,34 @@ namespace Shop.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_ProductVariants_Stock", "[Stock] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Shop.Domain.Catalog.ShopActivity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("SearchTerm")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtUtc");
+
+                    b.ToTable("ShopActivities");
                 });
 
             modelBuilder.Entity("Shop.Domain.Content.ContentAuditLog", b =>
@@ -715,6 +785,55 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UX_ContentPages_Slug");
 
                     b.ToTable("ContentPages", (string)null);
+                });
+
+            modelBuilder.Entity("Shop.Domain.Customers.ConsultationRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("ConsultationRequests");
                 });
 
             modelBuilder.Entity("Shop.Domain.Customers.Customer", b =>
@@ -1672,6 +1791,9 @@ namespace Shop.Infrastructure.Persistence.Migrations
                     b.Property<long>("ShippingFlatFee")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("ShippingRules")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("StoreAddress")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -2123,6 +2245,14 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Shop.Domain.Blog.BlogPost", b =>
+                {
+                    b.HasOne("Shop.Domain.Site.SiteMedia", null)
+                        .WithMany()
+                        .HasForeignKey("CoverMediaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Shop.Domain.Catalog.AttributeOption", b =>
                 {
                     b.HasOne("Shop.Domain.Catalog.AttributeDefinition", null)
@@ -2134,10 +2264,17 @@ namespace Shop.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Shop.Domain.Catalog.Category", b =>
                 {
+                    b.HasOne("Shop.Domain.Site.SiteMedia", "CoverMedia")
+                        .WithMany()
+                        .HasForeignKey("CoverMediaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Shop.Domain.Catalog.Category", null)
                         .WithMany()
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CoverMedia");
                 });
 
             modelBuilder.Entity("Shop.Domain.Catalog.Product", b =>

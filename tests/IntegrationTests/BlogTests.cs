@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Shop.Infrastructure.Identity;
 
@@ -36,6 +37,36 @@ public sealed class BlogTests(ApiFixture fixture) : CatalogTestBase(fixture)
         SendAsync(admin, HttpMethod.Put, $"{Admin}/{post.Id}", new { title = title ?? post.Title, excerpt = post.Excerpt, body = post.Body, publish, rowVersion = rowVersion ?? post.RowVersion });
 
     // ---- public visibility ----
+
+    [Fact]
+    public async Task PublishedCollection_ListsChosenCatalogItems_AndIsFilterable()
+    {
+        var admin = await LoginAdminAsync();
+        var category = await CreateCategoryAsync(admin, Unique("collection-category"));
+        var slug = NewSlug();
+        var post = await SendOkAsync<AdminBlogBody>(admin, HttpMethod.Post, Admin, new
+        {
+            slug, title = "مجموعهٔ آزمایشی", excerpt = "راهنمای خرید", body = "متن معرفی", publish = true,
+            merchandising = new { isCollection = true, coverMediaId = (int?)null, productIds = Array.Empty<int>(), categoryIds = new[] { category.Id } },
+        });
+        try
+        {
+            var detail = await GetOkAsync<JsonElement>(NewClient(), $"/api/v1/catalog/blog/{slug}");
+            Assert.True(detail.GetProperty("isCollection").GetBoolean());
+            Assert.Single(detail.GetProperty("categories").EnumerateArray());
+            var list = await GetOkAsync<BlogListBody>(NewClient(), "/api/v1/catalog/blog?collectionsOnly=true");
+            Assert.Contains(list.Items, item => item.Slug == slug);
+            await SendOkAsync<AdminBlogBody>(admin, HttpMethod.Put, $"{Admin}/{post.Id}", new
+            {
+                title = post.Title, excerpt = post.Excerpt, body = post.Body, publish = true, rowVersion = post.RowVersion,
+            });
+            Assert.True((await GetOkAsync<JsonElement>(NewClient(), $"/api/v1/catalog/blog/{slug}")).GetProperty("isCollection").GetBoolean());
+        }
+        finally
+        {
+            await SendAsync(admin, HttpMethod.Delete, $"{Admin}/{post.Id}");
+        }
+    }
 
     [Fact]
     public async Task Draft_IsHidden_UntilPublished_AndHiddenAgainWhenUnpublished()

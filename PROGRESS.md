@@ -3,6 +3,14 @@
 Resume rule: read this file first, continue from the first unchecked item. Audit: `docs/05-audit-report.md`.
 Update this file in the same commit as each item.
 
+- 2026-12-18: Editable product search keywords can match customer terminology in search results, suggestions and admin catalog lookup; past product updates that omit the optional field preserve the keywords.
+- 2026-12-18: Contact-page consultation intake and product-page link, with a paginated responsive admin queue, dashboard count of new requests, status changes, contact links, and the existing order view/update permissions for sales staff. Verified mobile submission, dashboard link, status updates and product search keywords in Edge against an isolated test database. All 507 unit, 584 integration and 441 frontend tests passed.
+- 2026-12-18: Product and category assurance overrides inherit from parent categories and global settings. Blog covers, related catalog entities and collections are editable in admin.
+- 2026-12-18: Admin-defined option attributes and ordered per-category filters are available in the catalog and search. Added configurable per-variant low-stock thresholds, receipt and oldest-first order queues, optional city shipping fees and estimates, and storefront activity counts and empty-search terms in admin reports. Existing flat-rate, free-shipping, pickup and cash-on-delivery pricing remain supported. Customer OTP and SMS delivery await a provider decision.
+- 2026-12-17: Category covers can be uploaded, replaced or removed in admin and appear on category pages and home tiles. Added Tehran-time start and end fields for banners and the announcement bar.
+- 2026-12-10: Dashboard order counts now link to matching server-filtered queues, including separate shipping and pickup lists and the Tehran-local day. Added a paginated low-stock variant list with links to the stock forms.
+- 2026-12-10: Storefront home follows the published block order. The banner editor supports captions and link labels, and curated products use the existing hand-picked product row. Improved mobile category navigation and checkout totals near the submit button.
+- 2026-12-10: Added draft, preview and publication controls for storefront warranty, installation and product support copy. Dashboard report cards link to their matching Tehran-local day or Persian calendar month.
 - 2026-12-07: Listing toolbar: remove list markers and default spacing from sort options and active filter chips.
 - 2026-12-07: Typography: explicitly apply the configured Persian font to the document body.
 - 2026-12-07: Admin styling: refine responsive navigation, metric cards, quick actions and table surfaces using existing theme tokens.

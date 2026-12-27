@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/Button';
-import { CheckField, FormGrid, FormSection, SelectField, TextAreaField, TextField } from '@/components/form';
+import { CheckField, ComboField, FormGrid, FormSection, SelectField, TextAreaField, TextField } from '@/components/form';
 import { useSiteEditor } from '../_components/SiteEditor';
 import {
   AUTOPLAY_OPTIONS,
@@ -37,6 +37,8 @@ const MAX_SLIDES_OPTIONS = [2, 3, 4, 5, 6, 7, 8] as const;
 import type { AdminSiteDocument, HomePayload, SiteMediaInfo } from '@/lib/admin/site-types';
 import { formatNumber } from '@/lib/format';
 import { LinkField } from '../_components/LinkField';
+import { ScheduleFields } from '../_components/ScheduleFields';
+import { searchLinkTargets } from '../_components/link-actions';
 import { ImageUploadField, type UploadedImage } from '../_components/ImageUploadField';
 import { SiteEditor } from '../_components/SiteEditor';
 import styles from '../_components/site.module.css';
@@ -67,10 +69,11 @@ function HomeFields({ doc, categories }: { doc: AdminSiteDocument<HomePayload>; 
           {blocks.map((block, index) => {
             const errors = blockErrorCount(state.errors, index);
             const n = formatNumber(index + 1);
+            const title = 'title' in block.data ? block.data.title : 'heading' in block.data ? block.data.heading : '';
             return (
               <li key={block.id} className={styles.blockCard}>
                 <div className={styles.blockHead}>
-                  <h3 className="ui-heading-4">{t.cardTitle(n, t.types[block.type])}</h3>
+                  <h3 className="ui-heading-4">{t.cardTitle(n, t.types[block.type])}{title && ` — ${title}`}</h3>
                   {errors > 0 && <span className="ui-error">{t.withErrors(formatNumber(errors))}</span>}
                   <div className={styles.blockTools}>
                     <Button type="button" variant="secondary" disabled={index === 0} onClick={() => setBlocks(moveItem(blocks, index, -1))}>
@@ -221,11 +224,12 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
     }
     case 'categoryTiles': {
       const { data } = block;
-      const set = (items: typeof data.items) => onChange({ ...block, data: { items } });
+      const set = (items: typeof data.items) => onChange({ ...block, data: { ...data, items } });
       return (
         <>
+          <TextField name={`${base}.title`} label={t.sectionTitle} value={data.title} onChange={(e) => onChange({ ...block, data: { ...data, title: e.target.value } })} maxLength={HOME_LIMITS.title} />
           {data.items.map((tile, i) => (
-            <FormGrid key={i}>
+            <FormGrid key={tile.key}>
               <SelectField name={`${base}.items[${i}].categoryId`} label={`${t.tile(formatNumber(i + 1))} — ${t.tileCategory}`} value={tile.categoryId || ''} onChange={(e) => set(replaceAt(data.items, i, { ...tile, categoryId: Number(e.target.value) }))}>
                 <option value="">{t.pickCategory}</option>
                 {categories.map((c) => (
@@ -235,13 +239,16 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
                 ))}
               </SelectField>
               <TextField name={`${base}.items[${i}].label`} label={t.tileLabel} value={tile.label} onChange={(e) => set(replaceAt(data.items, i, { ...tile, label: e.target.value }))} maxLength={HOME_LIMITS.tileLabel} />
-              <Button type="button" variant="secondary" onClick={() => set(removeAt(data.items, i))}>
-                {t.remove}
-              </Button>
+              <ImageUploadField name={`${base}.items[${i}].mediaId`} label={t.tileImage} purpose="banner" initial={imageOf(media, tile.mediaId)} removable onChange={(img) => set(replaceAt(data.items, i, { ...tile, mediaId: img?.id ?? null }))} />
+              <div className={styles.blockTools}>
+                <Button type="button" size="sm" variant="secondary" disabled={i === 0} onClick={() => set(moveItem(data.items, i, -1))}>{t.moveUp}</Button>
+                <Button type="button" size="sm" variant="secondary" disabled={i === data.items.length - 1} onClick={() => set(moveItem(data.items, i, 1))}>{t.moveDown}</Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => set(removeAt(data.items, i))}>{t.remove}</Button>
+              </div>
             </FormGrid>
           ))}
           {data.items.length < HOME_LIMITS.tiles.max && (
-            <Button type="button" variant="secondary" onClick={() => set([...data.items, { categoryId: 0, label: '' }])}>
+            <Button type="button" variant="secondary" onClick={() => set([...data.items, { key: crypto.randomUUID(), categoryId: 0, label: '', mediaId: null }])}>
               {t.addTile}
             </Button>
           )}
@@ -272,17 +279,10 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
             </SelectField>
           )}
           {data.source === 'handpicked' && (
-            <TextField
-              name={`${base}.productIds`}
-              label={t.rowIds}
-              hint={t.rowIdsHint}
-              value={data.productIds.join(', ')}
-              onChange={(e) => set({ productIds: e.target.value.split(/[\s,،]+/).filter(Boolean).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0) })}
-              ltr
-              autoComplete="off"
-              full
-            />
+            <ProductPicker name={`${base}.productIds`} ids={data.productIds} known={known} onChange={(productIds) => set({ productIds })} />
           )}
+          <CheckField name={`${base}.requireImage`} label={t.rowRequireImage} checked={data.requireImage} onChange={(e) => set({ requireImage: e.target.checked })} />
+          <LinkField name={`${base}.link`} label={t.rowLink} value={{ link: data.link || null, entity: data.entity }} known={known} onChange={(value) => set({ link: value.link ?? '', entity: value.entity })} />
           <SelectField name={`${base}.limit`} label={t.rowLimit} value={data.limit} onChange={(e) => set({ limit: Number(e.target.value) })}>
             {ROW_LIMIT_OPTIONS.map((n) => (
               <option key={n} value={n}>
@@ -307,10 +307,15 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
       const set = (change: Partial<typeof data>) => onChange({ ...block, data: { ...data, ...change } });
       return (
         <>
-          <ImageUploadField name={`${base}.mediaId`} label={t.bannerImage} purpose="banner" initial={imageOf(media, data.mediaId)} onChange={(img) => set({ mediaId: img?.id ?? null })} />
+          <ImageUploadField name={`${base}.mediaId`} label={t.bannerImage} purpose="banner" initial={imageOf(media, data.mediaId)} removable onChange={(img) => set({ mediaId: img?.id ?? null })} />
+          <CheckField name={`${base}.useDefaultImage`} label={t.bannerDefaultImage} checked={data.useDefaultImage} onChange={(e) => set({ useDefaultImage: e.target.checked })} />
           <FormGrid>
             <TextField name={`${base}.alt`} label={t.bannerAlt} value={data.alt} onChange={(e) => set({ alt: e.target.value })} maxLength={HOME_LIMITS.alt} />
+            <TextField name={`${base}.title`} label={t.bannerTitle} value={data.title} onChange={(e) => set({ title: e.target.value })} maxLength={HOME_LIMITS.title} />
+            <TextAreaField name={`${base}.text`} label={t.bannerText} value={data.text} onChange={(e) => set({ text: e.target.value })} maxLength={HOME_LIMITS.slideText} rows={3} />
             <LinkField name={`${base}.link`} label={t.bannerLink} value={{ link: data.link || null, entity: data.entity }} known={known} onChange={(v) => set({ link: v.link ?? '', entity: v.entity })} />
+            <TextField name={`${base}.linkLabel`} label={t.bannerLinkLabel} value={data.linkLabel} onChange={(e) => set({ linkLabel: e.target.value })} maxLength={HOME_LIMITS.linkLabel} />
+            <ScheduleFields name={base} value={data} onChange={set} />
             <SelectField name={`${base}.height`} label={t.bannerHeight} value={data.height} onChange={(e) => set({ height: e.target.value as BannerHeight })}>
               {BANNER_HEIGHTS.map((h) => (
                 <option key={h} value={h}>
@@ -357,7 +362,8 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
       const { data } = block;
       return (
         <FormGrid>
-          <SelectField name={`${base}.count`} label={t.blogPostsCount} value={data.count} onChange={(e) => onChange({ ...block, data: { count: Number(e.target.value) } })}>
+          <TextField name={`${base}.title`} label={t.sectionTitle} value={data.title} onChange={(e) => onChange({ ...block, data: { ...data, title: e.target.value } })} maxLength={HOME_LIMITS.title} />
+          <SelectField name={`${base}.count`} label={t.blogPostsCount} value={data.count} onChange={(e) => onChange({ ...block, data: { ...data, count: Number(e.target.value) } })}>
             {Array.from({ length: HOME_LIMITS.blogPostsCount.max - HOME_LIMITS.blogPostsCount.min + 1 }, (_, i) => HOME_LIMITS.blogPostsCount.min + i).map((n) => (
               <option key={n} value={n}>
                 {formatNumber(n)}
@@ -368,6 +374,38 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
       );
     }
   }
+}
+
+function ProductPicker({ name, ids, known, onChange }: { name: string; ids: number[]; known: AdminSiteDocument<HomePayload>['links']; onChange: (ids: number[]) => void }) {
+  const [picked, setPicked] = useState<Record<number, string>>({});
+  const copy = siteEditorMessages.link;
+  return (
+    <div className="ui-field--full ui-stack">
+      <ComboField name={name} label={t.pickProduct} selectedLabel="" disabled={ids.length >= HOME_LIMITS.handpicked.max}
+        messages={{ searching: copy.searching, noResults: copy.noResults, results: copy.results }} formatCount={formatNumber}
+        search={async (query) => (await searchLinkTargets('product', query))
+          .filter((target) => target.state === 'published' && !ids.includes(target.id))
+          .map(({ id, label }) => ({ value: String(id), label }))}
+        onSelect={({ value, label }) => {
+          const id = Number(value);
+          if (ids.includes(id) || ids.length >= HOME_LIMITS.handpicked.max) return;
+          setPicked((current) => ({ ...current, [id]: label }));
+          onChange([...ids, id]);
+        }} />
+      {ids.length > 0 && <ol className="ui-stack">
+        {ids.map((id, index) => (
+          <li key={id}>
+            <span>{picked[id] ?? known?.[`product:${id}`]?.label ?? formatNumber(id)}</span>
+            <div className={styles.blockTools}>
+              <Button type="button" size="sm" variant="secondary" disabled={index === 0} onClick={() => onChange(moveItem(ids, index, -1))}>{t.moveUp}</Button>
+              <Button type="button" size="sm" variant="secondary" disabled={index === ids.length - 1} onClick={() => onChange(moveItem(ids, index, 1))}>{t.moveDown}</Button>
+              <Button type="button" size="sm" variant="secondary" onClick={() => onChange(removeAt(ids, index))}>{t.remove}</Button>
+            </div>
+          </li>
+        ))}
+      </ol>}
+    </div>
+  );
 }
 
 export function HomeEditor({ doc, categories }: { doc: AdminSiteDocument<HomePayload>; categories: Category[] }) {

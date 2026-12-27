@@ -19,6 +19,7 @@ export interface ContentPageDto {
   title: string;
   body: string;
   updatedAtUtc: string;
+  isDraft?: boolean;
 }
 
 export interface ContentPageSummary {
@@ -26,6 +27,7 @@ export interface ContentPageSummary {
   path: string;
   title: string;
   updatedAtUtc: string;
+  isDraft?: boolean;
 }
 
 /** Seconds the pages stay in Next's data cache; an admin edit shows up within this time. */
@@ -37,9 +39,9 @@ export const getContentPage = cache(async (slug: InfoSlug): Promise<ContentPageD
 );
 
 /** Slug, title and last change of every page, for the sitemap. */
-export async function getContentPages(): Promise<ContentPageSummary[]> {
-  return (await apiGet<ContentPageSummary[]>('/catalog/pages', REVALIDATE_SECONDS)) ?? [];
-}
+export const getContentPages = cache(async (): Promise<ContentPageSummary[]> =>
+  (await apiGet<ContentPageSummary[]>('/catalog/pages', REVALIDATE_SECONDS)) ?? [],
+);
 
 /** Footer links: titles from the API, or the default titles when it is unavailable. */
 export async function getInfoLinks(): Promise<{ label: string; href: string }[]> {

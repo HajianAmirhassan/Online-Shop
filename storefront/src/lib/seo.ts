@@ -20,7 +20,8 @@ export const absoluteUrl = (path: string) => `${site.url}${path.startsWith('/') 
 
 /** A factual entity name is preferable to inheriting the site's generic description when an entity has no summary. */
 export function entityMetaDescription(description: string | null | undefined, name: string): string {
-  return description?.trim() || name;
+  const text = description?.replace(/\s+/g, ' ').trim() || name;
+  return text.length > 160 ? `${text.slice(0, 159).trimEnd()}…` : text;
 }
 
 interface PageMetaInput {
@@ -65,7 +66,7 @@ export function pageMetadata({ title, description, path, image, type = 'website'
 /** The built-in logo, served from the storefront's own public assets, used until a site logo is uploaded. */
 const FALLBACK_LOGO_PATH = '/brand/logo.png';
 
-export function organizationJsonLd(options?: { logoUrl?: string | null; sameAs?: readonly string[] }) {
+export function organizationJsonLd(options?: { logoUrl?: string | null; sameAs?: readonly string[]; returnPolicyPath?: string | null }) {
   const sameAs = (options?.sameAs ?? []).filter(Boolean);
   return {
     '@context': 'https://schema.org',
@@ -74,6 +75,9 @@ export function organizationJsonLd(options?: { logoUrl?: string | null; sameAs?:
     url: site.url,
     logo: absoluteUrl(options?.logoUrl ?? FALLBACK_LOGO_PATH),
     ...(sameAs.length > 0 ? { sameAs } : {}),
+    ...(options?.returnPolicyPath ? {
+      hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', merchantReturnLink: absoluteUrl(options.returnPolicyPath) },
+    } : {}),
   };
 }
 
@@ -131,13 +135,50 @@ interface ProductJsonLdInput {
   path: string;
   images: readonly string[];
   brand?: string | null;
+  specs?: readonly { name: string; value: string }[];
   offers: readonly OfferInput[];
   /** Approved reviews only. Rating and Review are emitted only when there is at least one: never invented, never seeded. */
   reviews?: ReviewsInput;
-  /** The store's real, admin-configured flat shipping fee (Toman). Omitted when unknown; never a guessed number.
-   * There is no structured return-window setting anywhere (the returns page is free-text content, editable
-   * independently), so `hasMerchantReturnPolicy` is deliberately never emitted - it would risk going stale. */
+  /** The store's real, admin-configured flat shipping fee (Toman), omitted when unknown. */
   shippingFeeToman?: number | null;
+  freeShippingThresholdToman?: number | null;
+}
+
+const GROUP_PROPERTIES = new Set(['color', 'size', 'material', 'pattern']);
+
+/** Google supports only specific variant properties. Emit a group when the stored axes identify every variant. */
+export function productPageJsonLd(
+  input: ProductJsonLdInput,
+  groupId: string,
+  variants: readonly { properties: Record<string, string>; offer: OfferInput }[],
+) {
+  const product = productJsonLd(input);
+  const keys = Object.keys(variants[0]?.properties ?? {});
+  const paths = new Set(variants.map((variant) => variant.offer.path));
+  const combinations = new Set(variants.map(({ properties }) => JSON.stringify(keys.map((key) => properties[key]))));
+  if (variants.length < 2 || paths.size !== variants.length || !keys.length
+    || combinations.size !== variants.length
+    || keys.some((key) => !GROUP_PROPERTIES.has(key))
+    || variants.some(({ properties }) => Object.keys(properties).length !== keys.length || keys.some((key) => !properties[key]))) {
+    return product;
+  }
+
+  const { offers: _offers, sku: _sku, ...common } = product;
+  return {
+    ...common,
+    '@type': 'ProductGroup',
+    productGroupID: groupId,
+    variesBy: keys.map((key) => `https://schema.org/${key}`),
+    hasVariant: variants.map(({ properties, offer }) => ({
+      '@type': 'Product',
+      name: `${input.name} – ${keys.map((key) => properties[key]).join(' / ')}`,
+      sku: offer.sku,
+      url: absoluteUrl(offer.path),
+      ...(input.images.length ? { image: input.images } : {}),
+      ...properties,
+      offers: product.offers?.find((item) => item.sku === offer.sku),
+    })),
+  };
 }
 
 /** The date part of a UTC timestamp from the API (it has no zone suffix). */
@@ -158,6 +199,7 @@ export function productJsonLd(p: ProductJsonLdInput) {
     ...(p.images.length > 0 ? { image: p.images } : {}),
     ...(p.offers.length === 1 ? { sku: p.offers[0].sku } : {}),
     ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}),
+    ...(p.specs?.length ? { additionalProperty: p.specs.map(({ name, value }) => ({ '@type': 'PropertyValue', name, value })) } : {}),
     ...(p.reviews && p.reviews.count > 0
       ? {
           aggregateRating: { '@type': 'AggregateRating', ratingValue: p.reviews.average, reviewCount: p.reviews.count, bestRating: 5, worstRating: 1 },
@@ -184,7 +226,12 @@ export function productJsonLd(p: ProductJsonLdInput) {
               ? {
                   shippingDetails: {
                     '@type': 'OfferShippingDetails',
-                    shippingRate: { '@type': 'MonetaryAmount', value: p.shippingFeeToman * IRR_PER_TOMAN, currency: site.currency },
+                    shippingRate: {
+                      '@type': 'MonetaryAmount',
+                      value: p.freeShippingThresholdToman != null && offer.priceToman >= p.freeShippingThresholdToman
+                        ? 0 : p.shippingFeeToman * IRR_PER_TOMAN,
+                      currency: site.currency,
+                    },
                     shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IR' },
                   },
                 }

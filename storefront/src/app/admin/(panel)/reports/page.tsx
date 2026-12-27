@@ -10,6 +10,15 @@ import type { SearchParams } from '@/lib/paging';
 import { DailyChart, OrderCountChart } from './ReportsCharts';
 import adminStyles from '../../admin.module.css';
 import styles from './reports.module.css';
+import { t as translate } from '@/lib/i18n/texts';
+
+interface ShopActivity {
+  productViews: number;
+  addToCart: number;
+  checkoutStarts: number;
+  ordersPlaced: number;
+  emptySearches: { term: string; count: number }[];
+}
 
 const t = adminMessages.reports;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? '';
@@ -35,7 +44,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   }
 
   const query = new URLSearchParams({ from: fromUtc.toISOString(), to: toUtc.toISOString() });
-  const report = await adminGet<Reports>(`/admin/reports?${query}`);
+  const [report, activity] = await Promise.all([
+    adminGet<Reports>(`/admin/reports?${query}`),
+    adminGet<ShopActivity>(`/admin/reports/activity?${query}`),
+  ]);
   if (!report) throw new Error('Reports are unavailable.');
   const { summary } = report;
 
@@ -78,6 +90,20 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
       <DailyChart daily={report.daily} />
       <OrderCountChart daily={report.daily} />
+
+      {activity && <section className={styles.chartBlock} aria-labelledby="shop-activity">
+        <h2 id="shop-activity" className="ui-heading-5">{translate('admin.reports.shop-activity')}</h2>
+        <div className={adminStyles.cards}>
+          {([
+            ['admin.reports.product-views', activity.productViews],
+            ['admin.reports.cart-adds', activity.addToCart],
+            ['admin.reports.checkout-starts', activity.checkoutStarts],
+            ['admin.reports.orders-placed', activity.ordersPlaced],
+          ] as const).map(([label, count]) => <div className={adminStyles.card} key={label}><span>{translate(label)}</span><strong className={adminStyles.cardNumber}>{formatDigits(count)}</strong></div>)}
+        </div>
+        <h3 className="ui-heading-5">{translate('admin.reports.empty-searches')}</h3>
+        {activity.emptySearches.length ? <ul>{activity.emptySearches.map(search => <li key={search.term}>{search.term} ({formatDigits(search.count)})</li>)}</ul> : <p>{translate('admin.reports.no-empty-searches')}</p>}
+      </section>}
 
       <section className={styles.chartBlock} aria-labelledby="top-revenue">
         <h2 id="top-revenue" className="ui-heading-5">{t.topByRevenue}</h2>

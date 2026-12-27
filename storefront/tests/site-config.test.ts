@@ -24,6 +24,15 @@ describe('parseSiteConfig', () => {
     expect(config.badges).toEqual({ enamad: null, samandehi: null });
   });
 
+  it('distinguishes an intentionally empty home and accepts the bundled editorial photo', () => {
+    expect(parseSiteConfig({ home: { blocks: [] } }).home).toEqual({ blocks: [], configured: true });
+    expect(DEFAULT_SITE_CONFIG.home.configured).toBe(false);
+    const config = parseSiteConfig({ home: { blocks: [
+      { id: 'editorial', type: 'banner', data: { image: { url: '/home/interior.webp', width: 1600, height: 806 }, alt: 'لوستر', title: 'معرفی' } },
+    ] } });
+    expect(config.home.blocks[0]).toMatchObject({ type: 'banner', data: { title: 'معرفی', image: { url: '/home/interior.webp' } } });
+  });
+
   it('falls back field by field for partial documents', () => {
     const config = parseSiteConfig({ theme: { primary: 'nope', font: 'sahel' }, seo: { siteName: 'x' }, chrome: { announcement: { enabled: true, text: '' } } });
     expect(config.theme.primary).toBe(DEFAULT_SITE_CONFIG.theme.primary);

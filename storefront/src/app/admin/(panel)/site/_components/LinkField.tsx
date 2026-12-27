@@ -27,17 +27,18 @@ interface Props {
   /** Entities the stored links point to (`links` of the site document), for their names and the deleted-entity warning. */
   known?: Readonly<Record<string, LinkTarget>>;
   required?: boolean;
+  kinds?: readonly LinkKind[];
 }
 
 /**
  * One link of the site: a typed URL (fallback) or an entity picked with a searchable select. An entity link follows the
  * entity's path; when the entity was deleted the editor says so and the site hides the link.
  */
-export function LinkField({ name, label, value, onChange, known, required }: Props) {
+export function LinkField({ name, label, value, onChange, known, required, kinds = LINK_KINDS }: Props) {
   const kind = kindOf(value);
   const [typed, setTyped] = useState<string | null>(value.link);
   // A kind chosen but not yet filled in ("product", nothing picked) has no entity, so it is kept here.
-  const [chosenKind, setChosenKind] = useState<LinkKind>(kind);
+  const [chosenKind, setChosenKind] = useState<LinkKind>(kinds.includes(kind) ? kind : kinds[0]);
   const [picked, setPicked] = useState<Record<string, LinkTarget>>({});
   const foundRef = useRef<Record<string, LinkTarget>>({}); // the last search results, so a pick keeps the target's path and state
   const shownKind = value.entity ? kind : chosenKind;
@@ -52,7 +53,7 @@ export function LinkField({ name, label, value, onChange, known, required }: Pro
   return (
     <>
       <SelectField name={`${name}.kind`} label={`${label} — ${t.kind}`} value={shownKind} onChange={(e) => changeKind(e.target.value as LinkKind)}>
-        {LINK_KINDS.map((k) => (
+        {kinds.map((k) => (
           <option key={k} value={k}>
             {KIND_LABELS[k]()}
           </option>

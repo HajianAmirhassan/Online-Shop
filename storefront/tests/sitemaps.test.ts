@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
 const apiGet = vi.fn();
-vi.mock('../src/lib/api', () => ({ apiGet, revalidate: { products: 60, categories: 300, sitemap: 300 } }));
+vi.mock('../src/lib/api', () => ({ apiGet, revalidate: { products: 60, categories: 300, sitemap: 60 } }));
 
 const { SITEMAP_NAMES, entriesFor, escapeXml, indexXml, urlsetXml } = await import('../src/lib/sitemaps');
 
@@ -20,6 +20,7 @@ function api(overrides: Record<string, unknown> = {}) {
     }
     if (path === '/catalog/pages') return [{ slug: 'about', path: '/about', title: 'x', updatedAtUtc: '2026-10-26T10:30:00' }, { slug: 'privacy', path: '/privacy', title: 'x', updatedAtUtc: '2026-10-25T10:30:00' }];
     if (path === '/catalog/blog/sitemap') return [{ slug: 'guide', path: '/blog/guide', updatedAtUtc: '2026-10-27T11:00:00' }];
+    if (path === '/catalog/seo/sitemap-pages') return { homeUpdatedAtUtc: '2026-10-24T11:00:00', blogUpdatedAtUtc: '2026-10-29T11:00:00' };
     if (path === '/catalog/seo/noindex') return { product: [], category: [], contentPage: [], blogPost: [] };
     return null;
   });
@@ -36,11 +37,16 @@ describe('split sitemaps', () => {
     api();
     const products = await entriesFor('products');
     expect(products).toEqual([
-      { loc: 'http://localhost:3000/product/led', lastmod: '2026-10-22T09:30:00.000Z', images: [{ url: 'http://localhost:3000/media/products/1/led.webp', title: 'لامپ LED' }] },
+      { loc: 'http://localhost:3000/product/led', lastmod: '2026-10-22T09:30:00.000Z', images: [{ url: 'http://localhost:3000/media/products/1/led.webp' }] },
       { loc: 'http://localhost:3000/product/hidden', lastmod: '2026-10-23T09:30:00.000Z', images: [] },
     ]);
     expect((await entriesFor('categories')).find((e) => e.loc.endsWith('/old'))?.lastmod).toBeNull(); // no date is better than a made-up one
-    expect((await entriesFor('pages')).map((e) => e.loc)).toEqual(['http://localhost:3000/', 'http://localhost:3000/blog', 'http://localhost:3000/about', 'http://localhost:3000/privacy']);
+    expect(await entriesFor('pages')).toEqual([
+      { loc: 'http://localhost:3000/', lastmod: '2026-10-24T11:00:00.000Z' },
+      { loc: 'http://localhost:3000/blog', lastmod: '2026-10-29T11:00:00.000Z' },
+      { loc: 'http://localhost:3000/about', lastmod: '2026-10-26T10:30:00.000Z' },
+      { loc: 'http://localhost:3000/privacy', lastmod: '2026-10-25T10:30:00.000Z' },
+    ]);
     expect((await entriesFor('blog'))[0].lastmod).toBe('2026-10-27T11:00:00.000Z');
   });
 
@@ -65,21 +71,28 @@ describe('split sitemaps', () => {
     expect(escapeXml(`<a href="x">&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&apos;&lt;/a&gt;');
   });
 
-  it('a product URL carries its images, each with a title; a product with none gets no <image:image>', async () => {
+  it('a product URL carries its images with supported image sitemap tags', async () => {
     api();
     const products = await entriesFor('products');
     const withImage = urlsetXml(products);
-    expect(withImage).toContain('<image:image><image:loc>http://localhost:3000/media/products/1/led.webp</image:loc><image:title>لامپ LED</image:title></image:image>');
+    expect(withImage).toContain('<image:image><image:loc>http://localhost:3000/media/products/1/led.webp</image:loc></image:image>');
+    expect(withImage).not.toContain('<image:title>');
     const hiddenUrlBlock = withImage.slice(withImage.indexOf('/product/hidden'));
     expect(hiddenUrlBlock).not.toContain('<image:image>');
   });
 
-  it('the index lists only non-empty sitemaps, each with the newest lastmod inside it', async () => {
+  it('includes a published article cover in the image sitemap', async () => {
+    api({ '/catalog/blog/sitemap': [{ slug: 'guide', path: '/blog/guide', updatedAtUtc: '2026-10-27T11:00:00', coverUrl: '/media/site/guide.webp' }] });
+    expect(urlsetXml(await entriesFor('blog'))).toContain('<image:loc>http://localhost:3000/media/site/guide.webp</image:loc>');
+  });
+
+  it('the index lists only non-empty sitemaps and does not treat page dates as file dates', async () => {
     api();
     const parts = await Promise.all(SITEMAP_NAMES.map(async (name) => ({ name, entries: await entriesFor(name) })));
     parts[3] = { name: 'blog', entries: [] };
     const xml = indexXml(parts);
-    expect(xml).toContain('<sitemap><loc>http://localhost:3000/sitemaps/products.xml</loc><lastmod>2026-10-23T09:30:00.000Z</lastmod></sitemap>');
+    expect(xml).toContain('<sitemap><loc>http://localhost:3000/sitemaps/products.xml</loc></sitemap>');
+    expect(xml).not.toContain('<lastmod>');
     expect(xml).toContain('/sitemaps/categories.xml');
     expect(xml).toContain('/sitemaps/pages.xml');
     expect(xml).not.toContain('/sitemaps/blog.xml');

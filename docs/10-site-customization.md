@@ -129,15 +129,15 @@ The root layout reads the published theme and renders a single `<style>` element
 
 ### 5.1 Model
 
-An ordered list (max **20**) of blocks. Each block: `id` (GUID), `type`, `enabled`, `data`. Order is the array order; enable/disable never deletes. Types are a closed enum; unknown types are dropped when reading (forward compatibility).
+An ordered list (max **22**) of blocks. Each block has `id` (GUID), `type`, `enabled`, and `data`. The storefront follows the saved order and skips disabled blocks. Types are a closed enum. Unknown types are dropped when reading.
 
 | Type | Data (all bounded) |
 |---|---|
 | `hero` | 1–6 slides: `image` (uploaded), `alt` (required), `title` ≤ 80, `text` ≤ 200, `linkLabel` ≤ 30, `link`; `autoplaySeconds` 0 or 4–12 |
-| `categoryTiles` | 2–12 categories picked from the real category list (by id), optional custom label ≤ 40; image from the category, else a neutral tile |
+| `categoryTiles` | 2–12 categories picked by ID, optional custom label ≤ 40. An uploaded tile image takes precedence over the category cover. Remaining tiles use the existing catalog and storefront fallbacks. |
 | `productRow` | `title` ≤ 60; `source` ∈ `newest` · `discounted` · `category` (+ `categoryId`) · `handpicked` (+ 1–12 product ids); `limit` 4–12; `viewAllLink` (derived for category/newest/discounted) |
 | `text` | `heading` ≤ 80, `body` Markdown ≤ 3000 chars rendered by `renderMarkdown` (html disabled, images disabled, links safe — see M-9) |
-| `banner` | `image`, `alt` (required), `link` (optional), `height` ∈ `sm` · `md` · `lg`; image-only, no overlaid HTML |
+| `banner` | Image, required alt text, height (`sm`, `md` or `lg`), optional title, description, link and link label. The optional display window uses Tehran time. |
 | `features` (G5) | 2–8 items: `icon` (one of the storefront's existing icon set, `lib/icons.ts`), `title` ≤ 40, `text` ≤ 120 — a trust/benefits strip |
 | `blogPosts` (G5) | `count` 2–8 — the latest N published posts, resolved at render time like a product row; renders nothing when there are no posts yet |
 
@@ -159,7 +159,7 @@ On first start the home page is seeded with a sensible default (a `hero` with th
 
 | Part | Fields |
 |---|---|
-| Announcement bar | `enabled`, `text` ≤ 140 (plain text), optional `link`, `style` ∈ `primary` · `accent` · `neutral` (token-based, contrast guaranteed by §4.3), `dismissible` (remembered per visitor in `localStorage`; failure to store means it just shows) |
+| Announcement bar | Enabled flag, plain text ≤ 140, optional link, style (`primary`, `accent` or `neutral`), dismissible flag and optional display window in Tehran time. |
 | Header menu | up to 8 items: `label` ≤ 30, `link`; one nested level (≤ 8 children) for dropdowns; an item can be "all categories" (auto-expands the category tree). Mobile menu is the same data |
 | Footer | up to 4 columns, each `title` ≤ 40 and ≤ 8 links; plus a short "about" text ≤ 300 (plain text) |
 | Social links | fixed platforms: Instagram, Telegram, WhatsApp, Aparat, Twitter/X, Pinterest, YouTube, LinkedIn. The admin enters a **handle or URL**; the server validates it against the platform's host/pattern and stores a normalized `https://` URL. Empty = hidden. (Instagram stays in Store settings as it is today — the form shows it read-only with a link to settings, to avoid two sources.) |

@@ -39,6 +39,23 @@ public class SiteSeedTests
     }
 
     [Fact]
+    public void Home_LegacySectionsBecomeEditable_AndExplicitOrderIsKept()
+    {
+        var text = new HomeBlock { Id = Guid.NewGuid(), Type = "text", Data = new TextBlockData { Heading = "متن" } };
+        var tiles = new HomeBlock { Id = Guid.NewGuid(), Type = "categoryTiles", Data = new CategoryTilesData() };
+        var legacy = new HomePayload { Blocks = [text, tiles] };
+
+        var upgraded = SiteDefaults.UpgradeHomeLayout(legacy);
+
+        Assert.Equal(["categoryTiles", "productRow", "banner", "text"], upgraded.Blocks.Select(block => block.Type));
+        Assert.True(Assert.IsType<BannerData>(upgraded.Blocks[2].Data).UseDefaultImage);
+        Assert.Equal(upgraded.Blocks.Select(b => b.Id), SiteDefaults.UpgradeHomeLayout(legacy).Blocks.Select(b => b.Id));
+        var edited = upgraded with { Blocks = [text, tiles] };
+        Assert.Same(edited, SiteDefaults.UpgradeHomeLayout(edited));
+        Assert.Equal([text.Id, tiles.Id], edited.Blocks.Select(block => block.Id));
+    }
+
+    [Fact]
     public void Defaults_RoundTripThroughTheJsonCodec()
     {
         foreach (var kind in Enum.GetValues<SiteKind>())

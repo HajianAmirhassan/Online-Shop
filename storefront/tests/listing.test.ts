@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Pagination } from '../src/components/Pagination';
 import {
   clearFilters,
   emptyState,
@@ -45,6 +48,15 @@ describe('URL normalization', () => {
   it('drops unknown keys and values that do not exist in the category', () => {
     expect(normalize({ wattage: 'bogus', utm_source: 'x', q: 'lamp', color: 'red' })).toBe('');
     expect(normalize({ wattage: '9w,20w', brand: 'no-such-brand' })).toBe('wattage=9w');
+  });
+
+  it('accepts additional category-specific option filters and preserves their URLs across pagination', () => {
+    const options = { ...allowed, style: new Set(['classic', 'modern']), mounting: new Set(['wall']) };
+    const { state } = parseListing({ style: 'modern', mounting: 'wall', wattage: '9w' }, options);
+    expect(serializeListing(state)).toBe('wattage=9w&mounting=wall&style=modern');
+    expect(listingHref('/category/lights', withPage(state, 2))).toBe('/category/lights?wattage=9w&mounting=wall&style=modern&page=2');
+    expect(hasFiltersOrSort(state)).toBe(true);
+    expect(serializeListing(clearFilters(state))).toBe('');
   });
 
   it('matches keys case-insensitively and writes the canonical spelling', () => {
@@ -134,6 +146,20 @@ describe('robots and canonical rules', () => {
     expect(meta({}).robots).toBeUndefined();
     expect(meta({}).alternates?.canonical).toBe('http://localhost:3000/category/led-bulbs');
     expect(meta({ page: '2' }).alternates?.canonical).toBe('http://localhost:3000/category/led-bulbs?page=2');
+  });
+
+  it('renders next and previous links for crawling in the category HTML', () => {
+    const basePath = '/category/led-bulbs';
+    const { state } = parseListing({ page: '2' }, allowed);
+    const html = renderToStaticMarkup(createElement(Pagination, {
+      page: 2,
+      pageCount: 3,
+      basePath,
+      hrefFor: (page) => listingHref(basePath, withPage(state, page)),
+    }));
+    expect(html).toMatch(/<a [^>]*rel="prev"[^>]*href="\/category\/led-bulbs"/);
+    expect(html).toMatch(/<a [^>]*rel="next"[^>]*href="\/category\/led-bulbs\?page=3"/);
+    expect(html).not.toContain('nofollow');
   });
 
   it.each([{ wattage: '9w' }, { sort: 'price-asc' }, { inStock: '1' }, { minPrice: '1000' }, { brand: 'zar', page: '2' }])(

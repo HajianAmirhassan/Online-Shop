@@ -7,13 +7,14 @@ type ProductRowData = Extract<HomeBlock, { type: 'productRow' }>['data'];
 
 /** The catalog query behind a product row, or null for `handpicked` (those are read one by one). */
 export function rowQuery(data: ProductRowData): ProductQuery | null {
+  const pageSize = data.requireImage ? 60 : data.limit;
   switch (data.source) {
     case 'newest':
-      return { inStock: true, pageSize: data.limit };
+      return { inStock: true, pageSize };
     case 'discounted':
-      return { inStock: true, discounted: true, pageSize: data.limit };
+      return { inStock: true, discounted: true, pageSize };
     case 'category':
-      return data.categorySlug ? { category: data.categorySlug, pageSize: data.limit } : null;
+      return data.categorySlug ? { category: data.categorySlug, pageSize } : null;
     case 'handpicked':
       return null;
   }
@@ -50,7 +51,7 @@ export function cardFromDetail(product: ProductDetailDto): ProductCardModel | nu
     compareAtPrice: best.compareAtPrice,
     inStock: available.length > 0,
     imageUrl: image?.url ?? null,
-    imageAlt: image?.alt ?? product.name,
+    imageAlt: image?.alt.trim() || product.name,
     singleVariantId: product.variants.length === 1 ? product.variants[0].id : null,
     secondImageUrl: product.images[1]?.url ?? null,
   };

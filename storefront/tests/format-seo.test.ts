@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatNumber, formatToman } from '../src/lib/format';
-import { entityMetaDescription, IRR_PER_TOMAN, productJsonLd } from '../src/lib/seo';
+import { entityMetaDescription, IRR_PER_TOMAN, productJsonLd, productPageJsonLd } from '../src/lib/seo';
 
 describe('price formatting', () => {
   it('uses Persian digits and Persian thousands separators', () => {
@@ -22,6 +22,20 @@ describe('productJsonLd', () => {
     images: [],
     brand: 'پارس شهاب',
   };
+
+  it('creates a group when supported variant attributes identify distinct offers', () => {
+    const offers = [
+      { sku: 'A', priceToman: 10, availability: 'InStock' as const, path: `${base.path}?color=white` },
+      { sku: 'B', priceToman: 12, availability: 'OutOfStock' as const, path: `${base.path}?color=black` },
+    ];
+    const variants = offers.map((offer, i) => ({ offer, properties: { color: i ? 'Black' : 'White' } }));
+    const group = productPageJsonLd({ ...base, offers }, 'lighting-model', variants);
+    expect(group).toMatchObject({
+      '@type': 'ProductGroup', productGroupID: 'lighting-model', variesBy: ['https://schema.org/color'],
+      hasVariant: [{ sku: 'A', color: 'White' }, { sku: 'B', color: 'Black', offers: { availability: 'https://schema.org/OutOfStock' } }],
+    });
+    expect(productPageJsonLd({ ...base, offers }, 'lighting-model', variants.map(({ offer }) => ({ offer, properties: { wattage: '9W' } })))['@type']).toBe('Product');
+  });
 
   it('has one Offer per variant, in IRR (Toman × 10), with per-variant availability', () => {
     const ld = productJsonLd({

@@ -135,6 +135,38 @@ public sealed class SearchTests(ApiFixture fixture) : CatalogTestBase(fixture)
     }
 
     [Fact]
+    public async Task AdminSearchKeywords_MatchResultsAndSuggestions_AndCanBeCleared()
+    {
+        var admin = await LoginAdminAsync();
+        var anon = NewClient();
+        var category = await CreateCategoryAsync(admin, Unique("alias-cat"));
+        var slug = Unique("alias");
+        Assert.Empty((await SuggestAsync(anon, "تابشکمان")).Products);
+        var product = await SendOkAsync<AdminProductBody>(admin, HttpMethod.Post, "/api/v1/admin/products", new
+        {
+            categoryId = category.Id, name = "چراغ نیلوفر", slug, status = "published",
+            searchKeywords = "تابشكمان، LED ۹",
+            variants = new[] { new { sku = slug, price = 100_000, stock = 5, isActive = true, sortOrder = 0 } },
+        });
+        Assert.Equal("تابشکمان led 9", product.SearchKeywords);
+        var exact = await ListAsync(anon, "چراغ تابشکمان ۹");
+        Assert.False(exact.FuzzyMatched);
+        Assert.Contains(exact.Items, item => item.Slug == slug);
+        Assert.Contains((await SuggestAsync(anon, "تابشکمان")).Products, item => item.Slug == slug);
+
+        var update = new { categoryId = category.Id, name = product.Name, status = "published" };
+        var retained = await SendOkAsync<AdminProductBody>(admin, HttpMethod.Put, $"/api/v1/admin/products/{product.Id}", update);
+        Assert.Equal(product.SearchKeywords, retained.SearchKeywords);
+        var cleared = await SendOkAsync<AdminProductBody>(admin, HttpMethod.Put, $"/api/v1/admin/products/{product.Id}", new
+        {
+            update.categoryId, update.name, update.status, searchKeywords = "",
+        });
+        Assert.Null(cleared.SearchKeywords);
+        Assert.DoesNotContain((await ListAsync(anon, "تابشکمان")).Items, item => item.Slug == slug);
+        Assert.DoesNotContain((await SuggestAsync(anon, "تابشکمان")).Products, item => item.Slug == slug);
+    }
+
+    [Fact]
     public async Task OverlongInput_IsCut_NotAnError()
     {
         var response = await NewClient().GetAsync($"/api/v1/catalog/suggest?q={new string('ب', 5000)}");
