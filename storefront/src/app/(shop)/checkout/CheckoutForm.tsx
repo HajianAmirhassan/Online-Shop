@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { ChoiceGroup, Form, FormActions, FormGrid, FormSection, RequiredNote, SubmitButton, TextAreaField, TextField } from '@/components/form';
 import { INITIAL_CHECKOUT_STATE } from '@/lib/checkout-form';
@@ -30,10 +30,12 @@ export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, metho
   const [state, formAction] = useActionState(placeOrderAction, INITIAL_CHECKOUT_STATE);
   const { values, errors } = state;
   const choice = useCheckoutChoice();
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const needsAddress = (hydrated ? choice.fulfillment : values.fulfillmentMethod) !== 'pickup';
   const quote = checkoutShipping(choice, shippingFee);
   const quotedFee = choice.city === undefined && state.quotedShippingFee !== undefined ? state.quotedShippingFee : quote;
   const cityRule = choice.quote && cityShippingRule(choice.quote, choice.province ?? '', choice.city ?? '');
-  const needsAddress = choice.fulfillment !== 'pickup';
   const selected = values.paymentMethod || (methods.length === 1 ? methods[0] : '');
   const options = [
     ...(methods.includes('cardToCard') ? [{ value: 'cardToCard', title: messages.cardToCard, description: messages.cardToCardHint }] : []),
@@ -74,12 +76,12 @@ export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, metho
         <FormGrid>
           <TextField name="fullName" label={messages.fullName} defaultValue={values.fullName} autoComplete="name" required />
           <TextField name="mobile" label={messages.mobile} hint={messages.mobileHint} defaultValue={values.mobile} type="tel" inputMode="tel" ltr autoComplete="tel" required />
-          {/* Address fields exist only for a shipped order; the server ignores and clears them for pickup. */}
+          {/* Without hydration the server validates shipping fields, since native validation cannot follow the pickup radio. */}
           {needsAddress && (
             <>
-              <TextField name="province" label={messages.province} defaultValue={values.province} autoComplete="address-level1" required />
-              <TextField name="city" label={messages.city} defaultValue={values.city} autoComplete="address-level2" required />
-              <TextAreaField name="address" label={messages.address} defaultValue={values.address} rows={3} autoComplete="street-address" required />
+              <TextField name="province" label={messages.province} defaultValue={values.province} autoComplete="address-level1" required={hydrated} />
+              <TextField name="city" label={messages.city} defaultValue={values.city} autoComplete="address-level2" required={hydrated} />
+              <TextAreaField name="address" label={messages.address} defaultValue={values.address} rows={3} autoComplete="street-address" required={hydrated} />
               <TextField name="postalCode" label={messages.postalCode} hint={messages.postalCodeOptionalHint} defaultValue={values.postalCode} inputMode="numeric" ltr autoComplete="postal-code" maxLength={10} />
             </>
           )}

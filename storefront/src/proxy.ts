@@ -6,6 +6,7 @@ import { analyticsCspExtra } from './lib/analytics-config';
 import { contentSecurityPolicy, newNonce } from './lib/csp';
 import { securityHeaders } from './lib/security-headers';
 import { PREVIEW_COOKIE } from './lib/site-preview';
+import shopTexts from './lib/i18n/defaults.shop.json';
 
 /**
  * Runs before every request (except static files and the streaming upload route):
@@ -73,22 +74,44 @@ async function isGone(pathname: string): Promise<boolean> {
 }
 
 /**
- * Maintenance mode: `MAINTENANCE=1` makes every public path answer 503 with the /maintenance page, which is what a search
- * engine and a CDN should see while the shop is off. An env var on purpose - the switch has to work when the API or the
- * database is the thing that is down. The admin panel and /health stay reachable so the owner can fix and watch.
+ * Serve maintenance HTML here so an API outage cannot break the response through page or layout rendering.
  */
-function inMaintenance(pathname: string): boolean {
-  return (
-    process.env.MAINTENANCE === '1'
-    && pathname !== '/maintenance'
-    && pathname !== '/health'
-    && !(pathname === '/admin' || pathname.startsWith('/admin/'))
-  );
+function maintenanceResponse(pathname: string, method: string): NextResponse {
+  const nonce = newNonce();
+  const title = shopTexts['shop.maintenance-title'];
+  const message = shopTexts['shop.maintenance-text'];
+  const html = `<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <style nonce="${nonce}">
+    body { font-family: system-ui, sans-serif; line-height: 1.7; padding: 2rem; }
+    main { max-width: 42rem; margin: 10vh auto; }
+  </style>
+</head>
+<body><main><h1>${title}</h1><p>${message}</p></main></body>
+</html>`;
+  return new NextResponse(method === 'HEAD' ? null : html, {
+    status: 503,
+    headers: {
+      ...securityHeaders(pathname),
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': contentSecurityPolicy({ nonce }),
+      'Retry-After': '600',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
 }
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  if (process.env.MAINTENANCE === '1' && !isAdmin && pathname !== '/health') {
+    return maintenanceResponse(pathname, request.method);
+  }
   const readOnly = request.method === 'GET' || request.method === 'HEAD';
   // The nonce goes to Next on the REQUEST (Next tags its own scripts with it) and the policy on the response.
   const nonce = newNonce();
@@ -100,16 +123,10 @@ export async function proxy(request: NextRequest) {
   forward.set('content-security-policy', csp);
   const response = isAdmin
     ? adminGate(request, forward)
-    : inMaintenance(pathname)
-      ? NextResponse.rewrite(new URL('/maintenance', request.url), { status: 503, request: { headers: forward } })
-      : readOnly && (await isGone(pathname))
-        ? NextResponse.rewrite(new URL('/gone', request.url), { status: 410, request: { headers: forward } })
-        : NextResponse.next({ request: { headers: forward } });
+    : readOnly && (await isGone(pathname))
+      ? NextResponse.rewrite(new URL('/gone', request.url), { status: 410, request: { headers: forward } })
+      : NextResponse.next({ request: { headers: forward } });
   response.headers.set('Content-Security-Policy', csp);
-  if (inMaintenance(pathname)) {
-    response.headers.set('Retry-After', '600');
-    response.headers.set('Cache-Control', 'no-store');
-  }
 
   for (const [name, value] of Object.entries(securityHeaders(pathname))) response.headers.set(name, value);
   // A draft preview is for one admin only: never cached, never indexed.

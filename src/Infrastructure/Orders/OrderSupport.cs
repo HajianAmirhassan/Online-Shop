@@ -81,7 +81,8 @@ internal static class CartStore
     public static DateTime Cutoff(TimeProvider clock) => clock.GetUtcNow().UtcDateTime.AddDays(-Shop.Domain.Orders.Cart.ExpiryDays);
 
     /// <summary>The live (not expired) cart for a cookie token, tracked, with its lines; null when there is none.</summary>
-    public static async Task<Shop.Domain.Orders.Cart?> FindAsync(ShopDbContext db, string? token, TimeProvider clock, CancellationToken ct)
+    public static async Task<Shop.Domain.Orders.Cart?> FindAsync(
+        ShopDbContext db, string? token, TimeProvider clock, CancellationToken ct, bool forUpdate = false)
     {
         if (!Tokens.LooksValid(token))
         {
@@ -90,7 +91,9 @@ internal static class CartStore
 
         var hash = Tokens.Hash(token!);
         var cutoff = Cutoff(clock);
-        return await db.Carts.Include(c => c.Items)
+        // Writers take an update lock on the parent before reading the lines and hold it through commit.
+        var carts = forUpdate ? db.Carts.FromSqlRaw("SELECT * FROM [Carts] WITH (UPDLOCK)") : db.Carts;
+        return await carts.Include(c => c.Items)
             .FirstOrDefaultAsync(c => c.TokenHash == hash && c.LastActivityAtUtc > cutoff, ct);
     }
 }

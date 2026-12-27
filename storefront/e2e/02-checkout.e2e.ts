@@ -1,7 +1,7 @@
 // Guest checkout in the browser: add to cart, change the quantity, place the order with an address, land on the order page
 // (token in the URL, no-referrer, noindex), and see a validation error in Persian for a bad mobile number.
 import { expect, test } from './fixtures';
-import { api, axeCheck, check, RUN, shot } from './helpers';
+import { api, axeCheck, BASE, check, login, RUN, shot } from './helpers';
 
 test('guest checkout: cart, validation, order page', async ({ page }) => {
   const products = (await api('/catalog/products?pageSize=60')).items;
@@ -48,4 +48,46 @@ test('guest checkout: cart, validation, order page', async ({ page }) => {
   // The cart is empty again after the order.
   await page.goto('/cart');
   await expect(page.locator('main')).toContainText('سبد خرید شما خالی است');
+});
+
+test.describe('checkout without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('validates shipping and places pickup without an address', async ({ browser, page }) => {
+    const products = (await api('/catalog/products?pageSize=60')).items;
+    const product = products.find((p: { inStock: boolean }) => p.inStock);
+    expect(product, 'an in-stock sample product').toBeTruthy();
+
+    await page.goto(product.path);
+    await page.getByRole('button', { name: 'افزودن به سبد' }).click();
+    await page.waitForURL(/\/cart/);
+    await page.goto('/checkout');
+    await page.locator('input[name="fullName"]').fill(`خریدار آزمایشی ${RUN}`);
+    const mobile = `09${Date.now().toString().slice(-9)}`;
+    await page.locator('input[name="mobile"]').fill(mobile);
+    await page.locator('input[name="paymentMethod"]').first().check();
+    const submit = page.locator('form button[type="submit"]').last();
+
+    await submit.click();
+    await expect(page.locator('input[name="province"]')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('textarea[name="address"]')).toHaveAttribute('aria-invalid', 'true');
+
+    await page.locator('input[name="fulfillmentMethod"][value="pickup"]').check();
+    await Promise.all([page.waitForURL(/\/order\//), submit.click()]);
+    await expect(page.locator('main')).toContainText('تحویل در فروشگاه');
+
+    // Release stock and the shared unpaid-order slot for later checkout scenarios.
+    const staff = await browser.newPage({ baseURL: BASE, javaScriptEnabled: true });
+    try {
+      await login(staff);
+      await staff.goto(`/admin/orders?q=${mobile}`);
+      await staff.getByRole('row').filter({ hasText: mobile }).getByRole('link').click();
+      await staff.getByRole('button', { name: 'لغو سفارش', exact: true }).click();
+      const dialog = staff.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'لغو سفارش را تأیید می‌کنم' }).click();
+      await expect(staff.getByRole('button', { name: 'لغو سفارش', exact: true })).toHaveCount(0);
+    } finally {
+      await staff.close();
+    }
+  });
 });
