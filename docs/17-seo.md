@@ -19,7 +19,9 @@ The storefront reads one public document per page: `GET /api/v1/catalog/seo/{typ
 
 ## Sitemaps
 
-`/sitemap.xml` is a **sitemap index**. The four sitemaps under `/sitemaps/` list published products (including out-of-stock products), active categories, public pages and published posts, excluding explicit noindex URLs. Each entry uses the latest tracked page change for `<lastmod>`: public content, current URL, saved SEO changes and, for products, availability transitions and public review moderation. The home date comes from its published layout. The blog index date uses visible listing changes and removals. Unknown dates are omitted, and the index omits the optional file-level `<lastmod>`. Empty sitemaps are excluded from the index. In a non-production environment `robots.txt` disallows crawling and does not advertise the sitemap.
+`/sitemap.xml` is a **sitemap index**. Its root-level files (`/sitemap-products.xml`, `/sitemap-categories.xml`, `/sitemap-pages.xml`, `/sitemap-blog.xml`) cover the whole site. Existing URLs under `/sitemaps/` still serve XML. The files list published products (including out-of-stock products), populated active categories, public pages and published posts, excluding explicit noindex URLs. Empty category and blog listings remain reachable with `noindex, follow`. While the API search exclusions are unavailable, the endpoint responds with a temporary HTTP 503 and a `Retry-After` header.
+
+Each entry uses the latest tracked page change for `<lastmod>` from public content, current URLs, saved SEO changes and, for products, availability transitions and public review moderation. Category dates include changes to listed products and child listings. A move, archive or deactivation that removes a product from the listing records the change on its former category. The home date includes its published layout and SEO configuration. The blog index date uses visible listing changes and removals. Unknown dates and file-level dates are omitted. Empty files are excluded from the index. In a non-production environment `robots.txt` disallows crawling and omits the sitemap.
 
 In production, `/search`, `/cart`, `/checkout` and `/account` remain crawlable so crawlers can read their page-level `noindex` directives. `/order`, `/admin` and `/api` stay disallowed separately because they contain private or non-public functionality; do not make those paths crawlable as part of this change.
 
@@ -30,6 +32,8 @@ Product (one Offer per variant, IRR), `BreadcrumbList` on **every** entity page 
 ## Internal discovery and related products
 
 The header/footer and category pages expose crawlable links to categories, subcategories, products and information pages. Clean category pages link sequentially through `?page=N` and each paginated URL has its own canonical. When an offer is out of stock, the product stays indexable by default and its Offer uses `OutOfStock`. The detail page shows up to four in-stock alternatives from its category first and then its parent category where available. Related products and alternatives use current product paths and stream after the main product content.
+
+Variant selector links and structured-data offers use the same preselection URLs. If the stored option values cannot uniquely identify a variant, the URL uses its ID within the current product. The clean product URL remains canonical for every variant. Article metadata includes publication and modification dates, and a failed related-product lookup leaves the article available.
 
 ## Search Console and GA4 (site SEO editor)
 
@@ -49,7 +53,7 @@ After production deployment, verify the Search Console property itself, submit `
 - The block's responsive hero image uses a single `picture` source selected by the browser. Clean category pagination reads one product listing from the API.
 - `ProductGroup` is emitted when distinct offer URLs and supported, populated variant axes (color, size, material or pattern) identify variants. Lighting-specific attributes, such as wattage and color temperature, retain the Product/Offer representation. Product specs use `additionalProperty`.
 - The Organization markup links to the reviewed return-policy page using `MerchantReturnPolicy.merchantReturnLink`. Article covers appear in article markup and image sitemaps, and the XML contains the supported `image:loc` element.
-- Run `node scripts/seo/check.mjs https://YOUR-DOMAIN` from the storefront after deployment to check the public robots file, sitemap index and sample pages for status, robots directives and canonical URLs.
+- Run `node scripts/seo/check.mjs https://YOUR-DOMAIN` from the storefront after deployment. It checks robots.txt, sitemap integrity, HTTP 404 and 410, and a sample of indexable pages for status, robots directives, canonical URLs, titles and descriptions. Add `--all` to check every sitemap URL with up to four concurrent requests.
 
 ## G4 (2026-11-22): remaining essentials
 
@@ -58,7 +62,7 @@ An audit first (file:line checklist, not reproduced here) found most of the esse
 - **BlogPosting** gets `image` from the article cover, article share image or configured site share image, plus `author` and `publisher` from the shop's organization.
 - **Store (a LocalBusiness subtype) JSON-LD**, not just a plain `Organization`, now also appears on the **home** page (previously contact-page only) — `contactJsonLd` is reused there with the real store settings. Free-text `WorkingHours` stays visible on the contact page but is omitted from JSON-LD until settings can represent a structured weekly schedule; unstructured Persian text is not a valid `openingHours` value. No `geo` is ever emitted: no coordinates are stored anywhere in the settings, and none are invented.
 - **`ItemList`/`CollectionPage`** JSON-LD on category/listing pages: one `ListItem` per product currently shown on that page, in on-page order.
-- **Image sitemap entries**: `/sitemaps/products.xml` carries `<image:image>` and `<image:loc>` per product photo, and the blog sitemap includes published article covers. Descriptive alt text appears on the actual images.
+- **Image sitemap entries** use `<image:image>` and `<image:loc>` for product photos and published article covers. Descriptive alt text appears on the actual images.
 - **Product `Offer.shippingDetails`**: the store's real flat shipping fee (`StoreSettings.ShippingFlatFee`), when known. **`hasMerchantReturnPolicy` is deliberately not emitted**: there is no admin-managed, structured return-window setting anywhere — the returns page is free-text content editable independently of any number a return policy would need, so encoding "7 days" into structured data would risk silently going stale. Omitted per the "never invented, omit what is unknown" rule, not implemented.
 - New e2e test: every indexable page type (`/`, a category, a product, `/blog`, a blog post, an info page) has exactly one canonical link (absolute), exactly one `<h1>` (non-empty), a non-empty `<title>` and a non-empty meta description.
 - `tests/helpers/jsonld-shapes.ts` gained validators for `Store` (aliases `LocalBusiness`), `CollectionPage`/`ItemList`, `OfferShippingDetails`, and `author` on `BlogPosting`.

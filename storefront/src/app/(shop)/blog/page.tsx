@@ -16,9 +16,10 @@ type Props = { searchParams: Promise<SearchParams> };
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const query = await searchParams;
   const page = typeof query.page === 'string' || query.page === undefined ? parsePageParam(query.page) : null;
-  // Every page is indexable and canonical to itself; page 1 is the clean URL.
-  const defaults = await seoDefaults();
+  if (page === null) notFound();
   const collections = query.collections === '1';
+  const [defaults, list] = await Promise.all([seoDefaults(), getBlogList(page, collections)]);
+  if (!isPageInRange(page, list.totalPages)) notFound();
   const title = collections ? messages.collectionsTitle : messages.blogTitle;
   const params = new URLSearchParams(collections ? { collections: '1' } : {});
   if (page && page > 1) params.set('page', String(page));
@@ -28,6 +29,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title: page && page > 1 ? messages.blogPageTitle(title, String(page)) : title,
     description: messages.blogDescription,
     path: params.size ? `/blog?${params}` : '/blog',
+    ...(list.total === 0 ? { noindex: 'follow', canonical: false } as const : {}),
   });
 }
 

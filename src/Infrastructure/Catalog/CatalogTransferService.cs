@@ -972,11 +972,19 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var created = new List<(Product Product, PlannedProduct Planned)>();
+        var removedFrom = new HashSet<int>();
         foreach (var planned in plan.Products)
         {
             if (planned.Existing is { } product)
             {
+                var previousCategory = product.CategoryId;
+                var wasListed = product.Status == ProductStatus.Published && product.Variants.Any(v => v.IsActive);
                 ApplyToExisting(product, planned, now);
+                if (wasListed && (product.CategoryId != previousCategory || product.Status != ProductStatus.Published ||
+                    !product.Variants.Any(v => v.IsActive)))
+                {
+                    removedFrom.Add(previousCategory);
+                }
             }
             else
             {
@@ -992,6 +1000,7 @@ internal sealed class CatalogTransferService(ShopDbContext db, IRouteService rou
             }
         }
 
+        await CatalogListingChanges.TouchCategoriesAsync(db, removedFrom, now, ct);
         await db.SaveChangesAsync(ct); // new products and variants get their ids
 
         foreach (var (product, variant, planned) in pendingAxis)

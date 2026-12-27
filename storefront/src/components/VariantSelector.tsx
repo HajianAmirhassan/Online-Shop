@@ -28,12 +28,11 @@ export function VariantSelector({ basePath, axes, variants, selected }: VariantS
               return (
                 <li key={option.slug}>
                   <Link
-                    href={`${basePath}${variantQuery(axes, target)}`}
+                    href={`${basePath}${variantQuery(axes, target, variants)}`}
                     className={`${styles.option} ${current ? styles.current : ''} ${target.inStock ? '' : styles.soldOut}`}
                     aria-current={current ? 'true' : undefined}
                     replace
                     scroll={false}
-                    rel="nofollow"
                   >
                     {option.value}
                   </Link>

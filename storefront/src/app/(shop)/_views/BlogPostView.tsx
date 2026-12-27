@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
 import { getBlogPost } from '@/lib/blog';
 import { formatJalaliDate } from '@/lib/format';
 import { renderMarkdown } from '@/lib/markdown';
 import { messages } from '@/lib/messages';
-import { absoluteUrl, organizationJsonLd, pageMetadata, withSeoOverrides } from '@/lib/seo';
+import { absoluteUrl, entityMetaDescription, organizationJsonLd, pageMetadata, withSeoOverrides } from '@/lib/seo';
 import { getEntitySeo } from '@/lib/entity-seo';
 import { getSiteConfig, seoDefaults } from '@/lib/site-config';
 import { categoriesForGuide } from '@/lib/related-guides';
@@ -23,7 +24,32 @@ export async function blogPostMetadata({ slug }: Props): Promise<Metadata> {
   const post = await getBlogPost(slug);
   if (!post) return {};
   const [defaults, seo] = await Promise.all([seoDefaults(), getEntitySeo('blogPost', slug)]);
-  return pageMetadata(withSeoOverrides({ title: post.title, description: post.excerpt, path: post.path, type: 'article' as const, siteName: defaults.siteName, image: post.coverUrl ?? defaults.image }, seo));
+  return pageMetadata(withSeoOverrides({
+    title: post.title,
+    description: entityMetaDescription(post.excerpt, post.title),
+    path: post.path,
+    type: 'article' as const,
+    siteName: defaults.siteName,
+    image: post.coverUrl ?? defaults.image,
+    publishedTime: parseUtc(post.publishedAtUtc)?.toISOString(),
+    modifiedTime: parseUtc(post.updatedAtUtc)?.toISOString(),
+  }, seo));
+}
+
+async function RelatedArticleProducts({ slugs }: { slugs: readonly string[] }) {
+  const products = (await Promise.all(slugs.map((slug) => getProduct(slug).catch(() => null))))
+    .flatMap((product) => {
+      const card = product && cardFromDetail(product);
+      return card ? [card] : [];
+    });
+  if (!products.length) return null;
+
+  return (
+    <section className="ui-stack">
+      <h2 className="ui-heading-3">{messages.relatedCatalog}</h2>
+      <div className="ui-product-grid">{products.map((product) => <ProductCard key={product.slug} product={product} />)}</div>
+    </section>
+  );
 }
 
 export async function BlogPostView({ slug }: Props) {
@@ -35,14 +61,11 @@ export async function BlogPostView({ slug }: Props) {
   const [{ theme, seo }, entitySeo, categories] = await Promise.all([
     getSiteConfig(), getEntitySeo('blogPost', slug), categoriesForGuide(slug).catch(() => []),
   ]);
-  const organization = organizationJsonLd({ logoUrl: theme.logo?.url });
+  const organization = organizationJsonLd({ name: seo.siteName, logoUrl: theme.logo?.url });
   const imagePath = post.coverUrl ?? entitySeo.ogImageUrl ?? seo.defaultOgImage?.url;
   const image = imagePath ? absoluteUrl(imagePath) : undefined;
   const cover = post.coverUrl ?? entitySeo.ogImageUrl;
-  const products = (await Promise.all((post.productSlugs ?? []).map((productSlug) => getProduct(productSlug)))).flatMap((product) => {
-    const card = product && cardFromDetail(product);
-    return card ? [card] : [];
-  });
+  const publishedTime = parseUtc(post.publishedAtUtc)?.toISOString();
   const linkedCategories = [...new Map([...(post.categories ?? []), ...categories].map((category) => [category.slug, category])).values()];
 
   return (
@@ -54,7 +77,7 @@ export async function BlogPostView({ slug }: Props) {
           headline: post.title,
           description: post.excerpt,
           ...(image ? { image } : {}),
-          datePublished: parseUtc(post.publishedAtUtc)?.toISOString(),
+          datePublished: publishedTime,
           dateModified: parseUtc(post.updatedAtUtc)?.toISOString(),
           inLanguage: 'fa-IR',
           mainEntityOfPage: absoluteUrl(path),
@@ -64,7 +87,7 @@ export async function BlogPostView({ slug }: Props) {
       />
       <Breadcrumb items={crumbs} />
       <h1 className="ui-heading-2">{post.title}</h1>
-      <time className={styles.date} dateTime={post.publishedAtUtc}>
+      <time className={styles.date} dateTime={publishedTime}>
         {messages.publishedOn(formatJalaliDate(post.publishedAtUtc))}
       </time>
       {cover && (
@@ -83,11 +106,10 @@ export async function BlogPostView({ slug }: Props) {
           </ul>
         </section>
       )}
-      {products.length > 0 && (
-        <section className="ui-stack">
-          <h2 className="ui-heading-3">{messages.relatedCatalog}</h2>
-          <div className="ui-product-grid">{products.map((product) => <ProductCard key={product.slug} product={product} />)}</div>
-        </section>
+      {!!post.productSlugs?.length && (
+        <Suspense fallback={null}>
+          <RelatedArticleProducts slugs={post.productSlugs} />
+        </Suspense>
       )}
     </article>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickVariant, selectionFromParams, variantForOption, variantQuery, type Axis } from '../src/lib/variants';
+import { pickVariant, selectionFromParams, variantForOption, variantFromParams, variantQuery, type Axis, type SelectableVariant } from '../src/lib/variants';
 
 const axes: Axis[] = [
   { code: 'wattage', options: [{ slug: '9w' }, { slug: '12w' }] },
@@ -57,13 +57,30 @@ describe('variantForOption', () => {
 
 describe('variantQuery', () => {
   it('builds the preselect URL in axis order', () => {
-    expect(variantQuery(axes, variants[1])).toBe('?wattage=9w&cct=6500k');
-    expect(variantQuery([], variants[1])).toBe('');
+    expect(variantQuery(axes, variants[1], variants)).toBe('?wattage=9w&cct=6500k');
+    expect(variantQuery([], variants[1], [variants[1]])).toBe('');
   });
 
   it('round-trips through the URL parser', () => {
-    const query = Object.fromEntries(new URLSearchParams(variantQuery(axes, variants[0])));
-    expect(pickVariant(variants, selectionFromParams(axes, query))?.id).toBe(1);
+    const query = Object.fromEntries(new URLSearchParams(variantQuery(axes, variants[0], variants)));
+    expect(variantFromParams(axes, variants, query)?.id).toBe(1);
+  });
+
+  it('gives each ambiguous or incomplete variant a stable URL regardless of stock', () => {
+    const ambiguous: SelectableVariant[] = [
+      { ...variants[0], id: 21 },
+      { ...variants[0], id: 22, inStock: true },
+      { id: 23, inStock: false, attributes: { wattage: '9w' } },
+    ];
+    for (const variant of ambiguous) {
+      const url = variantQuery(axes, variant, ambiguous);
+      expect(url).toBe('?variantId=' + variant.id);
+      const swapped = ambiguous.map((entry) => ({ ...entry, inStock: !entry.inStock }));
+      expect(variantFromParams(axes, swapped, Object.fromEntries(new URLSearchParams(url)))?.id).toBe(variant.id);
+    }
+
+    expect(variantFromParams(axes, ambiguous, { variantId: '44', wattage: '9w' })?.id).toBe(22);
+    expect(variantQuery([], ambiguous[0], ambiguous)).toBe('?variantId=21');
   });
 });
 

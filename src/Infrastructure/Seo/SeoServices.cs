@@ -206,7 +206,7 @@ internal sealed class SeoService(ShopDbContext db, ICurrentUser currentUser, Tim
 
     public async Task<SitemapPageDatesDto> GetSitemapPageDatesAsync(CancellationToken ct)
     {
-        var home = await db.SiteConfigVersions.Where(v => v.State == SiteState.Published && v.Kind == SiteKind.Home)
+        var home = await db.SiteConfigVersions.Where(v => v.State == SiteState.Published && (v.Kind == SiteKind.Home || v.Kind == SiteKind.Seo))
             .MaxAsync(v => v.PublishedAtUtc, ct);
         var homeStoreDetails = await db.SettingsAuditLogs
             .Where(a => a.Field == "storePhone" || a.Field == "storeAddress" || a.Field == "instagramHandle")

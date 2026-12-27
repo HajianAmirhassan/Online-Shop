@@ -31,6 +31,8 @@ interface PageMetaInput {
   path: string;
   image?: string | null;
   type?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
   /**
    * Keep a page out of the index. `true`: noindex, nofollow (cart, account, search). `'follow'`: noindex, follow,
    * for filtered/sorted listings whose links should still be crawled.
@@ -43,8 +45,11 @@ interface PageMetaInput {
 }
 
 /** Builds title, description, canonical, Open Graph and Twitter tags in one place. */
-export function pageMetadata({ title, description, path, image, type = 'website', noindex, canonical = true, siteName }: PageMetaInput): Metadata {
+export function pageMetadata({
+  title, description, path, image, type = 'website', publishedTime, modifiedTime, noindex, canonical = true, siteName,
+}: PageMetaInput): Metadata {
   const url = absoluteUrl(path);
+  const shareImage = image?.startsWith('/') ? absoluteUrl(image) : image;
   return {
     title,
     ...(canonical ? { alternates: { canonical: url } } : {}),
@@ -56,23 +61,25 @@ export function pageMetadata({ title, description, path, image, type = 'website'
       url,
       siteName: siteName ?? site.name,
       locale: site.locale,
-      type,
-      images: image ? [{ url: image }] : undefined,
+      ...(type === 'article' ? { type, publishedTime, modifiedTime } : { type }),
+      images: shareImage ? [{ url: shareImage }] : undefined,
     },
-    twitter: { card: image ? 'summary_large_image' : 'summary', title, ...(description ? { description } : {}), images: image ? [image] : undefined },
+    twitter: { card: shareImage ? 'summary_large_image' : 'summary', title, ...(description ? { description } : {}), images: shareImage ? [shareImage] : undefined },
   };
 }
 
 /** The built-in logo, served from the storefront's own public assets, used until a site logo is uploaded. */
 const FALLBACK_LOGO_PATH = '/brand/logo.png';
+const organizationId = absoluteUrl('/#organization');
 
-export function organizationJsonLd(options?: { logoUrl?: string | null; sameAs?: readonly string[]; returnPolicyPath?: string | null }) {
+export function organizationJsonLd(options?: { name?: string; logoUrl?: string | null; sameAs?: readonly string[]; returnPolicyPath?: string | null }) {
   const sameAs = (options?.sameAs ?? []).filter(Boolean);
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: site.name,
-    url: site.url,
+    '@id': organizationId,
+    name: options?.name ?? site.name,
+    url: absoluteUrl('/'),
     logo: absoluteUrl(options?.logoUrl ?? FALLBACK_LOGO_PATH),
     ...(sameAs.length > 0 ? { sameAs } : {}),
     ...(options?.returnPolicyPath ? {
@@ -81,18 +88,14 @@ export function organizationJsonLd(options?: { logoUrl?: string | null; sameAs?:
   };
 }
 
-export function websiteJsonLd() {
+export function websiteJsonLd(name = site.name) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: site.name,
-    url: site.url,
+    name,
+    url: absoluteUrl('/'),
     inLanguage: 'fa-IR',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${site.url}/search?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
+    publisher: { '@id': organizationId },
   };
 }
 
@@ -243,6 +246,7 @@ export function productJsonLd(p: ProductJsonLdInput) {
 }
 
 export interface ContactInfo {
+  name?: string;
   phone: string;
   address: string;
   /** Instagram handle without the @. */
@@ -261,8 +265,9 @@ export function contactJsonLd(info: ContactInfo) {
   const base = {
     '@context': 'https://schema.org',
     '@type': address ? 'Store' : 'Organization',
-    name: site.name,
-    url: site.url,
+    '@id': organizationId,
+    name: info.name ?? site.name,
+    url: absoluteUrl('/'),
   };
   return {
     ...base,

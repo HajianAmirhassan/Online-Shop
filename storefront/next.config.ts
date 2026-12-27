@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   // The dev server prints every request path; order pages carry the access token in the URL, so they are not printed
   // (production `next start` does not log requests at all).
   logging: { incomingRequests: { ignore: [/^\/order\//] } },
+  async rewrites() {
+    return [{ source: '/sitemap-:name(products|categories|pages|blog).xml', destination: '/sitemaps/:name.xml' }];
+  },
   async headers() {
     const noIndex = { key: 'X-Robots-Tag', value: 'noindex, nofollow' };
     return [

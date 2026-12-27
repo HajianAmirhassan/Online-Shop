@@ -154,6 +154,7 @@ test('dynamic routing: redirects, conflicts, 410, released paths', async ({ page
   const gone = await raw(context, `/guides/${slug}`);
   eq('a hard-deleted post answers 410 (current path)', gone.status, 410);
   eq('… and 410 on its old path', (await raw(context, `/blog/${slug}`)).status, 410);
+  eq('… and 410 for HEAD', (await context.request.head(`${BASE}/guides/${slug}`)).status(), 410);
   const goneBody = await context.request.get(`${BASE}/guides/${slug}`);
   check('… with the "gone" page text', (await goneBody.text()).includes('این صفحه دیگر وجود ندارد'), `status ${goneBody.status()}`);
   await page.goto(`${BASE}/guides/${slug}`);

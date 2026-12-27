@@ -166,7 +166,7 @@ test('the sitemap index and the four sitemaps', async ({ request }) => {
   const index = await (await request.get(`${BASE}/sitemap.xml`)).text();
   expect(index).toContain('<sitemapindex');
   const locs = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  check('the index lists the child sitemaps', ['products', 'categories', 'pages', 'blog'].every((name) => locs.some((l) => l.endsWith(`/sitemaps/${name}.xml`))), locs.join(' '));
+  check('the index lists the root-level child sitemaps', ['products', 'categories', 'pages', 'blog'].every((name) => locs.some((l) => l.endsWith(`/sitemap-${name}.xml`))), locs.join(' '));
   expect(index).not.toContain('<lastmod>');
   for (const loc of locs) {
     const response = await request.get(loc.replace(/^https?:\/\/[^/]+/, BASE));

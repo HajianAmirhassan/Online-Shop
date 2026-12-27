@@ -77,6 +77,7 @@ export async function categoryMetadata(props: Props): Promise<Metadata> {
       description: entityMetaDescription(category.description || plainDescription(seo.intro || defaultCategoryGuide(category.slug)), category.name),
       path: listingHref(basePath, state),
       ...listingIndexing(state),
+      ...(result.total === 0 ? { noindex: 'follow' as const, canonical: false } : {}),
     },
     seo,
   );

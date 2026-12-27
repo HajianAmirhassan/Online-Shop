@@ -26,7 +26,7 @@ import { FaqSection } from '@/components/FaqSection';
 import { seoDefaults } from '@/lib/site-config';
 import { getStoreInfo } from '@/lib/store-info';
 import { getSiteConfig } from '@/lib/site-config';
-import { pickVariant, selectionFromParams, variantQuery } from '@/lib/variants';
+import { variantFromParams, variantQuery } from '@/lib/variants';
 import { formatNumber } from '@/lib/format';
 import { reviewMessages } from '@/lib/review-messages';
 import styles from './ProductView.module.css';
@@ -77,8 +77,7 @@ export async function productMetadata({ slug }: Props): Promise<Metadata> {
   const product = await getProduct(slug);
   if (!product) return {};
   // Variant URLs (?wattage=…) canonicalize to the clean product URL. Archived products stay indexable.
-  const defaults = await seoDefaults();
-  const seo = await getEntitySeo('product', slug);
+  const [defaults, seo] = await Promise.all([seoDefaults(), getEntitySeo('product', slug)]);
   return pageMetadata(
     withSeoOverrides(
       {
@@ -113,7 +112,7 @@ export async function ProductView({ slug, searchParams }: Props) {
 
   const basePath = product.path;
   const archived = product.status === 'archived';
-  const variant = pickVariant(product.variants, selectionFromParams(product.axes, searchParams));
+  const variant = variantFromParams(product.axes, product.variants, searchParams);
   const category = product.breadcrumb.at(-1);
   const alternatives = archived || !variant?.inStock;
   const related = category && (
@@ -127,7 +126,7 @@ export async function ProductView({ slug, searchParams }: Props) {
       axis.code, axis.options.find((option) => option.slug === v.attributes[axis.code])?.value ?? '',
     ])),
     offer: {
-      sku: v.sku, priceToman: v.price, availability: availability(v), path: `${basePath}${variantQuery(product.axes, v)}`,
+      sku: v.sku, priceToman: v.price, availability: availability(v), path: `${basePath}${variantQuery(product.axes, v, product.variants)}`,
     },
   }));
 

@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
 
 const apiGet = vi.fn();
-vi.mock('../src/lib/api', () => ({ apiGet, revalidate: { products: 60, categories: 300, sitemap: 300 } }));
+vi.mock('../src/lib/api', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../src/lib/api')>(),
+  apiGet: (path: string, ...args: unknown[]) => path === '/catalog/seo/noindex'
+    ? Promise.resolve({ product: [], category: [], contentPage: [], blogPost: [] })
+    : apiGet(path, ...args),
+}));
 
 const { DEFAULT_TITLES, INFO_SLUGS, getInfoLinks, isInfoSlug } = await import('../src/lib/content');
 const { contactJsonLd, pageMetadata } = await import('../src/lib/seo');
@@ -101,6 +106,7 @@ describe('sitemap', () => {
   it('lists the blog index and every published post with its last change', async () => {
     apiGet.mockImplementation(async (path: string) => {
       if (path === '/catalog/blog/sitemap') return [{ slug: 'led-guide', path: '/blog/led-guide', updatedAtUtc: '2026-10-26T11:00:00' }];
+      if (path === '/catalog/blog?page=1') return { items: [{ slug: 'led-guide' }], total: 1 };
       if (path === '/catalog/pages') return [];
       return { categories: [], products: [] };
     });
@@ -145,7 +151,7 @@ describe('contact structured data', () => {
 
   it('leaves out everything that is empty instead of inventing it', () => {
     const data = contactJsonLd({ phone: '', address: '', instagram: '' });
-    expect(Object.keys(data).sort()).toEqual(['@context', '@type', 'name', 'url']);
+    expect(Object.keys(data).sort()).toEqual(['@context', '@id', '@type', 'name', 'url']);
   });
 
   it('always lists the CURRENT path of every entity, never one built from a slug, and no redirect', async () => {

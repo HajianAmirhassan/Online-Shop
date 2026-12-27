@@ -47,6 +47,17 @@ export function pickVariant<T extends SelectableVariant>(variants: readonly T[],
   return best;
 }
 
+/** An explicit ID can preselect only one of this product's public variants. */
+export function variantFromParams<T extends SelectableVariant>(
+  axes: readonly Axis[],
+  variants: readonly T[],
+  params: SearchParams,
+): T | null {
+  const id = params.variantId;
+  const explicit = typeof id === 'string' ? variants.find((variant) => String(variant.id) === id) : undefined;
+  return explicit ?? pickVariant(variants, selectionFromParams(axes, params));
+}
+
 /**
  * Where an option button leads: the variant with this option that keeps as many of the current selections as
  * possible, so only combinations that exist are ever offered. Null when no variant has the option.
@@ -62,8 +73,16 @@ export function variantForOption<T extends SelectableVariant>(
   return candidates.length === 0 ? null : pickVariant(candidates, wanted);
 }
 
-/** Query string identifying a variant by its axis values (`?wattage=9w&cct=3000k`), in axis order. */
-export function variantQuery(axes: readonly Axis[], variant: SelectableVariant): string {
+/** Use readable axis URLs when the values select one variant regardless of stock. */
+export function variantQuery(axes: readonly Axis[], variant: SelectableVariant, variants: readonly SelectableVariant[]): string {
+  if (variants.length > 1 && (
+    axes.length === 0
+    || axes.some((axis) => !axis.options.some((option) => option.slug === variant.attributes[axis.code]))
+    || variants.some((other) => other.id !== variant.id && axes.every((axis) => other.attributes[axis.code] === variant.attributes[axis.code]))
+  )) {
+    return `?variantId=${variant.id}`;
+  }
+
   const params = new URLSearchParams();
   for (const axis of axes) {
     const value = variant.attributes[axis.code];

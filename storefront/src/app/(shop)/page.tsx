@@ -8,7 +8,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { ProductCard } from '@/components/ProductCard';
 import { getCategoryTree, getProducts } from '@/lib/catalog';
 import { messages } from '@/lib/messages';
-import { contactJsonLd, pageMetadata } from '@/lib/seo';
+import { contactJsonLd, pageMetadata, websiteJsonLd } from '@/lib/seo';
 import { getPreviewConfig, getSiteConfig } from '@/lib/site-config';
 import { isWithinSiteSchedule } from '@/lib/site-schedule';
 import { getStoreInfo } from '@/lib/store-info';
@@ -22,10 +22,14 @@ export async function generateMetadata() {
 const NEWEST_COUNT = 8;
 
 /** Store/LocalBusiness structured data for the home page, from the same real settings the contact page uses. */
-async function HomeJsonLd() {
+async function HomeJsonLd({ name }: { name: string }) {
   const info = await getStoreInfo();
-  if (!info) return null;
-  return <JsonLd data={contactJsonLd({ phone: info.storePhone, address: info.storeAddress, instagram: info.instagramHandle })} />;
+  return (
+    <>
+      <JsonLd data={websiteJsonLd(name)} />
+      {info && <JsonLd data={contactJsonLd({ name, phone: info.storePhone, address: info.storeAddress, instagram: info.instagramHandle })} />}
+    </>
+  );
 }
 
 export default async function HomePage() {
@@ -38,7 +42,7 @@ export default async function HomePage() {
       <HomeExperience showBackTop={blocks.length > 0}>
         <span id="home-start" />
         <h1 className="ui-visually-hidden">{seo.siteName}</h1>
-        <HomeJsonLd />
+        <HomeJsonLd name={seo.siteName} />
         <HomeBlocks blocks={blocks} />
       </HomeExperience>
     );
@@ -50,7 +54,7 @@ export default async function HomePage() {
     <HomeExperience>
       <span id="home-start" />
       <h1 className="ui-visually-hidden">{seo.siteName}</h1>
-      <HomeJsonLd />
+      <HomeJsonLd name={seo.siteName} />
       <div data-home-block data-home-hero>
         <HeroSlider slides={heroSlides([], categories)} autoplaySeconds={0} transition="fade" categoryHref={categories.length ? '#home-categories' : undefined} />
       </div>

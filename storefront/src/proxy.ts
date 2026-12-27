@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_COOKIE, readSessionConfig, sealSession, sessionCookieOptions, sessionState, touchSession, unsealSession } from './lib/admin/session';
 import { isReservedPath } from './lib/reserved-paths';
-import { isResolvablePath } from './lib/route-paths';
+import { isResolvablePath, readResolution, RESOLVED_ROUTE_HEADER, type Resolution } from './lib/route-paths';
 import { analyticsCspExtra } from './lib/analytics-config';
 import { contentSecurityPolicy, newNonce } from './lib/csp';
 import { securityHeaders } from './lib/security-headers';
@@ -34,9 +34,8 @@ function adminGate(request: NextRequest, forward: Headers): NextResponse {
 /**
  * A permanently deleted category or post answers 410, not 404 (docs/11 C-3). A Next page cannot choose its status, so the
  * proxy asks the API (an in-memory lookup there) about public-looking paths and, for a deleted one, rewrites to the /gone page
- * with status 410. "Gone" is permanent, so it is remembered for a minute; "not gone" is never remembered (a post deleted a
- * second ago must already answer 410). If the API cannot answer, lookups pause for a few seconds so a dead API does not delay
- * every request, and the catch-all page then answers 404 for such paths.
+ * which returns status 410. Other answers are forwarded to the catch-all to avoid repeating the lookup during rendering.
+ * On an API failure, pause these lookups briefly and leave the page's normal resolver in charge.
  */
 const GONE_TTL_MS = 60_000;
 const API_PAUSE_MS = 5_000;
@@ -44,14 +43,14 @@ const GONE_CACHE_MAX = 1000;
 const goneCache = new Map<string, number>();
 let apiPausedUntil = 0;
 
-async function isGone(pathname: string): Promise<boolean> {
-  if (!isResolvablePath(pathname) || isReservedPath(pathname)) return false;
+async function lookupPublicRoute(pathname: string): Promise<Resolution | null> {
+  if (!isResolvablePath(pathname) || isReservedPath(pathname)) return null;
   const now = Date.now();
   const goneAt = goneCache.get(pathname);
-  if (goneAt !== undefined && now - goneAt < GONE_TTL_MS) return true;
-  if (now < apiPausedUntil) return false;
+  if (goneAt !== undefined && now - goneAt < GONE_TTL_MS) return { kind: 'gone' };
+  if (now < apiPausedUntil) return null;
   const base = process.env.API_BASE_URL ?? (process.env.NODE_ENV === 'development' ? 'http://localhost:5167' : '');
-  if (!base) return false;
+  if (!base) return null;
   try {
     const response = await fetch(`${base.replace(/\/+$/, '')}/api/v1/catalog/resolve?path=${encodeURIComponent(pathname)}`, {
       headers: { accept: 'application/json' },
@@ -59,17 +58,18 @@ async function isGone(pathname: string): Promise<boolean> {
       signal: AbortSignal.timeout(1500),
     });
     if (!response.ok) throw new Error(`resolve returned ${response.status}`);
-    const body = (await response.json()) as { result?: { kind?: string } | null };
-    if (body.result?.kind !== 'gone') {
+    const body = (await response.json()) as { result?: unknown };
+    const resolution = readResolution(body.result);
+    if (resolution?.kind === 'gone') {
+      if (goneCache.size >= GONE_CACHE_MAX) goneCache.clear();
+      goneCache.set(pathname, now);
+    } else {
       goneCache.delete(pathname);
-      return false;
     }
-    if (goneCache.size >= GONE_CACHE_MAX) goneCache.clear();
-    goneCache.set(pathname, now);
-    return true;
+    return resolution;
   } catch {
     apiPausedUntil = now + API_PAUSE_MS;
-    return false;
+    return null;
   }
 }
 
@@ -116,15 +116,22 @@ export async function proxy(request: NextRequest) {
   // The nonce goes to Next on the REQUEST (Next tags its own scripts with it) and the policy on the response.
   const nonce = newNonce();
   // The shop (never the admin) may load the analytics tag, but only while the owner has configured one.
-  const extra = isAdmin ? undefined : await analyticsCspExtra();
+  const [extra, resolution] = await Promise.all([
+    isAdmin ? undefined : analyticsCspExtra(),
+    !isAdmin && readOnly ? lookupPublicRoute(pathname) : null,
+  ]);
   const csp = contentSecurityPolicy({ nonce, development: process.env.NODE_ENV === 'development', extra });
   const forward = new Headers(request.headers);
+  forward.delete(RESOLVED_ROUTE_HEADER);
+  if (resolution && resolution.kind !== 'gone') {
+    forward.set(RESOLVED_ROUTE_HEADER, encodeURIComponent(JSON.stringify({ requestPath: pathname, resolution })));
+  }
   forward.set('x-nonce', nonce);
   forward.set('content-security-policy', csp);
   const response = isAdmin
     ? adminGate(request, forward)
-    : readOnly && (await isGone(pathname))
-      ? NextResponse.rewrite(new URL('/gone', request.url), { status: 410, request: { headers: forward } })
+    : resolution?.kind === 'gone'
+      ? NextResponse.rewrite(new URL('/gone', request.url), { request: { headers: forward } })
       : NextResponse.next({ request: { headers: forward } });
   response.headers.set('Content-Security-Policy', csp);
 

@@ -336,6 +336,44 @@ public sealed class CatalogPublicTests(ApiFixture fixture) : CatalogTestBase(fix
     }
 
     [Fact]
+    public async Task SitemapTracksListingChangesForCategoryAndParent()
+    {
+        var admin = await LoginAdminAsync();
+        var root = Unique("seo-root");
+        var child = Unique("seo-child");
+        var rootId = (await CreateCategoryAsync(admin, root)).Id;
+        var childId = (await CreateCategoryAsync(admin, child, rootId)).Id;
+        var client = NewClient();
+        async Task<SitemapBody> SitemapAsync() => await GetOkAsync<SitemapBody>(client, "/api/v1/catalog/sitemap");
+
+        Assert.DoesNotContain((await SitemapAsync()).Categories, c => c.Slug == root || c.Slug == child);
+
+        var remaining = await CreateProductAsync(admin, childId, Unique("seo-other"), variants: [(110_000, 1)]);
+        var product = await CreateProductAsync(admin, childId, Unique("seo-unavailable"), variants: [(100_000, 1)]);
+        var sitemap = await SitemapAsync();
+        var rootDate = sitemap.Categories.Single(c => c.Slug == root).UpdatedAtUtc;
+        var childDate = sitemap.Categories.Single(c => c.Slug == child).UpdatedAtUtc;
+
+        using var scope = Fixture.Factory.Services.CreateScope();
+        var stock = scope.ServiceProvider.GetRequiredService<IStockService>();
+        Assert.True(await stock.TryDecrementAsync(product.Variants.Single().Id, 1, default));
+        sitemap = await SitemapAsync();
+        var soldOutRootDate = sitemap.Categories.Single(c => c.Slug == root).UpdatedAtUtc;
+        var soldOutChildDate = sitemap.Categories.Single(c => c.Slug == child).UpdatedAtUtc;
+        Assert.True(soldOutRootDate > rootDate);
+        Assert.True(soldOutChildDate > childDate);
+        Assert.Contains(sitemap.Products, p => p.Slug == product.Slug);
+
+        await SendOkAsync<AdminProductBody>(admin, HttpMethod.Put, $"/api/v1/admin/products/{product.Id}",
+            new { categoryId = childId, name = "مدل بایگانی شده", status = "archived" });
+        sitemap = await SitemapAsync();
+        Assert.True(sitemap.Categories.Single(c => c.Slug == root).UpdatedAtUtc > soldOutRootDate);
+        Assert.True(sitemap.Categories.Single(c => c.Slug == child).UpdatedAtUtc > soldOutChildDate);
+        Assert.DoesNotContain(sitemap.Products, p => p.Slug == product.Slug);
+        Assert.Contains(sitemap.Products, p => p.Slug == remaining.Slug);
+    }
+
+    [Fact]
     public async Task SitemapKeepsUnavailableProduct_AndOnlyStockTransitionsChangeItsDate()
     {
         var admin = await LoginAdminAsync();

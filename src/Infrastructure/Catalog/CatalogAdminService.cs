@@ -81,10 +81,17 @@ internal sealed class CatalogAdminService(
         }
         if (await ApplyCategoryFiltersAsync(category, request.Filters, ct) is { } filtersError) return filtersError;
 
+        var previousParent = category.ParentId;
+        var wasActive = category.IsActive;
+        var now = clock.GetUtcNow().UtcDateTime;
         category.Update(request.Name, request.ParentId, request.Description, request.SortOrder, request.IsActive);
         if (db.Entry(category).State == EntityState.Modified)
         {
-            category.Touch(clock.GetUtcNow().UtcDateTime);
+            category.Touch(now);
+        }
+        if (wasActive && previousParent is { } parent && (!request.IsActive || previousParent != request.ParentId))
+        {
+            await CatalogListingChanges.TouchCategoriesAsync(db, [parent], now, ct);
         }
         await db.SaveChangesAsync(ct);
         return ToDto(category);
@@ -139,6 +146,10 @@ internal sealed class CatalogAdminService(
 
         // Hard delete: its addresses answer 410 from now on, in the same transaction.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (category.IsActive && category.ParentId is { } parent)
+        {
+            await CatalogListingChanges.TouchCategoriesAsync(db, [parent], clock.GetUtcNow().UtcDateTime, ct);
+        }
         db.Categories.Remove(category);
         await db.SaveChangesAsync(ct);
         await routes.MarkGoneAsync(RouteTargetTypes.Category, id, ct);
@@ -431,8 +442,13 @@ internal sealed class CatalogAdminService(
             return error;
         }
 
-        product.Update(request.CategoryId, request.BrandId, references.BrandName, request.Name, request.Description,
-            request.Status, clock.GetUtcNow().UtcDateTime);
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (product.Status == ProductStatus.Published && product.Variants.Any(v => v.IsActive) &&
+            (product.CategoryId != request.CategoryId || request.Status != ProductStatus.Published))
+        {
+            await CatalogListingChanges.TouchCategoriesAsync(db, [product.CategoryId], now, ct);
+        }
+        product.Update(request.CategoryId, request.BrandId, references.BrandName, request.Name, request.Description, request.Status, now);
         if (request.SearchKeywords is not null)
         {
             product.SetSearchKeywords(request.SearchKeywords, clock.GetUtcNow().UtcDateTime);
@@ -454,7 +470,7 @@ internal sealed class CatalogAdminService(
             return Invalid("products", "api.validation.ids-unique");
         }
 
-        var products = await db.Products.Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+        var products = await db.Products.Include(p => p.Variants).Where(p => ids.Contains(p.Id)).ToListAsync(ct);
         if (products.Count != ids.Length)
         {
             return NotFound("product");
@@ -477,13 +493,21 @@ internal sealed class CatalogAdminService(
 
         var byId = products.ToDictionary(p => p.Id);
         var now = clock.GetUtcNow().UtcDateTime;
+        var removedFrom = new HashSet<int>();
         foreach (var update in request.Products)
         {
-            byId[update.Id].Update(update.CategoryId, update.BrandId,
+            var product = byId[update.Id];
+            if (product.Status == ProductStatus.Published && product.Variants.Any(v => v.IsActive) &&
+                (product.CategoryId != update.CategoryId || update.Status != ProductStatus.Published))
+            {
+                removedFrom.Add(product.CategoryId);
+            }
+            product.Update(update.CategoryId, update.BrandId,
                 update.BrandId is { } brandId ? brandNames[brandId] : null,
                 update.Name, update.Description, update.Status, now);
         }
 
+        await CatalogListingChanges.TouchCategoriesAsync(db, removedFrom, now, ct);
         await db.SaveChangesAsync(ct);
         return new ProductBatchUpdateResult(products.Count);
     }
@@ -541,6 +565,14 @@ internal sealed class CatalogAdminService(
         if ((oldOffer.IsActive || newOffer.IsActive) && oldOffer != newOffer)
         {
             await db.Products.Where(p => p.Id == variant.ProductId).ForEachAsync(p => p.Touch(now), ct);
+        }
+        if (oldOffer.IsActive && !newOffer.IsActive)
+        {
+            var removedFrom = await db.Products
+                .Where(p => p.Id == variant.ProductId && p.Status == ProductStatus.Published &&
+                    !p.Variants.Any(v => v.Id != variant.Id && v.IsActive))
+                .Select(p => p.CategoryId).ToListAsync(ct);
+            await CatalogListingChanges.TouchCategoriesAsync(db, removedFrom, now, ct);
         }
         return await SaveAsync(() => ToDto(variant), ("UX_ProductVariants_Sku", SkuTaken), ct);
     }

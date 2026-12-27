@@ -14,7 +14,7 @@ import { getCategoryTree } from '@/lib/catalog';
 import { getContentPages, getInfoLinks } from '@/lib/content';
 import { getEntitySeo } from '@/lib/entity-seo';
 import { messages } from '@/lib/messages';
-import { organizationJsonLd, websiteJsonLd } from '@/lib/seo';
+import { organizationJsonLd } from '@/lib/seo';
 import { buildMenu } from '@/lib/site-menu';
 import { SOCIAL_PLATFORMS, getPreviewConfig, getSiteConfig } from '@/lib/site-config';
 import { getCartCount } from '@/lib/store';
@@ -52,8 +52,7 @@ export async function ShopChrome({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <JsonLd data={{ ...organizationJsonLd({ logoUrl: theme.logo?.url, sameAs, returnPolicyPath }), name: seo.siteName }} />
-      <JsonLd data={{ ...websiteJsonLd(), name: seo.siteName }} />
+      <JsonLd data={organizationJsonLd({ name: seo.siteName, logoUrl: theme.logo?.url, sameAs, returnPolicyPath })} />
       {preview && <PreviewBanner />}
       {/* Analytics: only with a configured id, never in a draft preview, started after the first interaction or idle time. */}
       {seo.ga4Id && !preview && <Analytics id={seo.ga4Id} />}

@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/server', () => ({ connection: vi.fn(async () => undefined) }));
 const apiGet = vi.fn();
-vi.mock('../src/lib/api', () => ({ apiGet, revalidate: { products: 60, categories: 300, sitemap: 60 } }));
+vi.mock('../src/lib/api', async (importOriginal) => ({ ...await importOriginal<typeof import('../src/lib/api')>(), apiGet }));
 
-const { SITEMAP_NAMES, entriesFor, escapeXml, indexXml, urlsetXml } = await import('../src/lib/sitemaps');
+const { SITEMAP_NAMES, entriesFor, escapeXml, indexXml, sitemapResponse, urlsetXml } = await import('../src/lib/sitemaps');
 
 function api(overrides: Record<string, unknown> = {}) {
   apiGet.mockImplementation(async (path: string) => {
@@ -20,6 +20,7 @@ function api(overrides: Record<string, unknown> = {}) {
     }
     if (path === '/catalog/pages') return [{ slug: 'about', path: '/about', title: 'x', updatedAtUtc: '2026-10-26T10:30:00' }, { slug: 'privacy', path: '/privacy', title: 'x', updatedAtUtc: '2026-10-25T10:30:00' }];
     if (path === '/catalog/blog/sitemap') return [{ slug: 'guide', path: '/blog/guide', updatedAtUtc: '2026-10-27T11:00:00' }];
+    if (path === '/catalog/blog?page=1') return { items: [{ slug: 'guide' }], total: 1 };
     if (path === '/catalog/seo/sitemap-pages') return { homeUpdatedAtUtc: '2026-10-24T11:00:00', blogUpdatedAtUtc: '2026-10-29T11:00:00' };
     if (path === '/catalog/seo/noindex') return { product: [], category: [], contentPage: [], blogPost: [] };
     return null;
@@ -58,9 +59,26 @@ describe('split sitemaps', () => {
     expect(await entriesFor('blog')).toEqual([]);
   });
 
-  it('keep working (no exclusions) when the noindex list cannot be read', async () => {
+  it('returns a retryable status when search exclusions cannot be read', async () => {
     api({ '/catalog/seo/noindex': null });
-    expect((await entriesFor('products')).length).toBe(2);
+    for (const name of [undefined, 'products'] as const) {
+      const response = await sitemapResponse(name);
+      expect(response.status).toBe(503);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.text()).not.toContain('/product/hidden');
+    }
+  });
+
+  it('omits the blog landing page when it has no published posts', async () => {
+    api({ '/catalog/blog?page=1': { items: [], total: 0 } });
+    expect((await entriesFor('pages')).map((entry) => entry.loc)).not.toContain('http://localhost:3000/blog');
+  });
+
+  it('shares the catalog and exclusions fetches when building the index', async () => {
+    api();
+    expect((await sitemapResponse()).status).toBe(200);
+    expect(apiGet.mock.calls.filter(([path]) => path === '/catalog/sitemap')).toHaveLength(1);
+    expect(apiGet.mock.calls.filter(([path]) => path === '/catalog/seo/noindex')).toHaveLength(1);
   });
 
   it('write valid, escaped XML', async () => {
@@ -91,11 +109,11 @@ describe('split sitemaps', () => {
     const parts = await Promise.all(SITEMAP_NAMES.map(async (name) => ({ name, entries: await entriesFor(name) })));
     parts[3] = { name: 'blog', entries: [] };
     const xml = indexXml(parts);
-    expect(xml).toContain('<sitemap><loc>http://localhost:3000/sitemaps/products.xml</loc></sitemap>');
+    expect(xml).toContain('<sitemap><loc>http://localhost:3000/sitemap-products.xml</loc></sitemap>');
     expect(xml).not.toContain('<lastmod>');
-    expect(xml).toContain('/sitemaps/categories.xml');
-    expect(xml).toContain('/sitemaps/pages.xml');
-    expect(xml).not.toContain('/sitemaps/blog.xml');
+    expect(xml).toContain('/sitemap-categories.xml');
+    expect(xml).toContain('/sitemap-pages.xml');
+    expect(xml).not.toContain('/sitemap-blog.xml');
     expect(xml).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
   });
 });

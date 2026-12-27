@@ -1,4 +1,4 @@
-import { apiGet } from './api';
+import { apiGet, ApiUnavailableError } from './api';
 
 /**
  * What an admin entered for one page's search presence (docs/17): title / description / share image overrides, noindex, the FAQ
@@ -31,12 +31,9 @@ export async function getEntitySeo(type: SeoType, slug: string): Promise<EntityS
 
 /** Slugs asked not to be indexed, by type; the sitemaps leave them out. */
 export async function getNoIndex(): Promise<Record<SeoType, Set<string>>> {
-  const empty = { product: new Set<string>(), category: new Set<string>(), contentPage: new Set<string>(), blogPost: new Set<string>() };
-  try {
-    const dto = await apiGet<Record<SeoType, string[]>>('/catalog/seo/noindex', SECONDS);
-    if (!dto) return empty;
-    return { product: new Set(dto.product ?? []), category: new Set(dto.category ?? []), contentPage: new Set(dto.contentPage ?? []), blogPost: new Set(dto.blogPost ?? []) };
-  } catch {
-    return empty;
+  const dto = await apiGet<Record<SeoType, string[]>>('/catalog/seo/noindex', SECONDS);
+  if (!dto || ![dto.product, dto.category, dto.contentPage, dto.blogPost].every(Array.isArray)) {
+    throw new ApiUnavailableError('Sitemap search exclusions are unavailable.');
   }
+  return { product: new Set(dto.product), category: new Set(dto.category), contentPage: new Set(dto.contentPage), blogPost: new Set(dto.blogPost) };
 }

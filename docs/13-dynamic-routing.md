@@ -8,7 +8,7 @@ Design: `docs/11-architecture-changes.md` section C, with the approved decisions
 - Existing URLs are seeded unchanged at startup (`/category/x`, `/product/x`, `/blog/x`, `/about`); `RouteSeedTests` proves it for the whole development sample.
 - `GET /api/v1/catalog/resolve?path=` answers from memory (rebuilt after every write, re-checked every 30 s for other instances): an entity, `redirect` (to the current path, 308), `gone` or `notFound`. Always HTTP 200 so the storefront can cache every answer.
 - Every public DTO carries `path` (categories, cards, breadcrumbs, product/post/page detail, sitemap, cart lines). Links, canonical, `og:url`, JSON-LD and the sitemap use it; nothing is built from a slug any more.
-- Storefront: one catch-all `app/(shop)/[...path]/page.tsx` resolves the path (data cache tag `routes`, 60 s) and renders the entity views in `_views/`. A redirect keeps the query string (filters, sort, page, variant choices). Static routes win in Next. `src/proxy.ts` turns a `gone` answer into HTTP 410 (a Next page cannot choose its status) by rewriting to `/gone`.
+- Storefront: `src/proxy.ts` forwards a successful resolution to the catch-all `app/(shop)/[...path]/page.tsx`. If a fresh lookup is unavailable, the page uses its usual resolver (data cache tag `routes`, 60 s). A redirect keeps the query string (filters, sort, page, variant choices). Static routes win in Next. A `gone` answer rewrites to the `/gone` route handler, which sends HTTP 410 for both GET and HEAD.
 - Path rules (`Shop.Domain.Routing.RoutePath`): trimmed, lower-case, leading `/`, no trailing `/`, 1-4 segments of `[a-z0-9]` joined by single hyphens, at most 200 characters. `/x/` and `/X` redirect to `/x`. Conflicts (a live path, another entity's old path, a deleted entity's path) are refused with a Persian message naming the owner; at most 30 old paths are kept per entity.
 
 ## Reserved paths
@@ -37,7 +37,7 @@ A link in the site customization is either a **typed URL** (the fallback) or a *
 
 - The site document is rebuilt after a status change made on this API instance; another instance picks it up within the document's 10-minute age limit (single-instance deployment, like the store settings).
 - `GET /api/v1/catalog/routes` from the design was not built: the sitemap and links get paths from the DTOs.
-- Another storefront instance serves an old resolve answer for at most 60 s after a change; the canonical tag already points at the new path.
+- The page's fallback resolver can serve a cached result for up to 60 s when the proxy cannot get a fresh result.
 
 ## Checks
 

@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { breadcrumbJsonLd, collectionPageJsonLd, contactJsonLd, organizationJsonLd, productJsonLd, websiteJsonLd } from '../src/lib/seo';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { JsonLd } from '../src/components/JsonLd';
+import { breadcrumbJsonLd, collectionPageJsonLd, contactJsonLd, organizationJsonLd, pageMetadata, productJsonLd, websiteJsonLd } from '../src/lib/seo';
 import { validateJsonLd } from './helpers/jsonld-shapes';
 
 const valid = (doc: unknown) => expect(validateJsonLd(doc)).toEqual([]);
 
 describe('JSON-LD of each page type matches the schema.org shapes', () => {
+  it('serializes markup characters as JSON escapes without changing their value', () => {
+    const data = { name: 'نور < ۳۰۰۰ کلوین' };
+    const html = renderToStaticMarkup(createElement(JsonLd, { data }));
+    const json = html.slice(html.indexOf('>') + 1, html.lastIndexOf('</script>'));
+    expect(json).not.toContain('<');
+    expect(JSON.parse(json)).toEqual(data);
+  });
+
+  it('includes publication and modification dates in article sharing metadata', () => {
+    const publishedTime = '2026-10-25T10:00:00.000Z';
+    const modifiedTime = '2026-10-26T14:00:00.000Z';
+    const meta = pageMetadata({ title: 'راهنمای روشنایی', path: '/blog/guide', type: 'article', publishedTime, modifiedTime });
+    expect(meta.openGraph).toMatchObject({ type: 'article', publishedTime, modifiedTime });
+  });
   it('Product with one Offer per variant (IRR, ItemAvailability URL, absolute URLs)', () => {
     valid(
       productJsonLd({
@@ -63,12 +80,16 @@ describe('JSON-LD of each page type matches the schema.org shapes', () => {
     expect(organizationJsonLd({ returnPolicyPath: '/returns' }).hasMerchantReturnPolicy).toMatchObject({
       '@type': 'MerchantReturnPolicy', merchantReturnLink: 'http://localhost:3000/returns',
     });
-    valid(websiteJsonLd());
+    const shopName = 'فروشگاه روشنایی';
+    const website = websiteJsonLd(shopName);
+    valid(website);
+    expect(website).toMatchObject({ name: shopName, publisher: { '@id': organizationJsonLd()['@id'] } });
     valid(contactJsonLd({ phone: '021-123', address: 'تهران', instagram: 'shop' }));
     valid(contactJsonLd({ phone: '021-123', address: '', instagram: '' }));
 
     const withAddress = contactJsonLd({ phone: '021-123', address: 'تهران، خیابان آزادی', instagram: 'shop' });
     expect(withAddress['@type']).toBe('Store'); // a LocalBusiness subtype, not plain Organization, once there is a real address
+    expect(withAddress['@id']).toBe(organizationJsonLd()['@id']);
     expect(withAddress).not.toHaveProperty('openingHours');
     valid(withAddress);
     // No address, no schedule or coordinates are ever invented.

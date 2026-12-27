@@ -7,7 +7,7 @@ import { messages } from '@/lib/messages';
 import { plainDescription, renderMarkdown } from '@/lib/markdown';
 import { contactJsonLd, pageMetadata, withSeoOverrides } from '@/lib/seo';
 import { getEntitySeo } from '@/lib/entity-seo';
-import { seoDefaults } from '@/lib/site-config';
+import { getSiteConfig, seoDefaults } from '@/lib/site-config';
 import { getStoreInfo } from '@/lib/store-info';
 import styles from './info-page.module.css';
 import { ConsultationForm } from './ConsultationForm';
@@ -32,6 +32,7 @@ export async function InfoPageView({ slug }: Props) {
   if (!page) notFound();
 
   const info = slug === 'contact' ? await getStoreInfo() : null;
+  const siteName = info ? (await getSiteConfig()).seo.siteName : undefined;
   const hasDetails = info && (info.storePhone || info.storeAddress || info.workingHours || info.instagramHandle);
 
   return (
@@ -45,6 +46,7 @@ export async function InfoPageView({ slug }: Props) {
         <>
           <JsonLd
             data={contactJsonLd({
+              name: siteName,
               phone: info.storePhone,
               address: info.storeAddress,
               instagram: info.instagramHandle,

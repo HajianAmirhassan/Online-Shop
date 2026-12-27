@@ -270,8 +270,6 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
         var currentPaths = db.RoutePaths.AsNoTracking().Where(r => r.IsCurrent && !r.IsGone);
         var categoryPathDates = await currentPaths.Where(r => r.TargetType == RouteTargetTypes.Category)
             .ToDictionaryAsync(r => r.TargetId, r => (DateTime?)r.UpdatedAtUtc, ct);
-        var categories = (await VisibleCategoriesAsync(ct)).Select(c => new SitemapEntryDto(
-            c.Slug, CategoryPath(c), new[] { c.UpdatedAtUtc, categorySeoDates.GetValueOrDefault(c.Id), categoryPathDates.GetValueOrDefault(c.Id) }.Max())).ToList();
         var storeInfoDate = await db.SettingsAuditLogs
             .Where(a => a.Field == "shippingFlatFee" || a.Field == "freeShippingThreshold" || a.Field == "shippingRules" || a.Field == "workingHours")
             .MaxAsync(a => (DateTime?)a.AtUtc, ct);
@@ -280,7 +278,8 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
             .OrderBy(p => p.Id)
             .Select(p => new
             {
-                p.Id, p.Slug, p.Name, p.UpdatedAtUtc,
+                p.Id, p.Slug, p.Name, p.UpdatedAtUtc, p.CategoryId,
+                IsListed = p.Variants.Any(v => v.IsActive),
                 Availability = p.Variants.Where(v => v.IsActive).Max(v => v.AvailabilityChangedAtUtc),
                 Seo = db.SeoMetas.Where(m => m.TargetType == RouteTargetTypes.Product && m.TargetId == p.Id).Max(m => (DateTime?)m.UpdatedAtUtc),
                 Path = currentPaths.Where(r => r.TargetType == RouteTargetTypes.Product && r.TargetId == p.Id).Max(r => (DateTime?)r.UpdatedAtUtc),
@@ -290,6 +289,26 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
                 Images = p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new { i.Path, i.Alt }),
             })
             .ToListAsync(ct);
+        var visibleCategories = await VisibleCategoriesAsync(ct);
+        var listingDates = products.Where(p => p.IsListed).GroupBy(p => p.CategoryId)
+            .ToDictionary(g => g.Key, g => g.Max(p => new[] { (DateTime?)p.UpdatedAtUtc, p.Availability, p.Path }.Max()));
+        var childrenByParent = visibleCategories.Where(c => c.ParentId.HasValue).ToLookup(c => c.ParentId!.Value);
+        var categories = new List<SitemapEntryDto>();
+        foreach (var category in visibleCategories)
+        {
+            var children = childrenByParent[category.Id];
+            if (!listingDates.ContainsKey(category.Id) && !children.Any(child => listingDates.ContainsKey(child.Id))) continue;
+
+            var childChanges = children.Select(child =>
+                new[] { child.UpdatedAtUtc, categoryPathDates.GetValueOrDefault(child.Id), listingDates.GetValueOrDefault(child.Id) }.Max());
+            var lastmod = childChanges.Concat(new[]
+            {
+                category.UpdatedAtUtc, categorySeoDates.GetValueOrDefault(category.Id),
+                categoryPathDates.GetValueOrDefault(category.Id), listingDates.GetValueOrDefault(category.Id),
+            }).Max();
+            categories.Add(new SitemapEntryDto(category.Slug, CategoryPath(category), lastmod));
+        }
+
         return new CatalogSitemapDto(
             categories,
             products.Select(p => new SitemapProductEntryDto(
