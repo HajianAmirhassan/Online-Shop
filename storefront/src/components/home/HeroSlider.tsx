@@ -15,6 +15,7 @@ interface HeroSliderProps {
   slides: readonly HeroSlide[];
   autoplaySeconds: number;
   transition: HeroTransition;
+  categoryHref?: string;
 }
 
 function HeroPicture({ slide, first }: { slide: HeroSlide; first: boolean }) {
@@ -106,7 +107,7 @@ export function circularSide(i: number, index: number, length: number): -1 | 0 |
  * Slide changes animate per `transition` (fade/slide/zoom, picked in the admin editor); `prefers-reduced-motion: reduce`
  * collapses all of it to an instant cut via the global safety net in `base.css`, so no per-component guard is needed here.
  */
-export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderProps) {
+export function HeroSlider({ slides, autoplaySeconds, transition, categoryHref }: HeroSliderProps) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(true);
@@ -229,7 +230,14 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
                   <AnimatedGroup className={styles.captionBox} active={isActive && hasNavigated}>
                     {slide.title && <h2 className={styles.title}>{slide.title}</h2>}
                     {slide.text && <p className={styles.text}>{slide.text}</p>}
-                    {slide.link && slide.linkLabel && <SlideLink href={slide.link}>{slide.linkLabel}</SlideLink>}
+                    {((slide.link && slide.linkLabel) || categoryHref) && <div className={styles.actions}>
+                      {slide.link && slide.linkLabel && <SlideLink href={slide.link}>{slide.linkLabel}</SlideLink>}
+                      {categoryHref && slide.link !== categoryHref && (
+                        <a className={styles.categories} href={categoryHref}>
+                          {messages.categories}<Icon name="chevron-down" />
+                        </a>
+                      )}
+                    </div>}
                   </AnimatedGroup>
                 </div>
               )}
@@ -255,6 +263,7 @@ export function HeroSlider({ slides, autoplaySeconds, transition }: HeroSliderPr
               </li>
             ))}
           </ul>
+          <bdi dir="ltr" className={styles.slideCount} aria-hidden="true">{formatNumber(index + 1)} / {formatNumber(slides.length)}</bdi>
           <Button isIconOnly type="button" className={`${styles.arrow} ${styles.next}`} aria-label={messages.heroNext} onPress={() => goBy(1)} />
           {autoplay && (
             <Button

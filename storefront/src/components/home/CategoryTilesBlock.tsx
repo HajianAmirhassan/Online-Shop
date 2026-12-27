@@ -28,11 +28,11 @@ export async function CategoryTilesBlock({ data, headingId }: { data: Data; head
           return (
             <li key={item.slug}>
               <Link className={styles.tile} href={paths.get(item.slug) ?? `/category/${item.slug}`}>
-                {image ? (
-                  <Image className={styles.image} src={image} alt="" fill sizes="(min-width: 1280px) 400px, (min-width: 640px) 33vw, 50vw" />
-                ) : (
-                  <span className={styles.placeholder}><Icon name="image" /></span>
-                )}
+                <span className={styles.media}>
+                  {image ? (
+                    <Image className={styles.image} src={image} alt="" fill sizes="(min-width: 1280px) 400px, (min-width: 640px) 33vw, 50vw" />
+                  ) : <span className={styles.placeholder}><Icon name="image" /></span>}
+                </span>
                 <span className={styles.label}>
                   {item.label}
                   <span className={styles.arrow}><Icon name="chevron-end" /></span>
@@ -54,7 +54,10 @@ export function CategoryTilesSkeleton({ data, headingId }: { data: Data; heading
       </h2>
       <ul className={styles.tiles} aria-hidden="true">
         {data.items.map((item) => (
-          <li key={item.slug} className={styles.skeleton} />
+          <li key={item.slug} className={styles.tile}>
+            <span className={`${styles.media} ${styles.skeleton}`} />
+            <span className={styles.label}>{item.label}</span>
+          </li>
         ))}
       </ul>
     </section>

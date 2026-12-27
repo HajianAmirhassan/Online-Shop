@@ -17,13 +17,13 @@ export function BlogPostsBlock({ data, headingId }: { data: Data; headingId: str
           {data.title || messages.homeLatestPosts}
         </h2>
         <Link className={styles.all} href="/blog">
-          {messages.viewAll}
+          {messages.viewAll}<span className="ui-visually-hidden"> {data.title || messages.homeLatestPosts}</span>
         </Link>
       </div>
       <ul className={styles.list}>
         {data.posts.map((post) => (
           <li key={post.slug} className={styles.card}>
-            {post.coverUrl && <Link href={post.path} className={styles.cover}><Image src={post.coverUrl} alt={post.title} fill sizes="(min-width: 768px) 25vw, 100vw" /></Link>}
+            {post.coverUrl && <span className={styles.cover}><Image src={post.coverUrl} alt="" fill sizes="(min-width: 1200px) 25vw, (min-width: 640px) 50vw, 100vw" /></span>}
             <h3 className="ui-heading-4">
               <Link href={post.path}>{post.title}</Link>
             </h3>

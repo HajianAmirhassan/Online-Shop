@@ -11,14 +11,15 @@ import { homeLayout } from '@/lib/home-layout';
 
 /** Maps the configured blocks to their components, in order. Each block is its own server component. */
 export function HomeBlocks({ blocks }: { blocks: readonly HomeBlock[] }) {
+  const categories = blocks.find((block) => block.type === 'categoryTiles' && block.data.items.length > 0);
   return (
     <>
-      {homeLayout(blocks).map(({ block, tint, firstProductRow }) => {
+      {homeLayout(blocks).map(({ block, tint, firstProductRow, cinematic }) => {
         const headingId = `block-${block.id}`;
         const content = (() => {
           switch (block.type) {
             case 'hero':
-              return <HeroBlock key={block.id} data={block.data} />;
+              return <HeroBlock key={block.id} data={block.data} categoryHref={categories ? '#home-categories' : undefined} />;
             case 'categoryTiles':
               return (
                 <Suspense key={block.id} fallback={<CategoryTilesSkeleton data={block.data} headingId={headingId} />}>
@@ -34,7 +35,7 @@ export function HomeBlocks({ blocks }: { blocks: readonly HomeBlock[] }) {
             case 'text':
               return <TrustText key={block.id} heading={block.data.heading} body={block.data.body} headingId={headingId} />;
             case 'banner':
-              return <BannerBlock key={block.id} data={block.data} headingId={headingId} />;
+              return <BannerBlock key={block.id} data={block.data} headingId={headingId} cinematic={cinematic} />;
             case 'features':
               return <FeaturesBlock key={block.id} data={block.data} />;
             case 'blogPosts':
@@ -42,7 +43,16 @@ export function HomeBlocks({ blocks }: { blocks: readonly HomeBlock[] }) {
           }
         })();
         return (
-          <div key={block.id} data-home-block data-home-products={block.type === 'productRow' ? '' : undefined} data-home-hero={block.type === 'hero' ? '' : undefined} className={tint ? 'ui-tint' : undefined}>
+          <div
+            key={block.id}
+            id={block === categories ? 'home-categories' : undefined}
+            tabIndex={block === categories ? -1 : undefined}
+            data-home-block
+            data-home-scene={cinematic ? '' : undefined}
+            data-home-products={block.type === 'productRow' ? '' : undefined}
+            data-home-hero={block.type === 'hero' ? '' : undefined}
+            className={tint ? 'ui-tint' : undefined}
+          >
             {content}
           </div>
         );

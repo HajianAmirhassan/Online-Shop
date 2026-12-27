@@ -12,4 +12,14 @@ describe('homeLayout', () => {
     expect(blocks[0].id).toBe('p');
     expect(homeLayout([])).toEqual([]);
   });
+
+  it('uses the first large banner with editorial copy for the cinematic section', () => {
+    const banner = (id: string, height: 'md' | 'lg', title: string): HomeBlock => ({
+      id, type: 'banner', data: {
+        height, title, text: '', alt: '', link: null, linkLabel: '', image: { url: '/home/interior.webp', width: 1600, height: 806 },
+      },
+    });
+    const blocks = [banner('promo', 'md', 'Promo'), banner('photo', 'lg', ''), banner('story', 'lg', 'Story'), banner('later', 'lg', 'Later')];
+    expect(homeLayout(blocks).filter(({ cinematic }) => cinematic).map(({ block }) => block.id)).toEqual(['story']);
+  });
 });

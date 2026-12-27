@@ -1,15 +1,27 @@
 .home {
-  --home-band: color-mix(in srgb, var(--color-bg) 62%, var(--color-surface-muted));
-  --home-canvas: color-mix(in srgb, var(--color-bg) 95%, #d2ae87);
+  --home-band: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface-muted));
   padding-block-start: clamp(0.75rem, 2.4vw, 2rem);
   padding-block-end: clamp(2rem, 5vw, 5rem);
-  background: var(--home-canvas);
+  background: radial-gradient(ellipse at 85% 0, color-mix(in srgb, var(--color-primary) 6%, transparent), transparent 34rem), var(--color-bg);
 }
-.home :global([data-home-block]) { scroll-margin-block-start: 7rem; }
+.home :global([data-home-block]) { scroll-margin-block-start: 8.25rem; }
+.home :global(#home-categories:focus-visible) { outline: none; }
+.home :global(#home-categories:focus-visible h2) {
+  inline-size: fit-content;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
 .home :global([data-home-block] > .ui-container) { padding-block: clamp(2rem, 5vw, 4.5rem); }
-.home :global([data-home-block]:not([data-home-hero]) h2) { font-size: clamp(1.65rem, 3vw, 2.5rem); line-height: 1.42; }
+.home :global([data-home-block]:not([data-home-hero], [data-home-scene]) h2) { font-size: clamp(1.65rem, 3vw, 2.5rem); line-height: 1.42; }
 .home :global(.ui-tint) { background: var(--home-band); }
-.home :global([data-home-block] .ui-product-grid) { gap: clamp(1rem, 2vw, 1.75rem); }
+.home :global([data-home-scene]) {
+  background: linear-gradient(160deg, var(--home-band), color-mix(in srgb, var(--color-primary) 6%, var(--color-bg)));
+}
+.home :global([data-home-block] .ui-product-grid) { gap: clamp(0.625rem, 2vw, 1.5rem); }
+@media (min-width: 1280px) {
+  .home :global([data-home-products] .ui-product-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .home :global([data-home-hero]) { scroll-margin-block-start: 9rem; }
 .fallback { padding-block: clamp(2rem, 4vw, 4rem); --stack-gap: var(--space-8); }
 .fallbackLinks { list-style: none; padding: 0; margin: var(--space-4) 0 0; }
@@ -41,6 +53,14 @@
 .progress { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   :global(html):has(.home) { scroll-behavior: smooth; }
+  @supports (animation-timeline: view()) {
+    .home :global([data-home-block]:not([data-home-hero], [data-home-scene]) :is(h2, [data-home-card], .ui-product-grid > *)) {
+      animation: home-enter linear;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+    @keyframes home-enter { from { translate: 0 1rem; } to { translate: 0 0; } }
+  }
 }
 @supports (animation-timeline: scroll()) {
   .progress {

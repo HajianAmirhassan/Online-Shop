@@ -16,7 +16,7 @@
   overflow: hidden;
 }
 .viewport:has(.withImage) {
-  min-block-size: clamp(28rem, 65svh, 36rem);
+  min-block-size: clamp(20rem, 48svh, 28rem);
 }
 .viewport:not(:has(.withImage)) {
   min-block-size: 20rem;
@@ -170,6 +170,28 @@
   max-inline-size: 38ch;
   text-wrap: pretty;
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.categories {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 3rem;
+  padding-inline: var(--space-4);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: var(--radius-full);
+  background: rgb(26 15 27 / 0.9);
+  color: #fff;
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  --icon-size: 1rem;
+}
+.categories:hover { background: #261b28; color: #fff; }
+.categories:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .cta {
   display: inline-flex;
   align-items: center;
@@ -224,6 +246,7 @@
   padding: 0;
   list-style: none;
 }
+.slideCount { display: none; }
 .dot,
 .arrow,
 .pause {
@@ -282,30 +305,32 @@
   outline-offset: -2px;
   background: rgb(0 0 0 / 0.35);
 }
-@media (max-width: 380px) {
+@media (max-width: 767px) {
+  .caption, .hero[data-multiple] .caption { padding: clamp(1rem, 5vw, 2rem); }
+  .captionBox { gap: var(--space-3); }
+  .title { font-size: clamp(1.7rem, 7vw, 2.4rem); }
+  .text { font-size: 1rem; }
+  .cta, .categories { min-block-size: 44px; padding-inline: var(--space-3); font-size: var(--font-size-sm); }
   .controls {
-    inset-inline-end: 0.5rem;
+    position: relative;
+    inset: auto;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: 0.125rem var(--space-2);
+    border: 0;
+    border-block-start: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 0;
+    background: #211523;
+    backdrop-filter: none;
   }
-  .dot,
-  .arrow,
-  .pause {
-    min-inline-size: 2.125rem;
-  }
-}
-@media (max-width: 575px) {
-  .controls:has(.dots > :nth-child(5)) {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-items: center;
-  }
-  .controls:has(.dots > :nth-child(5)) .dots {
-    grid-area: 2 / 1 / 3 / -1;
-  }
-  .controls:has(.dots > :nth-child(5)) .dot {
-    min-inline-size: 1.875rem;
-  }
-  .hero:has(.dots > :nth-child(5)) .caption {
-    padding-block-end: 8rem;
+  .controls .dots { display: none; }
+  .controls :is(.arrow, .pause) { min-inline-size: 44px; min-block-size: 44px; }
+  .slideCount {
+    display: inline-block;
+    min-inline-size: 3.25rem;
+    color: #fff;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
 }
 @media (min-width: 768px) {
@@ -326,14 +351,8 @@
   }
 }
 
-/* The active photo drifts slowly (Ken Burns) so a hero that sits on one slide still feels alive. */
-@media (prefers-reduced-motion: no-preference) {
-  .slide.active .image {
-    animation: kenBurns 18s ease-out both;
-  }
-  /* Same rule as the scroll parallax: the drift stays inside what the zoom hides, so no edge is ever uncovered. */
-  @keyframes kenBurns {
-    from { transform: scale(1.06) translate3d(0, 0, 0); }
-    to { transform: scale(1.14) translate3d(1.5%, -1.5%, 0); }
-  }
+@media (prefers-reduced-motion: reduce) {
+  .hero { --hero-duration: 0ms; }
+  .cta, .ctaArrow { transition: none; }
+  .cta:hover, .cta:hover .ctaArrow { transform: none; }
 }

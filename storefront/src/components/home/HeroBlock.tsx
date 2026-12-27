@@ -70,8 +70,8 @@ export function heroSlides(
  * The home hero. The configured hero keeps its own autoplay setting (0 = off); a hero the admin never filled in gets the
  * generated slides and rotates on its own.
  */
-export async function HeroBlock({ data }: { data: Data }) {
+export async function HeroBlock({ data, categoryHref }: { data: Data; categoryHref?: string }) {
   const categories = data.autoFill ? await getCategoryTree().catch(() => []) : [];
   const slides = heroSlides(data.slides, categories, { autoFill: data.autoFill, maxSlides: data.maxSlides });
-  return <HeroSlider slides={slides} autoplaySeconds={data.autoplaySeconds} transition={data.transition} />;
+  return <HeroSlider slides={slides} autoplaySeconds={data.autoplaySeconds} transition={data.transition} categoryHref={categoryHref} />;
 }

@@ -52,12 +52,12 @@ export default async function HomePage() {
       <h1 className="ui-visually-hidden">{seo.siteName}</h1>
       <HomeJsonLd />
       <div data-home-block data-home-hero>
-        <HeroSlider slides={heroSlides([], categories)} autoplaySeconds={0} transition="fade" />
+        <HeroSlider slides={heroSlides([], categories)} autoplaySeconds={0} transition="fade" categoryHref={categories.length ? '#home-categories' : undefined} />
       </div>
       {(categories.length > 0 || (newest && newest.items.length > 0)) && (
         <div className={`ui-container ui-stack ${styles.fallback}`}>
           {categories.length > 0 && (
-            <section data-home-block aria-labelledby="cats">
+            <section id="home-categories" tabIndex={-1} data-home-block aria-labelledby="cats">
               <h2 id="cats" className="ui-heading-3">{messages.categories}</h2>
               <ul className={`ui-cluster ${styles.fallbackLinks}`}>
                 {categories.map((category) => (

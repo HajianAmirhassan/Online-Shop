@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Icon } from '@/components/Icon';
 import { ProductCard, ProductCardsSkeleton, type ProductCardModel } from '@/components/ProductCard';
 import { getProduct, getProducts } from '@/lib/catalog';
 import { cardFromDetail, rowQuery, rowTitle } from '@/lib/home-products';
@@ -7,6 +8,7 @@ import type { HomeBlock } from '@/lib/site-config';
 import styles from './ProductRowBlock.module.css';
 
 type Data = Extract<HomeBlock, { type: 'productRow' }>['data'];
+const IMAGE_SIZES = '(min-width: 1280px) 304px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw';
 
 /** Products are resolved at render time, so prices and stock are never stale; a row with no products renders nothing. */
 async function loadProducts(data: Data): Promise<ProductCardModel[]> {
@@ -39,13 +41,13 @@ export async function ProductRowBlock({ data, headingId, firstRow }: { data: Dat
         </h2>
         {data.viewAllHref && (
           <Link className={styles.all} href={data.viewAllHref}>
-            {messages.viewAll}
+            {messages.viewAll}<span className="ui-visually-hidden"> {rowTitle(data)}</span><Icon name="chevron-end" />
           </Link>
         )}
       </div>
       <div className="ui-product-grid">
         {products.map((product, i) => (
-          <ProductCard key={product.slug} product={product} priority={firstRow && i < 4} />
+          <ProductCard key={product.slug} product={product} priority={firstRow && i < 4} imageSizes={IMAGE_SIZES} />
         ))}
       </div>
     </section>
@@ -59,7 +61,7 @@ export function ProductRowSkeleton({ data, headingId }: { data: Data; headingId:
         <h2 id={`${headingId}-loading`} className="ui-heading-3">
           {rowTitle(data)}
         </h2>
-        {data.viewAllHref && <span className={styles.all} aria-hidden="true">{messages.viewAll}</span>}
+        {data.viewAllHref && <span className={styles.all} aria-hidden="true">{messages.viewAll}<Icon name="chevron-end" /></span>}
       </div>
       <ProductCardsSkeleton count={data.limit} />
     </section>

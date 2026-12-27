@@ -3,6 +3,8 @@
 Resume rule: read this file first, continue from the first unchecked item. Audit: `docs/05-audit-report.md`.
 Update this file in the same commit as each item.
 
+- 2026-12-27: The homepage hero links directly to the configured category section and has a compact touch-friendly pager on phones. Category names sit below their images, product rows use four cards at desktop widths, and article cards have a single keyboard stop.
+- 2026-12-27: The homepage uses the first published large banner with editorial copy for a scroll-linked photo and caption. The photo sticks on larger screens, the mobile layout stacks the content, and reduced-motion users get a static presentation. The banner still uses the saved block order, schedule, image, copy and link.
 - 2026-12-27: Consultation cards adapt to the available panel width. Status updates refresh the dashboard count, and an out-of-range consultation page redirects to the last available page with the status filter preserved.
 - 2026-12-18: Editable product search keywords can match customer terminology in search results, suggestions and admin catalog lookup; past product updates that omit the optional field preserve the keywords.
 - 2026-12-18: Contact-page consultation intake and product-page link, with a paginated responsive admin queue, dashboard count of new requests, status changes, contact links, and the existing order view/update permissions for sales staff. Verified mobile submission, dashboard link, status updates and product search keywords in Edge against an isolated test database. All 507 unit, 584 integration and 441 frontend tests passed.

@@ -35,12 +35,13 @@ interface ProductCardProps {
   /** Above-the-fold cards load eagerly with high priority (LCP). */
   priority?: boolean;
   imageSize?: number;
+  imageSizes?: string;
 }
 
 const SIZES = '(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw';
 
 /** One link per card (the name, stretched over the card) so each product is met once by keyboard/screen readers. */
-export function ProductCard({ product, linkQuery = '', priority = false, imageSize = 480 }: ProductCardProps) {
+export function ProductCard({ product, linkQuery = '', priority = false, imageSize = 480, imageSizes = SIZES }: ProductCardProps) {
   const fraction = product.price === null ? 0 : discountFraction(product.price, product.compareAtPrice);
   return (
     <div className={styles.host}>
@@ -52,14 +53,14 @@ export function ProductCard({ product, linkQuery = '', priority = false, imageSi
                 className={product.secondImageUrl ? styles.imageFirst : undefined}
                 src={product.imageUrl}
                 alt={product.imageAlt ?? ''}
-                sizes={SIZES}
+                sizes={imageSizes}
                 width={imageSize}
                 height={imageSize}
                 priority={priority}
                 fetchPriority={priority ? 'high' : undefined}
               />
               {product.secondImageUrl && (
-                <Image className={styles.imageSecond} src={product.secondImageUrl} alt="" sizes={SIZES} width={imageSize} height={imageSize} loading="lazy" />
+                <Image className={styles.imageSecond} src={product.secondImageUrl} alt="" sizes={imageSizes} width={imageSize} height={imageSize} loading="lazy" />
               )}
             </>
           ) : (

@@ -1,19 +1,20 @@
 .list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  overflow-wrap: anywhere;
 }
 .icon {
   display: grid;
@@ -35,20 +36,4 @@
   margin-top: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
-@media (min-width: 768px) {
-  .list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@supports (animation-timeline: view()) {
-  @keyframes fade-slide-in {
-    from { opacity: 0; transform: translateY(16px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .item {
-    animation: fade-slide-in var(--duration-slow) var(--ease-standard) both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 40%;
-  }
 }
