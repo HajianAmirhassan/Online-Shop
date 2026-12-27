@@ -3,6 +3,7 @@
 Resume rule: read this file first, continue from the first unchecked item. Audit: `docs/05-audit-report.md`.
 Update this file in the same commit as each item.
 
+- 2026-12-27: Consultation cards adapt to the available panel width. Status updates refresh the dashboard count, and an out-of-range consultation page redirects to the last available page with the status filter preserved.
 - 2026-12-18: Editable product search keywords can match customer terminology in search results, suggestions and admin catalog lookup; past product updates that omit the optional field preserve the keywords.
 - 2026-12-18: Contact-page consultation intake and product-page link, with a paginated responsive admin queue, dashboard count of new requests, status changes, contact links, and the existing order view/update permissions for sales staff. Verified mobile submission, dashboard link, status updates and product search keywords in Edge against an isolated test database. All 507 unit, 584 integration and 441 frontend tests passed.
 - 2026-12-18: Product and category assurance overrides inherit from parent categories and global settings. Blog covers, related catalog entities and collections are editable in admin.

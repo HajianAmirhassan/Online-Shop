@@ -12,5 +12,6 @@ export async function updateConsultationAction(_previous: FormState, data: FormD
   const result = await adminFetch<boolean>('PUT', `/admin/consultations/${requestId}`, { body: { status: text(data, 'status'), rowVersion: text(data, 'rowVersion') } });
   if (!result.ok) return problemState(result.problem);
   revalidatePath('/admin/consultations');
+  revalidatePath('/admin');
   return okState(adminMessages.saved);
 }
