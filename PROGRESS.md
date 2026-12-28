@@ -139,3 +139,4 @@ Also deferred (from the previous P1/P2 list, not in the MVP scope):
 - 2026-12-28: Home scroll motion moved from GSAP to CSS scroll-driven animations (hero recede and dolly, story frame opening, card and heading entrances); browsers without them and reduced-motion visitors get the static page.
 - 2026-12-28: Pages with no share picture use the logo, the home page uses its first hero photo, and /favicon.ico serves the site icon.
 - 2026-12-27: Integrated city-based shipping quotes from main with checkout that supports pickup without JavaScript. Browser coverage verifies that a configured city fee reaches the placed order and that pickup requires only contact details.
+- 2026-12-27: Passed the storefront CSP nonce to React Aria so its button interaction styles load under the existing policy.
