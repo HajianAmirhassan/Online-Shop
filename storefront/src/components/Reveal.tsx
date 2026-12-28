@@ -8,7 +8,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
  *
  * Progressive enhancement: without JavaScript nothing is hidden, and `prefers-reduced-motion` skips the animation
  * entirely (matchMedia, so a mid-session change to the setting reverts the inline styles). The home page animates
- * itself through useHomeMotion, whose blocks carry no `data-reveal`, so the two never fight over the same element.
+ * itself in HomeExperience.module.css, whose blocks carry no `data-reveal`, so the two never fight over the same element.
  */
 export function Reveal({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);

@@ -26,7 +26,7 @@ export async function CategoryTilesBlock({ data, headingId }: { data: Data; head
         {data.items.map((item) => {
           const image = item.imageUrl || CATEGORY_PHOTOS[item.slug];
           return (
-            <li key={item.slug}>
+            <li key={item.slug} data-home-card>
               <Link className={styles.tile} href={paths.get(item.slug) ?? `/category/${item.slug}`}>
                 <span className={styles.media}>
                   {image ? (

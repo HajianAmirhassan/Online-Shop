@@ -22,7 +22,7 @@ export function BlogPostsBlock({ data, headingId }: { data: Data; headingId: str
       </div>
       <ul className={styles.list}>
         {data.posts.map((post) => (
-          <li key={post.slug} className={styles.card}>
+          <li key={post.slug} className={styles.card} data-home-card>
             {post.coverUrl && <span className={styles.cover}><Image src={post.coverUrl} alt="" fill sizes="(min-width: 1200px) 25vw, (min-width: 640px) 50vw, 100vw" /></span>}
             <h3 className="ui-heading-4">
               <Link href={post.path}>{post.title}</Link>

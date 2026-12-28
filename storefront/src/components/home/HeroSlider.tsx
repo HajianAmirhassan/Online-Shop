@@ -226,7 +226,7 @@ export function HeroSlider({ slides, autoplaySeconds, transition, categoryHref }
               {slide.image && <HeroPicture slide={slide} first={i === 0} />}
               {slide.image && OVERLAY_CLASS[slide.overlay] && <div className={OVERLAY_CLASS[slide.overlay]} />}
               {(slide.title || slide.text || (slide.link && slide.linkLabel)) && (
-                <div className={`ui-container ${styles.caption}`}>
+                <div className={`ui-container ${styles.caption}`} data-home-caption>
                   <AnimatedGroup className={styles.captionBox} active={isActive && hasNavigated}>
                     {slide.title && <h2 className={styles.title}>{slide.title}</h2>}
                     {slide.text && <p className={styles.text}>{slide.text}</p>}

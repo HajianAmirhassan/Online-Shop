@@ -10,7 +10,7 @@ export function FeaturesBlock({ data }: { data: Data }) {
     <section className="ui-container ui-section">
       <ul className={styles.list}>
         {data.items.map((item, i) => (
-          <li key={i} className={styles.item}>
+          <li key={i} className={styles.item} data-home-card>
             <span className={styles.icon}>
               <Icon name={item.icon} />
             </span>
