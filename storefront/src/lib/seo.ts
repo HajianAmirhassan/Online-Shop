@@ -49,7 +49,8 @@ export function pageMetadata({
   title, description, path, image, type = 'website', publishedTime, modifiedTime, noindex, canonical = true, siteName,
 }: PageMetaInput): Metadata {
   const url = absoluteUrl(path);
-  const shareImage = image?.startsWith('/') ? absoluteUrl(image) : image;
+  // A link shared with no picture of its own still shows the shop's logo.
+  const shareImage = image?.startsWith('/') ? absoluteUrl(image) : image || absoluteUrl(FALLBACK_LOGO_PATH);
   return {
     title,
     ...(canonical ? { alternates: { canonical: url } } : {}),
@@ -62,9 +63,9 @@ export function pageMetadata({
       siteName: siteName ?? site.name,
       locale: site.locale,
       ...(type === 'article' ? { type, publishedTime, modifiedTime } : { type }),
-      images: shareImage ? [{ url: shareImage }] : undefined,
+      images: [{ url: shareImage }],
     },
-    twitter: { card: shareImage ? 'summary_large_image' : 'summary', title, ...(description ? { description } : {}), images: shareImage ? [shareImage] : undefined },
+    twitter: { card: image ? 'summary_large_image' : 'summary', title, ...(description ? { description } : {}), images: [shareImage] },
   };
 }
 

@@ -11,7 +11,11 @@ const nextConfig: NextConfig = {
   // (production `next start` does not log requests at all).
   logging: { incomingRequests: { ignore: [/^\/order\//] } },
   async rewrites() {
-    return [{ source: '/sitemap-:name(products|categories|pages|blog).xml', destination: '/sitemaps/:name.xml' }];
+    return [
+      { source: '/sitemap-:name(products|categories|pages|blog).xml', destination: '/sitemaps/:name.xml' },
+      // Crawlers and browsers ask for /favicon.ico whatever the page links to.
+      { source: '/favicon.ico', destination: '/site-icon/32' },
+    ];
   },
   async headers() {
     const noIndex = { key: 'X-Robots-Tag', value: 'noindex, nofollow' };

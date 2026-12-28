@@ -15,8 +15,11 @@ import { getStoreInfo } from '@/lib/store-info';
 
 /** The home title is used as is (not run through the title template). */
 export async function generateMetadata() {
-  const { seo } = await getSiteConfig();
-  return { ...pageMetadata({ title: seo.homeTitle, description: seo.defaultDescription, path: '/', siteName: seo.siteName, image: seo.defaultOgImage?.url }), title: { absolute: seo.homeTitle } };
+  const { seo, home } = await getSiteConfig();
+  // Without a configured share image, the first hero photo represents the shop better than the logo.
+  const hero = home.blocks.find((block) => block.type === 'hero');
+  const image = seo.defaultOgImage?.url ?? (hero?.type === 'hero' ? heroSlides(hero.data.slides, [], { autoFill: false })[0].image?.url : undefined);
+  return { ...pageMetadata({ title: seo.homeTitle, description: seo.defaultDescription, path: '/', siteName: seo.siteName, image }), title: { absolute: seo.homeTitle } };
 }
 
 const NEWEST_COUNT = 8;
