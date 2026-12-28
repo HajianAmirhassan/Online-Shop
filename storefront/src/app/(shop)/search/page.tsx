@@ -60,7 +60,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               {categories.length > 0 && (
                 <section className="ui-stack">
                   <h2 className="ui-heading-4">{messages.categories}</h2>
-                  <ul className="ui-cluster">{categories.map(category => <li key={category.slug}><Link href={category.path}>{category.name}</Link></li>)}</ul>
+                  <ul className="ui-cluster ui-chips">{categories.map(category => <li key={category.slug}><Link href={category.path}>{category.name}</Link></li>)}</ul>
                 </section>
               )}
             </div>

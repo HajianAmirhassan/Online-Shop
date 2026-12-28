@@ -11,7 +11,7 @@ export async function NotFoundBody() {
       <p className="ui-text-muted">{messages.notFoundHelp}</p>
       {categories.length > 0 && (
         <nav aria-label={messages.categories}>
-          <ul className="ui-cluster">
+          <ul className="ui-cluster ui-chips">
             {categories.map((category) => (
               <li key={category.slug}>
                 <Link href={category.path}>{category.name}</Link>

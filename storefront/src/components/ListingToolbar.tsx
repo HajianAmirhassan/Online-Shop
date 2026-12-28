@@ -53,27 +53,30 @@ export function ListingToolbar({ basePath, state, allFacets, total }: { basePath
     <div className={styles.toolbar}>
       <div className={styles.row}>
         <p className="ui-text-muted">{messages.resultCount(formatNumber(total))}</p>
-        <nav aria-label={messages.sort} className={styles.sort}>
-          <span className="ui-text-muted">{messages.sort}:</span>
-          <ul className={styles.sortList}>
-            {sortOptions().map((option) => {
-              const current = state.sort === option.sort;
-              return (
-                <li key={option.label}>
-                  <Link
-                    href={listingHref(basePath, withSort(state, option.sort))}
-                    className={`${styles.sortLink} ${current ? styles.current : ''}`}
-                    aria-current={current ? 'true' : undefined}
-                    rel="nofollow"
-                    scroll={false}
-                  >
-                    {option.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        {/* Nothing to order when nothing matched. */}
+        {total > 0 && (
+          <nav aria-label={messages.sort} className={styles.sort}>
+            <span className="ui-text-muted">{messages.sort}:</span>
+            <ul className={styles.sortList}>
+              {sortOptions().map((option) => {
+                const current = state.sort === option.sort;
+                return (
+                  <li key={option.label}>
+                    <Link
+                      href={listingHref(basePath, withSort(state, option.sort))}
+                      className={`${styles.sortLink} ${current ? styles.current : ''}`}
+                      aria-current={current ? 'true' : undefined}
+                      rel="nofollow"
+                      scroll={false}
+                    >
+                      {option.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
       </div>
 
       {hasFilters(state) && (

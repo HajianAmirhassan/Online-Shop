@@ -35,6 +35,19 @@
   gap: var(--cluster-gap, var(--space-3));
 }
 
+/* A list of places to go next (empty search, 404): finger-sized pills instead of a line of small links. */
+.ui-chips a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  text-decoration: none;
+}
+.ui-chips a:hover { border-color: var(--color-primary); }
+
 /* Product grid: 2 columns on phones, then 3, 4 and 5 as space allows. */
 .ui-product-grid {
   display: grid;
