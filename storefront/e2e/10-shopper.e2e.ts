@@ -44,7 +44,7 @@ test('compare: up to four products, differences, sticky first column, noindex', 
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // remove one, then clear
-  await page.getByRole('button', { name: /^حذف .* از مقایسه$/ }).first().click();
+  await page.getByRole('button', { name: /^حذف از مقایسه: / }).first().click();
   await expect(page.locator('thead th[scope="col"]')).toHaveCount(4);
   await page.getByRole('button', { name: 'پاک کردن مقایسه' }).click();
   await expect(page.getByText('هنوز محصولی برای مقایسه')).toBeVisible();

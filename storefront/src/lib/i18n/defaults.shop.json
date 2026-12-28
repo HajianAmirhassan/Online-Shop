@@ -89,7 +89,7 @@
   "shop.compare.open": "دیدن مقایسه ({count})",
   "shop.compare.out-of-stock": "ناموجود",
   "shop.compare.remove": "حذف از مقایسه",
-  "shop.compare.remove-named": "حذف {name} از مقایسه",
+  "shop.compare.remove-named": "حذف از مقایسه: {name}",
   "shop.compare.row-brand": "برند",
   "shop.compare.row-price": "قیمت",
   "shop.compare.row-stock": "موجودی",
