@@ -22,7 +22,7 @@ export const absoluteUrl = (path: string) => `${site.url}${path.startsWith('/') 
 /** A factual entity name is preferable to inheriting the site's generic description when an entity has no summary. */
 export function entityMetaDescription(description: string | null | undefined, name: string): string {
   // Emoji used as list bullets would fill the search snippet: they become separators.
-  const plain = description?.replace(/\s*[\p{Extended_Pictographic}\u{FE0F}]+\s*/gu, ' | ').replace(/^[\s|]+|[\s|]+$/g, '').replace(/\s+/g, ' ');
+  const plain = description?.replace(/\s*[\p{Emoji_Presentation}\u{FE0F}]+\s*/gu, ' | ').replace(/^[\s|]+|[\s|]+$/g, '').replace(/\s+/g, ' ');
   const text = plain || name;
   return text.length > 160 ? `${text.slice(0, 159).trimEnd()}…` : text;
 }
