@@ -25,6 +25,8 @@ export const test = base.extend<{ watch: void; provokesCspViolation: boolean }>(
       });
       page.on('requestfailed', (request) => {
         if (javaScriptEnabled === false && request.resourceType() === 'script') return;
+        // The browser cancels an image still loading when the test moves on; a broken or blocked image fails another way.
+        if (request.resourceType() === 'image' && request.failure()?.errorText === 'net::ERR_ABORTED') return;
         if (['script', 'stylesheet', 'font', 'image'].includes(request.resourceType()) && request.url().startsWith('http://localhost')) {
           problems.push(`failed ${request.resourceType()}: ${request.url()} ${request.failure()?.errorText ?? ''}`);
         }

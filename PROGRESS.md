@@ -140,3 +140,4 @@ Also deferred (from the previous P1/P2 list, not in the MVP scope):
 - 2026-12-28: Pages with no share picture use the logo, the home page uses its first hero photo, and /favicon.ico serves the site icon.
 - 2026-12-27: Integrated city-based shipping quotes from main with checkout that supports pickup without JavaScript. Browser coverage verifies that a configured city fee reaches the placed order and that pickup requires only contact details.
 - 2026-12-27: Passed the storefront CSP nonce to React Aria so its button interaction styles load under the existing policy.
+- 2026-12-28: The e2e watcher no longer counts an image cancelled by navigation as a failed asset. npm audit findings are cleared in the lockfile; all 32 specs pass locally on a fresh database.
