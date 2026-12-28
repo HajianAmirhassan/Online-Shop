@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { EntitySeo } from './entity-seo';
 import { messages } from './messages';
+import { phoneNumbers } from './format';
 
 /** Single source of truth for site-wide SEO values. Override per environment with env vars. */
 export const site = {
@@ -20,7 +21,9 @@ export const absoluteUrl = (path: string) => `${site.url}${path.startsWith('/') 
 
 /** A factual entity name is preferable to inheriting the site's generic description when an entity has no summary. */
 export function entityMetaDescription(description: string | null | undefined, name: string): string {
-  const text = description?.replace(/\s+/g, ' ').trim() || name;
+  // Emoji used as list bullets would fill the search snippet: they become separators.
+  const plain = description?.replace(/\s*[\p{Extended_Pictographic}\u{FE0F}]+\s*/gu, ' | ').replace(/^[\s|]+|[\s|]+$/g, '').replace(/\s+/g, ' ');
+  const text = plain || name;
   return text.length > 160 ? `${text.slice(0, 159).trimEnd()}…` : text;
 }
 
@@ -262,7 +265,7 @@ export interface ContactInfo {
  */
 export function contactJsonLd(info: ContactInfo) {
   const address = info.address.trim();
-  const phone = info.phone.trim();
+  const phone = phoneNumbers(info.phone)[0]?.label ?? '';
   const base = {
     '@context': 'https://schema.org',
     '@type': address ? 'Store' : 'Organization',

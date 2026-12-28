@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@heroui/react/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -172,17 +171,16 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
         {messages.skipToContent}
       </a>
       <div className={`ui-container ${styles.bar}`}>
-        <Button
+        <button
           type="button"
           className={`${styles.iconBtn} ${styles.menuBtn}`}
-          isIconOnly
           aria-label={messages.menu}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          onPress={() => setMenuOpen((open) => !open)}
+          onClick={() => setMenuOpen((open) => !open)}
         >
           <Icon name={menuOpen ? 'x' : 'menu'} />
-        </Button>
+        </button>
 
         <Link className={styles.brand} href="/">
           {logo ? (

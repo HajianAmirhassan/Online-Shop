@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import adminDefaults from '../src/lib/i18n/defaults.admin.json';
 import shopDefaults from '../src/lib/i18n/defaults.shop.json';
 import { currentTexts, setTexts, t, tf } from '../src/lib/i18n/texts';
@@ -23,6 +23,18 @@ describe('shipped texts', () => {
 });
 
 describe('t() and tf()', () => {
+  it('shares edited texts with the second copy of the module that Next bundles for client-component SSR', async () => {
+    setTexts({ 'shop.not-found-title': 'اینجا چیزی نیست' });
+    try {
+      vi.resetModules();
+      const ssrCopy = await import('../src/lib/i18n/texts');
+      expect(ssrCopy.t).not.toBe(t);
+      expect(ssrCopy.t('shop.not-found-title')).toBe('اینجا چیزی نیست');
+    } finally {
+      setTexts({});
+    }
+  });
+
   it('returns the shipped text, an edited text when one is loaded, and never the key', () => {
     setTexts({});
     expect(t('shop.not-found-title')).toBe(manifest['shop.not-found-title']);

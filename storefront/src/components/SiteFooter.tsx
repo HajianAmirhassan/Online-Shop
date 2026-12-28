@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
 import type { NavItem } from './SiteHeader';
+import { phoneNumbers } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import styles from './SiteFooter.module.css';
 
@@ -35,11 +36,11 @@ export function SiteFooter({ brandName, about, groups = [], phone, email, addres
           <p className={styles.brand}>{brandName}</p>
           {about && <p className={styles.text}>{about}</p>}
           <address className={styles.contact}>
-            {phone && (
-              <a href={`tel:${phone}`}>
-                <Icon name="phone" /> <bdi dir="ltr">{phone}</bdi>
+            {phoneNumbers(phone ?? '').map(({ label, tel }) => (
+              <a key={tel} href={`tel:${tel}`}>
+                <Icon name="phone" /> <bdi dir="ltr">{label}</bdi>
               </a>
-            )}
+            ))}
             {email && (
               <a href={`mailto:${email}`}>
                 <Icon name="mail" /> <bdi dir="ltr">{email}</bdi>

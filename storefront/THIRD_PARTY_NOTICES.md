@@ -4,10 +4,6 @@ Card and CardContent are adapted from [Watermelon UI](https://github.com/Waterme
 
 Copyright (c) 2025-present Watermelon Contributors
 
-AnimatedGroup is adapted from [Motion Primitives](https://github.com/ibelick/motion-primitives).
-
-Copyright (c) 2024 ibelick
-
 ## MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

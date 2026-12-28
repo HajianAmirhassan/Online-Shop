@@ -118,7 +118,7 @@ export async function CategoryView(props: Props) {
         ]}
       />
       {result.items.length > 0 && <JsonLd data={collectionPageJsonLd(result.items.map((p) => ({ name: p.name, path: p.path })))!} />}
-      <header className={styles.intro} data-reveal>
+      <header className={styles.intro}>
         {category.cover && (
           <div className={styles.cover}>
             <Image src={category.cover.url} alt={category.cover.alt || category.name} fill sizes="(min-width: 1280px) 76rem, 100vw" loading="eager" fetchPriority="high" />
@@ -176,7 +176,7 @@ export async function CategoryView(props: Props) {
       </div>
 
       {intro && (
-        <section aria-labelledby="guide" className="ui-stack" data-reveal>
+        <section aria-labelledby="guide" className="ui-stack">
           <h2 id="guide" className="ui-heading-3">
             {messages.guideTitle}
           </h2>

@@ -20,15 +20,17 @@ export function registerDefaults(texts: Readonly<Record<string, string>>) {
   Object.assign(defaults, texts);
 }
 
-let overrides: Readonly<Record<string, string>> = {};
+// On the server Next bundles this module twice (server components and the SSR of client components); the process-wide slot lets
+// both read the dictionary `./texts-server` loaded, otherwise an edited text breaks the hydration of every client component using it.
+const shared = globalThis as { __shopTexts?: Readonly<Record<string, string>> };
 
 /** Replaces the edited texts (a key → text map; entries that equal the shipped text are harmless). */
 export function setTexts(next: Readonly<Record<string, string>>) {
-  overrides = next;
+  shared.__shopTexts = next;
 }
 
 export function currentTexts(): Readonly<Record<string, string>> {
-  return overrides;
+  return shared.__shopTexts ?? {};
 }
 
 /** The shipped text for a key, ignoring edits (used by the editor's "default" column and by tests). */
@@ -37,7 +39,7 @@ export function defaultText(key: TextKey): string {
 }
 
 export function t(key: TextKey): string {
-  return overrides[key] ?? defaults[key];
+  return shared.__shopTexts?.[key] ?? defaults[key];
 }
 
 /** Text with named placeholders: `tf('shop.cart.line', { count: '۳' })`. A placeholder without a value stays as written. */

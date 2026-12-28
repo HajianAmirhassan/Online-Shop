@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { JsonLd } from '@/components/JsonLd';
 import { getContentPage, type InfoSlug } from '@/lib/content';
+import { phoneNumbers } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import { plainDescription, renderMarkdown } from '@/lib/markdown';
 import { contactJsonLd, pageMetadata, withSeoOverrides } from '@/lib/seo';
@@ -36,7 +37,7 @@ export async function InfoPageView({ slug }: Props) {
   const hasDetails = info && (info.storePhone || info.storeAddress || info.workingHours || info.instagramHandle);
 
   return (
-    <div className="ui-container ui-section ui-stack" data-reveal>
+    <div className="ui-container ui-section ui-stack">
       <Breadcrumb items={[{ label: messages.home, href: '/' }, { label: page.title }]} />
       <h1 className="ui-heading-2">{page.title}</h1>
       {/* Safe by construction: raw HTML is disabled and links are filtered (see lib/markdown.ts). */}
@@ -61,11 +62,13 @@ export async function InfoPageView({ slug }: Props) {
                 {info.storePhone && (
                   <div>
                     <dt>{messages.phone}</dt>
-                    <dd>
-                      <a href={`tel:${info.storePhone}`}>
-                        <bdi dir="ltr">{info.storePhone}</bdi>
-                      </a>
-                    </dd>
+                    {phoneNumbers(info.storePhone).map(({ label, tel }) => (
+                      <dd key={tel}>
+                        <a href={`tel:${tel}`}>
+                          <bdi dir="ltr">{label}</bdi>
+                        </a>
+                      </dd>
+                    ))}
                   </div>
                 )}
                 {info.storeAddress && (

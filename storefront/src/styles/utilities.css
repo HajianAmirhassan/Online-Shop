@@ -65,6 +65,18 @@
   }
 }
 
+/* Product cards rise a little as they scroll into view. Never faded: a card is readable at every scroll position. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-reveal] .ui-product-grid > * {
+      animation: ui-rise linear both;
+      animation-timeline: view();
+      animation-range: entry;
+    }
+    @keyframes ui-rise { from { translate: 0 1.75rem; } }
+  }
+}
+
 /* Category listing: filters above the grid on phones, a sidebar from desktops (the grid then has less room). */
 .ui-listing-layout {
   display: grid;

@@ -62,3 +62,11 @@ export function parseLocalizedInteger(value: string): number | null {
   }
   return Number(cleaned);
 }
+
+/** The shop's phone setting is free text and often holds several numbers ("021… / 021…"); each one gets its own dialable link. */
+export function phoneNumbers(text: string): { label: string; tel: string }[] {
+  return text
+    .split(/[/,،؛;|\n]+/)
+    .map((part) => ({ label: part.trim(), tel: toAsciiDigits(part).replace(/[^\d+]/g, '') }))
+    .filter((phone) => phone.tel !== '');
+}

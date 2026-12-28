@@ -81,6 +81,11 @@
 .skeleton {
   background: var(--color-surface-sunken);
 }
+/* Two columns with an odd count: the last tile fills its row instead of leaving a hole. */
+@media (max-width: 639px) {
+  .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .tiles > :last-child:nth-child(odd) .media { aspect-ratio: 16 / 7; }
+}
 @media (min-width: 640px) {
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));

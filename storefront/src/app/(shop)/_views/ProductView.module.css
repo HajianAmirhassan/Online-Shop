@@ -64,6 +64,9 @@
   border: 1px solid color-mix(in srgb, var(--color-primary) 18%, var(--color-border));
   border-radius: var(--radius-lg);
 }
+.stock {
+  justify-self: start;
+}
 .mobilePrice,
 .mobileUnavailable {
   display: none;
@@ -116,4 +119,8 @@
   background: linear-gradient(145deg, var(--color-surface), var(--color-primary-soft));
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+}
+/* The admin types one feature per line. */
+.descriptionText {
+  white-space: pre-line;
 }

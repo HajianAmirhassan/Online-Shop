@@ -40,7 +40,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
   const shortNames = cart.lines.filter((l) => shortIds.has(l.variantId)).map((l) => l.productName);
 
   return (
-    <div className="ui-container ui-section ui-stack" data-reveal>
+    <div className="ui-container ui-section ui-stack">
       <h1 className="ui-heading-2">{messages.cart}</h1>
 
       {errorKey && messages.cartErrors[errorKey] && (

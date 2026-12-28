@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber, formatToman } from '../src/lib/format';
+import { formatNumber, formatToman, phoneNumbers } from '../src/lib/format';
 import { entityMetaDescription, IRR_PER_TOMAN, productJsonLd, productPageJsonLd } from '../src/lib/seo';
 
 describe('price formatting', () => {
@@ -11,6 +11,23 @@ describe('price formatting', () => {
 
   it('formats Toman amounts with the unit', () => {
     expect(formatToman(34_500_000)).toBe('۳۴٬۵۰۰٬۰۰۰ تومان');
+  });
+});
+
+describe('phoneNumbers', () => {
+  it('gives each number of the free-text setting its own dialable value', () => {
+    expect(phoneNumbers('02133945319 / ۰۲۱-۳۳۹۴۵۵۱۶')).toEqual([
+      { label: '02133945319', tel: '02133945319' },
+      { label: '۰۲۱-۳۳۹۴۵۵۱۶', tel: '02133945516' },
+    ]);
+    expect(phoneNumbers('')).toEqual([]);
+  });
+});
+
+describe('entityMetaDescription', () => {
+  it('turns emoji bullets into separators and keeps the name when nothing is left', () => {
+    expect(entityMetaDescription('Code: 8\r\n🔸 Brass\r\n🔸 ۸ شاخه', 'x')).toBe('Code: 8 | Brass | ۸ شاخه');
+    expect(entityMetaDescription('🔸', 'نام')).toBe('نام');
   });
 });
 

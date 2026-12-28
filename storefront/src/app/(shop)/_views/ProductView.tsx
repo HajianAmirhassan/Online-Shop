@@ -191,7 +191,7 @@ export async function ProductView({ slug, searchParams }: Props) {
                 <Price amount={variant.price} compareAt={variant.inStock ? variant.compareAtPrice : null} size="lg" />
                 {variant.inStock ? (
                   <>
-                    <Badge variant="success">{messages.inStock}</Badge>
+                    <Badge variant="success" className={styles.stock}>{messages.inStock}</Badge>
                     {/* A plain form posting to a Server Action: adds the selected variant with no JavaScript needed. */}
                     <Form action={addToCartAction} inline className={styles.mobilePurchase}>
                       <input type="hidden" name="variantId" value={variant.id} />
@@ -204,7 +204,7 @@ export async function ProductView({ slug, searchParams }: Props) {
                   </>
                 ) : (
                   <>
-                    <Badge>{messages.outOfStock}</Badge>
+                    <Badge className={styles.stock}>{messages.outOfStock}</Badge>
                     <div className={`${styles.mobilePurchase} ${styles.mobileUnavailable}`}>
                       <Price amount={variant.price} showBadge={false} />
                       <Badge>{messages.outOfStock}</Badge>
@@ -234,7 +234,7 @@ export async function ProductView({ slug, searchParams }: Props) {
       {product.description && (
         <section aria-labelledby="desc" className={`ui-prose ${styles.description}`}>
           <h2 id="desc">{messages.description}</h2>
-          <p>{product.description}</p>
+          <p className={styles.descriptionText}>{product.description}</p>
         </section>
       )}
       <FaqSection items={seo.faq} />

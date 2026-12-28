@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Form, FormActions, FormGrid, SubmitButton, TextField } from '@/components/form';
+import { Icon } from '@/components/Icon';
 import type { FacetOptionDto, FacetsDto } from '@/lib/catalog';
 import { formatNumber } from '@/lib/format';
 import {
@@ -59,7 +60,7 @@ export function ListingFilters({ basePath, state, facets, allFacets }: ListingFi
 
   return (
     <details className={styles.panel}>
-      <summary className={styles.summary}>{messages.filters}</summary>
+      <summary className={styles.summary}>{messages.filters}<Icon name="chevron-down" className={styles.chevron} /></summary>
       <div className={styles.body}>
         {groups.map((group) => (
           <fieldset key={group.key} className={styles.group}>

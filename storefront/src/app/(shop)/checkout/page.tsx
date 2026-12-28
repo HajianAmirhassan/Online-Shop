@@ -26,7 +26,7 @@ export default async function CheckoutPage() {
   ];
 
   return (
-    <div className="ui-container ui-section ui-stack" data-reveal>
+    <div className="ui-container ui-section ui-stack">
       <ShopActivityEvent kind="checkoutStart" />
       <h1 className="ui-heading-2">{messages.checkout}</h1>
       <CheckoutPricing className={styles.layout} initialMethod={methods.length === 1 ? methods[0] : ''} quote={{ subtotal: cart.subtotal, shippingFee: cart.shippingFee, freeShippingThreshold: cart.freeShippingThreshold, shippingRules: cart.shippingRules }}>

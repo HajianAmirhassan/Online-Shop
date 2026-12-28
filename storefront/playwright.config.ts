@@ -14,7 +14,8 @@ export default defineConfig({
   retries: 0,
   timeout: 90_000,
   expect: { timeout: 10_000 },
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // The github reporter puts each failure in an annotation, readable without signing in to see the job log.
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   outputDir: 'e2e-results',
   use: {
     baseURL: process.env.BASE ?? 'http://localhost:3000',

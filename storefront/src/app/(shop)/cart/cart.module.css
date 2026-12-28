@@ -32,6 +32,8 @@
 .name { font-weight: var(--font-weight-bold); }
 .meta { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: flex-end; }
+/* Quantity, update and remove fit one row on a phone. */
+.controls :global(.ui-form--inline .ui-field--compact) { inline-size: 4.5rem; }
 .lineTotal { margin-inline-start: auto; font-weight: var(--font-weight-bold); }
 .summary { display: grid; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-md); align-content: start; }
 .row { display: flex; justify-content: space-between; gap: var(--space-3); }

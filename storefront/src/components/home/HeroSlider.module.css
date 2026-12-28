@@ -157,6 +157,11 @@
   max-inline-size: 34rem;
   justify-items: start;
 }
+/* After a slide change the caption lines enter one after another. */
+.captionEnter > * { animation: caption-enter 320ms var(--ease-out) backwards; }
+.captionEnter > :nth-child(2) { animation-delay: 55ms; }
+.captionEnter > :nth-child(3) { animation-delay: 110ms; }
+@keyframes caption-enter { from { opacity: 0; transform: translateY(12px); } }
 .title {
   margin: 0;
   font-size: clamp(1.9rem, 4.7vw, 4.25rem);
@@ -353,6 +358,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero { --hero-duration: 0ms; }
+  .captionEnter > * { animation: none; }
   .cta, .ctaArrow { transition: none; }
   .cta:hover, .cta:hover .ctaArrow { transform: none; }
 }

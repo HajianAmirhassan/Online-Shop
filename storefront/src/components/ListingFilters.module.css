@@ -7,10 +7,17 @@
 .summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   min-block-size: 2.75rem;
   padding-inline: var(--space-4);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
+}
+.chevron {
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+.panel[open] .chevron {
+  transform: rotate(180deg);
 }
 .body {
   display: grid;
@@ -27,6 +34,9 @@
   .summary {
     pointer-events: none;
     padding-inline: 0;
+  }
+  .chevron {
+    display: none !important; /* over the icon's inline display */
   }
   .summary::marker,
   .summary::-webkit-details-marker {
@@ -49,6 +59,7 @@
   padding: 0;
 }
 .legend {
+  font-size: var(--font-size-md);
   margin-block-end: var(--space-2);
   font-weight: var(--font-weight-medium);
 }

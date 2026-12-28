@@ -72,11 +72,19 @@
 .imageSecond {
   opacity: 0;
 }
-.card:hover .imageFirst {
-  opacity: 0;
+@media (hover: hover) {
+  .card:hover .imageFirst {
+    opacity: 0;
+  }
+  .card:hover .imageSecond {
+    opacity: 1;
+  }
 }
-.card:hover .imageSecond {
-  opacity: 1;
+/* Touch screens never see it: display none also keeps the lazy image from being downloaded. */
+@media (hover: none) {
+  .imageSecond {
+    display: none;
+  }
 }
 .placeholder {
   position: relative;
