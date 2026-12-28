@@ -10,6 +10,8 @@ export function ThemeHead({ theme, nonce }: { theme: SiteTheme; nonce?: string }
   const css = `${fontFaceCss(theme.font)}${themeCss(theme)}`;
   return (
     <>
+      {/* React Aria reads this nonce for the styles it inserts for press interactions. */}
+      {nonce && <meta property="csp-nonce" nonce={nonce} />}
       {preloads.map((preload) => (
         <link key={preload.href} rel="preload" as="font" type={preload.type} href={preload.href} crossOrigin="anonymous" />
       ))}

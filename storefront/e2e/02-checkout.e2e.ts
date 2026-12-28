@@ -1,9 +1,58 @@
 // Guest checkout in the browser: add to cart, change the quantity, place the order with an address, land on the order page
 // (token in the URL, no-referrer, noindex), and see a validation error in Persian for a bad mobile number.
 import { expect, test } from './fixtures';
-import { api, axeCheck, BASE, check, login, RUN, shot } from './helpers';
+import { ADMIN_PASS, api, axeCheck, BASE, check, login, RUN, shot } from './helpers';
 
-test('guest checkout: cart, validation, order page', async ({ page }) => {
+const cityFee = 81_234;
+const shippingTest = test.extend<{ cityShippingRule: void }>({
+  cityShippingRule: async ({ browser }, use) => {
+    const staff = await browser.newPage({ baseURL: BASE });
+    try {
+      await login(staff);
+      await staff.goto('/admin/settings');
+      const rules = staff.locator('textarea[name="shippingRules"]');
+      const threshold = staff.locator('input[name="freeShippingThreshold"]');
+      const cardEnabled = staff.locator('input[name="cardToCardEnabled"]');
+      const cardNumber = staff.locator('input[name="cardNumber"]');
+      const cardHolder = staff.locator('input[name="cardHolderName"]');
+      const original = {
+        rules: await rules.inputValue(),
+        threshold: await threshold.inputValue(),
+        cardEnabled: await cardEnabled.isChecked(),
+        cardNumber: await cardNumber.inputValue(),
+        cardHolder: await cardHolder.inputValue(),
+      };
+      const save = async (settings: typeof original) => {
+        const rowVersion = staff.locator('input[name="rowVersion"]');
+        const originalVersion = await rowVersion.inputValue();
+        await rules.fill(settings.rules);
+        await threshold.fill(settings.threshold);
+        await cardEnabled.setChecked(settings.cardEnabled);
+        await cardNumber.fill(settings.cardNumber);
+        await cardHolder.fill(settings.cardHolder);
+        await staff.locator('input[name="currentPassword"]').fill(ADMIN_PASS);
+        await staff.locator('form:has(textarea[name="shippingRules"]) button[type="submit"]').click();
+        await expect(rowVersion).not.toHaveValue(originalVersion);
+      };
+      await save({
+        rules: `تهران|تهران|${cityFee}|دو روز کاری`,
+        threshold: '',
+        cardEnabled: true,
+        cardNumber: '6037991234567893',
+        cardHolder: 'دارنده آزمایشی',
+      });
+      try {
+        await use();
+      } finally {
+        await save(original);
+      }
+    } finally {
+      await staff.close();
+    }
+  },
+});
+
+shippingTest('guest checkout: city shipping quote, validation, order page', async ({ page, cityShippingRule: _ }) => {
   const products = (await api('/catalog/products?pageSize=60')).items;
   const product = products.find((p: any) => p.inStock);
   expect(product, 'an in-stock sample product').toBeTruthy();
@@ -28,6 +77,8 @@ test('guest checkout: cart, validation, order page', async ({ page }) => {
   await page.fill('input[name="city"]', 'تهران');
   await page.fill('textarea[name="address"]', 'خیابان آزمایش، پلاک ۱');
   await page.fill('input[name="postalCode"]', '1234567890');
+  await page.locator('input[name="paymentMethod"][value="cardToCard"]').check({ timeout: 10_000 });
+  await expect(page.locator('input[name="quotedShippingFee"]')).toHaveValue(String(cityFee));
   await page.locator('form button[type="submit"]').last().click();
   await page.waitForLoadState('networkidle');
   const error = await page.locator('.ui-error').first().innerText();
@@ -41,8 +92,11 @@ test('guest checkout: cart, validation, order page', async ({ page }) => {
   const url = new URL(page.url());
   check('the order page address carries a token', url.pathname.split('/').pop()!.length >= 16, url.pathname);
   await expect(page.locator('main')).toContainText('سفارش شما ثبت شد');
+  await expect(page.locator('main')).toContainText('۸۱٬۲۳۴');
   expect((await page.locator('meta[name="robots"]').getAttribute('content')) ?? '', 'order page is noindex').toContain('noindex');
   await shot(page, 'order-placed');
+  // The token URL must also render correctly on a direct visit after checkout.
+  await page.reload();
   await axeCheck(page, '/order/<token>');
 
   // The cart is empty again after the order.
