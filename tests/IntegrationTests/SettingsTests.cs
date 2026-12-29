@@ -13,7 +13,7 @@ namespace Shop.IntegrationTests;
 public sealed record SettingsValuesBody(
     long ShippingFlatFee, long? FreeShippingThreshold, bool CardToCardEnabled, bool CashOnDeliveryEnabled, string CardNumber,
     string CardHolderName, string BankName, int MaxQuantityPerLine, string StorePhone, string StoreAddress, string WorkingHours,
-    string InstagramHandle, string? ShippingRules = null);
+    string InstagramHandle, string? ShippingRules = null, string? InvoiceDetails = null);
 
 public sealed record AdminSettingsBody(SettingsValuesBody Settings, bool CardToCardOffered, byte[] RowVersion);
 
@@ -23,7 +23,7 @@ public sealed record AuditPageBody(AuditEntryBody[] Items, int Total);
 
 public sealed record StoreInfoBody(
     string StorePhone, string StoreAddress, string WorkingHours, string InstagramHandle, long ShippingFlatFee,
-    long? FreeShippingThreshold, bool CardToCard, bool CashOnDelivery);
+    long? FreeShippingThreshold, bool CardToCard, bool CashOnDelivery, string? InvoiceDetails = null);
 
 public sealed class SettingsTests(ApiFixture fixture) : StoreTestBase(fixture)
 {
@@ -159,6 +159,7 @@ public sealed class SettingsTests(ApiFixture fixture) : StoreTestBase(fixture)
             await ChangeOkAsync(admin, s => s with
             {
                 StorePhone = "۰۲۱-۱۲۳۴۵۶۷۸", StoreAddress = "تهران، خیابان آزادی", WorkingHours = "۹ تا ۱۸", InstagramHandle = "@my.shop",
+                InvoiceDetails = "شناسهٔ ملی: ۱۰۱۰۰۰۰۰۰۰۰",
             });
 
             var response = await NewClient().GetAsync("/api/v1/catalog/store-info"); // anonymous
@@ -168,6 +169,7 @@ public sealed class SettingsTests(ApiFixture fixture) : StoreTestBase(fixture)
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("021-12345678", info.StorePhone);
             Assert.Equal("my.shop", info.InstagramHandle);
+            Assert.Equal("شناسهٔ ملی: ۱۰۱۰۰۰۰۰۰۰۰", info.InvoiceDetails);
             Assert.Equal(50_000, info.ShippingFlatFee);
             Assert.True(info.CardToCard);
             Assert.True(info.CashOnDelivery);

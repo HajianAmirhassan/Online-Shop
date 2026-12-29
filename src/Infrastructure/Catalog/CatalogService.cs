@@ -5,6 +5,7 @@ using Shop.Application.Common;
 using Shop.Application.Routing;
 using Shop.Domain.Catalog;
 using Shop.Domain.Common;
+using Shop.Domain.Orders;
 using Shop.Domain.Routing;
 using Shop.Infrastructure.Persistence;
 using Shop.Infrastructure.Reviews;
@@ -131,6 +132,15 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
         {
             ProductSort.PriceAsc => matching.OrderBy(MinPrice).ThenBy(p => p.Id),
             ProductSort.PriceDesc => matching.OrderByDescending(MinPrice).ThenBy(p => p.Id),
+            ProductSort.BestSelling => matching
+                .OrderByDescending(p => db.Orders.Where(o => o.Status != OrderStatus.Cancelled).SelectMany(o => o.Items)
+                    .Where(i => db.ProductVariants.Any(v => v.Id == i.VariantId && v.ProductId == p.Id))
+                    .Sum(i => (long?)i.Quantity) ?? 0)
+                .ThenByDescending(p => p.ViewCount).ThenByDescending(p => p.Id),
+            ProductSort.Discount => matching
+                .OrderByDescending(p => p.Variants.Where(v => v.IsActive).OrderBy(v => v.Price).ThenBy(v => v.Id)
+                    .Select(v => v.CompareAtPrice > v.Price ? (double)(v.CompareAtPrice.Value - v.Price) / v.CompareAtPrice.Value : 0).First())
+                .ThenByDescending(p => p.Id),
             _ => matching.OrderByDescending(p => p.CreatedAtUtc).ThenByDescending(p => p.Id),
         };
 

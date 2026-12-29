@@ -279,6 +279,17 @@ public class SitePayloadValidatorTests
     }
 
     [Fact]
+    public void Home_CampaignRow_KeepsItsWindow_AndMustEndAfterItStarts()
+    {
+        var start = new DateTimeOffset(2027, 1, 5, 9, 0, 0, TimeSpan.FromHours(3.5));
+        ProductRowData Row(int hours) => new() { Title = "t", Source = "bestSelling", Limit = 8, StartsAt = start, EndsAt = start.AddHours(hours) };
+
+        var kept = (ProductRowData)((HomePayload)Validate(SiteKind.Home, Home(Block(Row(2), "productRow"))).Payload).Blocks[0].Data!;
+        Assert.Equal((start, start.AddHours(2)), (kept.StartsAt, kept.EndsAt));
+        Assert.Contains("blocks[0].data.endsAt", Validate(SiteKind.Home, Home(Block(Row(0), "productRow"))).Errors.Keys);
+    }
+
+    [Fact]
     public void Home_ProductRowSource_ClearsIrrelevantFields()
     {
         var home = Home(Block(new ProductRowData { Title = "t", Source = "newest", CategoryId = 2, ProductIds = [10], Limit = 8 }, "productRow"));

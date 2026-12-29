@@ -83,6 +83,12 @@ public enum ProductSort
     Newest,
     PriceAsc,
     PriceDesc,
+
+    /// <summary>Most units sold (cancelled orders excluded); products with equal sales are ranked by views.</summary>
+    BestSelling,
+
+    /// <summary>Largest percentage off first, by the variant whose price the card shows.</summary>
+    Discount,
 }
 
 /// <summary>Parsed listing query. <see cref="Attributes"/>: attribute code → option slugs (OR within a code, AND across codes).</summary>

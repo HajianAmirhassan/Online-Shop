@@ -91,7 +91,7 @@ public class SiteSeedTests
     }
 
     [Theory]
-    [InlineData("logo.png", 300, 70)]
+    [InlineData("logo.png", 840, 192)]
     [InlineData("favicon-512.png", 512, 512)]
     public void EmbeddedAssets_AreRealPngs(string name, int width, int height)
     {

@@ -549,7 +549,8 @@ public static partial class SitePayloadValidator
         }
 
         var (link, entity) = LinkOrEntity(row.Link, row.Entity, $"{path}.link", refs, errors, required: false);
-        return new ProductRowData { Title = title, Source = source, CategoryId = categoryId, ProductIds = productIds, Limit = row.Limit, RequireImage = row.RequireImage, Link = link, Entity = entity };
+        ValidateSchedule(row.StartsAt, row.EndsAt, path, errors);
+        return new ProductRowData { StartsAt = row.StartsAt, EndsAt = row.EndsAt, Title = title, Source = source, CategoryId = categoryId, ProductIds = productIds, Limit = row.Limit, RequireImage = row.RequireImage, Link = link, Entity = entity };
     }
 
     private static TextBlockData ValidateText(TextBlockData data, string path, Errors errors)

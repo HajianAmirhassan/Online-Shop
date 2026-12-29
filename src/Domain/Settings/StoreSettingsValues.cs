@@ -20,7 +20,8 @@ public sealed record StoreSettingsValues(
     string StoreAddress,
     string WorkingHours,
     string InstagramHandle,
-    string? ShippingRules = null)
+    string? ShippingRules = null,
+    string? InvoiceDetails = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<ShippingRule> CityShippingRules => ShippingRule.Parse(ShippingRules);
@@ -50,6 +51,7 @@ public static class StoreSettingsRules
     public const int BankMaxLength = 50;
     public const int PhoneMaxLength = 30;
     public const int AddressMaxLength = 300;
+    public const int InvoiceDetailsMaxLength = 300;
     public const int HoursMaxLength = 100;
     public const int InstagramMaxLength = 30;
 
@@ -125,6 +127,7 @@ public static class StoreSettingsRules
 
         var phone = Digits.ToLatin(PersianText.Normalize(input.StorePhone));
         var address = PersianText.NormalizeLetters(input.StoreAddress);
+        var invoiceDetails = input.InvoiceDetails is null ? null : PersianText.NormalizeLetters(input.InvoiceDetails);
         var hours = PersianText.Normalize(input.WorkingHours);
         var instagram = NormalizeInstagram(input.InstagramHandle);
         if (phone.Length > PhoneMaxLength)
@@ -135,6 +138,11 @@ public static class StoreSettingsRules
         if (address.Length > AddressMaxLength)
         {
             errors["storeAddress"] = [Msg.Of("api.validation.settings-address-max", ("max", AddressMaxLength))];
+        }
+
+        if (invoiceDetails?.Length > InvoiceDetailsMaxLength)
+        {
+            errors["invoiceDetails"] = [Msg.Of("api.validation.settings-invoice-details-max", ("max", InvoiceDetailsMaxLength))];
         }
 
         if (hours.Length > HoursMaxLength)
@@ -155,7 +163,8 @@ public static class StoreSettingsRules
         return (new StoreSettingsValues(
             input.ShippingFlatFee, input.FreeShippingThreshold, input.CardToCardEnabled, input.CashOnDeliveryEnabled,
             cardDigits ?? string.Empty, holder, bank, input.MaxQuantityPerLine, phone, address, hours, instagram!,
-            input.ShippingRules is null ? null : string.Join('\n', shippingRules.Select(rule => $"{rule.Province}|{rule.City}|{rule.Fee}|{rule.Estimate}"))), errors);
+            input.ShippingRules is null ? null : string.Join('\n', shippingRules.Select(rule => $"{rule.Province}|{rule.City}|{rule.Fee}|{rule.Estimate}")),
+            invoiceDetails), errors);
     }
 
     /// <summary>"@shop", " shop ", "https://instagram.com/shop/" → "shop"; empty stays empty; anything odd → null.</summary>

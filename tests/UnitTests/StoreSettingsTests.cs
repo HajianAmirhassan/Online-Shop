@@ -166,6 +166,7 @@ public class StoreSettingsTests
     public void LongText_IsRejected()
     {
         Assert.Contains("storeAddress", StoreSettingsRules.Validate(Good(v => v with { StoreAddress = new string('ا', 301) })).Errors.Keys);
+        Assert.Contains("invoiceDetails", StoreSettingsRules.Validate(Good(v => v with { InvoiceDetails = new string('ا', 301) })).Errors.Keys);
         Assert.Contains("workingHours", StoreSettingsRules.Validate(Good(v => v with { WorkingHours = new string('ا', 101) })).Errors.Keys);
         Assert.Contains("bankName", StoreSettingsRules.Validate(Good(v => v with { BankName = new string('ا', 51) })).Errors.Keys);
     }

@@ -19,17 +19,17 @@ public static class SiteDefaults
 
     public static ThemePayload Theme(int? logoMediaId = null, int? faviconMediaId = null) => new()
     {
-        Primary = "#5b0057",
-        Secondary = "#76007c",
-        Accent = "#d8c831",
+        Primary = "#4a1d5c",
+        Secondary = "#7a3b94",
+        Accent = "#f4b740",
         Background = "#ffffff",
-        Surface = "#f2f2f2",
-        Text = "#1a1a1a",
+        Surface = "#f7f3ee",
+        Text = "#211827",
         Success = "#1b7f3b",
         Warning = "#8a5a00",
         Danger = "#b3261e",
         Font = "vazirmatn",
-        Radius = "sm",
+        Radius = "md",
         Logo = logoMediaId is { } logo ? new ThemeLogo { MediaId = logo, Alt = ShopName } : null,
         Favicon = faviconMediaId is { } favicon ? new ThemeFavicon { MediaId = favicon } : null,
     };
@@ -84,10 +84,12 @@ public static class SiteDefaults
                 Id = Guid.NewGuid(), Type = "hero", Enabled = true,
                 Data = new HeroData
                 {
-                    AutoplaySeconds = 0,
+                    AutoplaySeconds = 6,
                     Slides = [new HeroSlide { Title = "ترکیبی از کلاسیک و مدرن", Text = "شکوه و زیبایی با لوسترها قصر روشنایی", LinkLabel = "مشاهده محصولات", Link = "/search" }],
                 },
             },
+            new() { Id = Guid.NewGuid(), Type = "productRow", Enabled = true, Data = new ProductRowData { Title = "پرفروش‌ترین محصولات", Source = "bestSelling", Limit = 12 } },
+            new() { Id = Guid.NewGuid(), Type = "productRow", Enabled = true, Data = new ProductRowData { Title = "بیشترین تخفیف‌ها", Source = "discounted", Limit = 12 } },
             new() { Id = Guid.NewGuid(), Type = "productRow", Enabled = true, Data = new ProductRowData { Title = "جدیدترین محصولات", Source = "newest", Limit = 8 } },
             new()
             {

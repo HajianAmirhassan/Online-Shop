@@ -77,7 +77,8 @@ internal sealed class StoreInfoService(IStoreSettings settings) : IStoreInfoServ
         var s = await settings.GetAsync(ct);
         return new StoreInfoDto(
             s.StorePhone, s.StoreAddress, s.WorkingHours, s.InstagramHandle,
-            s.ShippingFlatFee, s.FreeShippingThreshold, s.CardToCardOffered, s.CashOnDeliveryEnabled, s.CityShippingRules.Count > 0);
+            s.ShippingFlatFee, s.FreeShippingThreshold, s.CardToCardOffered, s.CashOnDeliveryEnabled, s.CityShippingRules.Count > 0,
+            s.InvoiceDetails);
     }
 }
 
@@ -204,6 +205,7 @@ internal sealed class AdminSettingsService(
         Check("maxQuantityPerLine", before.MaxQuantityPerLine, after.MaxQuantityPerLine);
         Check("storePhone", before.StorePhone, after.StorePhone);
         Check("storeAddress", before.StoreAddress, after.StoreAddress);
+        Check("invoiceDetails", before.InvoiceDetails, after.InvoiceDetails);
         Check("workingHours", before.WorkingHours, after.WorkingHours);
         Check("instagramHandle", before.InstagramHandle, after.InstagramHandle);
         return changes;

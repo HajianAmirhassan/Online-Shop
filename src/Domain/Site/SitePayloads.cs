@@ -16,7 +16,7 @@ public static class SiteValues
         "search", "cart", "user", "menu", "x", "heart", "star", "check", "alert", "info", "trash", "plus",
         "compare", "minus", "filter", "home", "phone", "mail", "truck", "refresh", "package", "image", "moon", "sun",
     ];
-    public static readonly IReadOnlyList<string> ProductSources = ["newest", "discounted", "category", "handpicked"];
+    public static readonly IReadOnlyList<string> ProductSources = ["newest", "bestSelling", "discounted", "category", "handpicked"];
     public static readonly IReadOnlyList<string> BannerHeights = ["sm", "md", "lg"];
     public static readonly IReadOnlyList<string> AnnouncementStyles = ["primary", "accent", "neutral"];
     public static readonly IReadOnlyList<string> MediaPurposes = ["logo", "favicon", "hero", "banner", "og"];
@@ -128,6 +128,8 @@ public sealed record ProductRowData
     public bool RequireImage { get; init; }
     public string? Link { get; init; }
     public LinkEntity? Entity { get; init; }
+    public DateTimeOffset? StartsAt { get; init; }
+    public DateTimeOffset? EndsAt { get; init; }
 }
 
 public sealed record TextBlockData

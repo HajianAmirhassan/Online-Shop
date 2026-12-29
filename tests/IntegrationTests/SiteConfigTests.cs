@@ -180,13 +180,13 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
         Assert.Equal("public, max-age=30", response.Headers.CacheControl?.ToString());
 
         var theme = document.GetProperty("theme");
-        Assert.Equal("#5b0057", theme.GetProperty("primary").GetString());
-        Assert.Equal("#d8c831", theme.GetProperty("accent").GetString());
+        Assert.Equal("#4a1d5c", theme.GetProperty("primary").GetString());
+        Assert.Equal("#f4b740", theme.GetProperty("accent").GetString());
         Assert.Equal("vazirmatn", theme.GetProperty("font").GetString());
-        Assert.Equal("sm", theme.GetProperty("radius").GetString());
+        Assert.Equal("md", theme.GetProperty("radius").GetString());
         var logo = theme.GetProperty("logo");
         Assert.Equal("قصر روشنایی", logo.GetProperty("alt").GetString());
-        Assert.Equal(300, logo.GetProperty("width").GetInt32());
+        Assert.Equal(840, logo.GetProperty("width").GetInt32());
         var favicon = theme.GetProperty("favicon");
         Assert.Equal(512, favicon.GetProperty("width").GetInt32());
         foreach (var url in new[] { logo.GetProperty("url").GetString()!, favicon.GetProperty("url").GetString()! })
@@ -233,6 +233,44 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
         Assert.Equal(before.Item1, after.Item1);
         Assert.Equal(before.Item2, after.Item2);
         Assert.NotNull((await GetKindAsync(admin, "theme")).Published);
+    }
+
+    [Theory]
+    [InlineData(false, "#5b0057", true)] // exactly what the first release seeded
+    [InlineData(false, "#123456", false)] // not the first release's look
+    [InlineData(true, "#5b0057", false)] // an admin published it: theirs to keep
+    public async Task Startup_UpgradesTheTheme_OnlyWhenNobodyTouchedTheFirstSeed(bool byAdmin, string primary, bool upgraded)
+    {
+        await LoginAdminAsync();
+        var original = await Fixture.WithDbAsync(db => db.SiteConfigVersions.AsNoTracking()
+            .Where(v => v.Kind == SiteKind.Theme && v.State == SiteState.Published).Select(v => v.Payload).SingleAsync());
+        var old = System.Text.Json.Nodes.JsonNode.Parse(original)!;
+        old["primary"] = primary;
+
+        async Task ReplaceAsync(string payload, Guid? userId) => await Fixture.WithDbAsync(async db =>
+        {
+            await db.SiteConfigVersions.Where(v => v.Kind == SiteKind.Theme).ExecuteDeleteAsync();
+            db.SiteConfigVersions.Add(SiteConfigVersion.NewPublished(SiteKind.Theme, 1, payload, userId, DateTime.UtcNow));
+            return await db.SaveChangesAsync();
+        });
+
+        try
+        {
+            await ReplaceAsync(old.ToJsonString(), byAdmin ? Guid.NewGuid() : null);
+            for (var start = 0; start < 2; start++) // the second start changes nothing more
+            {
+                using var scope = Fixture.Factory.Services.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(CancellationToken.None);
+            }
+
+            var rows = await Fixture.WithDbAsync(db => db.SiteConfigVersions.AsNoTracking().Where(v => v.Kind == SiteKind.Theme).OrderBy(v => v.Version).ToListAsync());
+            Assert.Equal(upgraded ? [SiteState.Archived, SiteState.Published] : [SiteState.Published], rows.Select(r => r.State).ToArray());
+            Assert.Contains(upgraded ? "#4a1d5c" : primary, rows[^1].Payload, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await ReplaceAsync(original, null);
+        }
     }
 
     // ---------------------------------------------------------------- draft → publish → restore → discard
@@ -404,7 +442,7 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
         var blocked = await AssertProblemAsync(await SendAsync(admin, HttpMethod.Post, Url("theme", "/publish"), new { rowVersion = saved.Draft!.RowVersion }), 400, "validation_failed");
         Assert.Contains("contrast", blocked.Errors!.Keys);
         Assert.Contains(blocked.Errors["contrast"], m => m.Contains("متن روی پس‌زمینه") && m.Contains("حداقل ۴٫۵"));
-        Assert.Equal("#1a1a1a", PublicDocument(NewClient(), out _).GetProperty("theme").GetProperty("text").GetString());
+        Assert.Equal("#211827", PublicDocument(NewClient(), out _).GetProperty("theme").GetProperty("text").GetString());
 
         var fixedUp = await SaveOkAsync(admin, "theme", Theme(), saved.Draft.RowVersion);
         Assert.All(fixedUp.Report!.Value.GetProperty("contrast").EnumerateArray(), r => Assert.True(r.GetProperty("ok").GetBoolean()));

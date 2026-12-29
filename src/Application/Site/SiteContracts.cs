@@ -86,7 +86,8 @@ public sealed record SiteCategoryTileDto(string Label, string Slug, string? Imag
 
 public sealed record SiteCategoryTilesDataDto(IReadOnlyList<SiteCategoryTileDto> Items, string Title);
 
-public sealed record SiteProductRowDataDto(string Title, string Source, int Limit, string? CategorySlug, IReadOnlyList<string> ProductSlugs, string? ViewAllHref, bool RequireImage = false);
+public sealed record SiteProductRowDataDto(string Title, string Source, int Limit, string? CategorySlug, IReadOnlyList<string> ProductSlugs, string? ViewAllHref, bool RequireImage = false,
+    DateTimeOffset? StartsAt = null, DateTimeOffset? EndsAt = null);
 
 public sealed record SiteTextDataDto(string Heading, string Body);
 

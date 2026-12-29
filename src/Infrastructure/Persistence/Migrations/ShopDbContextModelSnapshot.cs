@@ -1779,6 +1779,10 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(30)");
 
+                    b.Property<string>("InvoiceDetails")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<int>("MaxQuantityPerLine")
                         .HasColumnType("int");
 

@@ -80,6 +80,8 @@ public static class ProductListQueryParser
                         null or "newest" => ProductSort.Newest,
                         "price-asc" => ProductSort.PriceAsc,
                         "price-desc" => ProductSort.PriceDesc,
+                        "best-selling" => ProductSort.BestSelling,
+                        "discount" => ProductSort.Discount,
                         _ => null,
                     };
                     if (sort is null)

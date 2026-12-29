@@ -1324,6 +1324,12 @@
           "instagramHandle": {
             "type": "string"
           },
+          "invoiceDetails": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "maxQuantityPerLine": {
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",

@@ -28,13 +28,14 @@ public sealed class StoreSetting
     public string StoreAddress { get; private set; }
     public string WorkingHours { get; private set; }
     public string InstagramHandle { get; private set; }
+    public string? InvoiceDetails { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
     public Guid? UpdatedByUserId { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
     public StoreSettingsValues Values => new(
         ShippingFlatFee, FreeShippingThreshold, CardToCardEnabled, CashOnDeliveryEnabled, CardNumber, CardHolderName, BankName,
-        MaxQuantityPerLine, StorePhone, StoreAddress, WorkingHours, InstagramHandle, ShippingRules);
+        MaxQuantityPerLine, StorePhone, StoreAddress, WorkingHours, InstagramHandle, ShippingRules, InvoiceDetails);
 
     public static StoreSetting Create(StoreSettingsValues values, DateTime utcNow)
     {
@@ -58,6 +59,7 @@ public sealed class StoreSetting
         StoreAddress = values.StoreAddress;
         WorkingHours = values.WorkingHours;
         InstagramHandle = values.InstagramHandle;
+        if (values.InvoiceDetails is not null) InvoiceDetails = values.InvoiceDetails;
         UpdatedAtUtc = utcNow;
         UpdatedByUserId = userId;
     }

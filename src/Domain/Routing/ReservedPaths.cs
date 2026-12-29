@@ -26,6 +26,7 @@ public static class ReservedPaths
         "health",
         "home",           // storefront/public/home (the home page's own photos)
         "maintenance",    // the page behind every 503 response while maintenance mode is on
+        "manifest.webmanifest",
         "media",          // uploaded images pass-through
         "order",          // /order/{token}
         "robots.txt",
@@ -33,6 +34,7 @@ public static class ReservedPaths
         "site-icon",      // favicon / touch icon route
         "sitemap.xml",
         "sitemaps",       // the split sitemaps behind sitemap.xml (products, categories, pages, blog)
+        "wishlist",       // saved products (a cookie-backed personal list)
     ];
 
     /// <summary>Whole paths (not prefixes) owned by static pages.</summary>

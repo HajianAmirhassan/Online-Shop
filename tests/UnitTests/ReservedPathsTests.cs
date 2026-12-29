@@ -44,7 +44,7 @@ public class ReservedPathsTests
 
             var isRoute = RouteFiles.Contains(name);
             // Metadata routes at the app root: robots.ts → /robots.txt, sitemap.ts → /sitemap.xml.
-            var metadata = segments.Length == 0 ? name switch { "robots" => "robots.txt", "sitemap" => "sitemap.xml", "favicon" => "favicon.ico", _ => null } : null;
+            var metadata = segments.Length == 0 ? name switch { "robots" => "robots.txt", "sitemap" => "sitemap.xml", "favicon" => "favicon.ico", "manifest" => "manifest.webmanifest", _ => null } : null;
             if (!isRoute && metadata is null)
             {
                 continue;

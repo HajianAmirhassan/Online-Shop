@@ -22,6 +22,7 @@ internal sealed class StoreSettingConfiguration : IEntityTypeConfiguration<Store
         builder.Property(x => x.BankName).IsRequired().HasMaxLength(StoreSettingsRules.BankMaxLength);
         builder.Property(x => x.StorePhone).IsRequired().HasMaxLength(StoreSettingsRules.PhoneMaxLength);
         builder.Property(x => x.StoreAddress).IsRequired().HasMaxLength(StoreSettingsRules.AddressMaxLength);
+        builder.Property(x => x.InvoiceDetails).HasMaxLength(StoreSettingsRules.InvoiceDetailsMaxLength);
         builder.Property(x => x.WorkingHours).IsRequired().HasMaxLength(StoreSettingsRules.HoursMaxLength);
         builder.Property(x => x.InstagramHandle).IsRequired().HasMaxLength(StoreSettingsRules.InstagramMaxLength).IsUnicode(false);
         builder.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2");

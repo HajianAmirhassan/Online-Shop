@@ -18,6 +18,7 @@ export const RESERVED_SEGMENTS = [
   'health',
   'home',
   'maintenance',
+  'manifest.webmanifest',
   'media',
   'order',
   'robots.txt',
@@ -25,6 +26,7 @@ export const RESERVED_SEGMENTS = [
   'site-icon',
   'sitemap.xml',
   'sitemaps',
+  'wishlist',
 ] as const;
 
 /** Whole paths (not prefixes) owned by static pages. */

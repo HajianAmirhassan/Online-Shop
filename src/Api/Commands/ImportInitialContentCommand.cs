@@ -245,7 +245,7 @@ public static class ImportInitialContentCommand
                 {
                     Console.WriteLine("home hero: already imported — unchanged");
                 }
-                else if (heroData is { AutoplaySeconds: 0, Slides.Count: 1 } && SameSlide(heroData.Slides[0], PreviousHeroSlide))
+                else if (heroData is { AutoplaySeconds: 0 or 6, Slides.Count: 1 } && SameSlide(heroData.Slides[0], PreviousHeroSlide))
                 {
                     Console.WriteLine($"home hero: {heroSlidesManifest.Count} slide(s) to import into the {(draftHome is null ? "new" : "existing")} draft");
                     heroPlan = new HeroImportPlan(draftHome, publishedHome);
