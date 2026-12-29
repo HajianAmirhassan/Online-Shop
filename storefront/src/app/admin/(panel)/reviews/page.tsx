@@ -37,7 +37,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
       <h1 className="ui-heading-2">{t.title}</h1>
       <p>{t.intro}</p>
       <nav aria-label={t.title}>
-        <ul className={styles.nav}>
+        <ul className={styles.tabs}>
           {tabs.map((tab) => (
             <li key={tab.key}>
               <Link href={`/admin/reviews?status=${tab.key}`} aria-current={tab.key === current ? 'page' : undefined}>

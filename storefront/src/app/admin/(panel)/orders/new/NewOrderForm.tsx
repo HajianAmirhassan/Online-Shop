@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Link from 'next/link';
-import { Button } from '@/components/Button';
+import { Button, ButtonLink } from '@/components/Button';
 import { ComboField, Form, FormActions, FormGrid, SelectField, TextAreaField, TextField } from '@/components/form';
 import { adminMessages } from '@/lib/admin/messages';
 import { formatNumber } from '@/lib/format';
@@ -17,6 +16,7 @@ import {
   searchVariantsAction,
   setDraftQuantityAction,
 } from './actions';
+import styles from '../../../admin.module.css';
 
 const t = adminMessages.orders.newOrder;
 
@@ -83,7 +83,7 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
   if (placed) {
     const link = typeof window === 'undefined' ? '' : `${window.location.origin}/order/${placed.accessToken}`;
     return (
-      <div className="ui-panel">
+      <div className={styles.panel}>
         <h2 className="ui-heading-3">{t.placedTitle(formatNumber(placed.number))}</h2>
         <p>{t.trackingLink}</p>
         <p>
@@ -92,9 +92,8 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
           </bdi>
         </p>
         <FormActions>
-          <button
+          <Button
             type="button"
-            className="ui-control"
             onClick={() => {
               navigator.clipboard.writeText(link).then(() => {
                 setCopied(true);
@@ -103,15 +102,15 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
             }}
           >
             {copied ? t.copied : t.copyLink}
-          </button>
+          </Button>
           {/* The invoice of a phone order: the same printable sheet as the admin print screen, reached with the order's own
               token, so it needs no order id and is the very link the customer gets. */}
-          <Link href={`/order/${placed.accessToken}/invoice`} className="ui-control" target="_blank" rel="noopener">
+          <ButtonLink href={`/order/${placed.accessToken}/invoice`} variant="secondary" target="_blank" rel="noopener">
             {messages.viewInvoice}
-          </Link>
-          <Link href="/admin/orders/new" className="ui-control">
+          </ButtonLink>
+          <ButtonLink href="/admin/orders/new" variant="secondary">
             {t.another}
-          </Link>
+          </ButtonLink>
         </FormActions>
       </div>
     );
@@ -119,7 +118,7 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
 
   return (
     <Form banner={error ? <p className="ui-error" role="alert">{error}</p> : undefined}>
-      <section className="ui-panel">
+      <section className={styles.panel}>
         <h2 className="ui-heading-3">{t.lines}</h2>
         <ComboField
           name="variantSearch"
@@ -133,67 +132,67 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
         {cart.lines.length === 0 ? (
           <p className="ui-hint">{t.noLines}</p>
         ) : (
-          <table className="ui-table">
-            <thead>
-              <tr>
-                <th>{t.product}</th>
-                <th>{t.quantity}</th>
-                <th>{adminMessages.orders.total}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {cart.lines.map((line) => (
-                <tr key={line.variantId}>
-                  <td>
-                    {line.productName}
-                    {line.variantLabel ? ` — ${line.variantLabel}` : ''} <bdi dir="ltr">({line.sku})</bdi>
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      min={0}
-                      max={line.maxQuantity}
-                      value={line.quantity}
-                      className="ui-control"
-                      style={{ inlineSize: '5rem' }}
-                      onChange={(e) => setQuantity(line.variantId, Math.max(0, Number(e.target.value) || 0))}
-                      disabled={pending}
-                    />
-                  </td>
-                  <td>{formatNumber(line.lineTotal)}</td>
-                  <td>
-                    <button type="button" className="ui-control" onClick={() => setQuantity(line.variantId, 0)} disabled={pending}>
-                      {t.remove}
-                    </button>
-                  </td>
+          <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={`${adminMessages.scrollableTable}: ${t.lines}`}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>{t.product}</th>
+                  <th>{t.quantity}</th>
+                  <th>{adminMessages.orders.total}</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {cart.lines.map((line) => (
+                  <tr key={line.variantId}>
+                    <td>
+                      {line.productName}
+                      {line.variantLabel ? ` — ${line.variantLabel}` : ''} <bdi dir="ltr">({line.sku})</bdi>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min={0}
+                        max={line.maxQuantity}
+                        value={line.quantity}
+                        className="ui-control"
+                        style={{ inlineSize: '5rem' }}
+                        onChange={(e) => setQuantity(line.variantId, Math.max(0, Number(e.target.value) || 0))}
+                        disabled={pending}
+                      />
+                    </td>
+                    <td>{formatNumber(line.lineTotal)}</td>
+                    <td>
+                      <Button type="button" variant="secondary" onClick={() => setQuantity(line.variantId, 0)} disabled={pending}>
+                        {t.remove}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
-        <FormGrid columns="pair">
+        <div className="ui-form--inline">
           <TextField name="discountCode" label={t.discountCode} value={discountCode} onChange={(e) => setDiscountCode(e.target.value)} ltr />
-          <FormActions>
-            {cart.discount ? (
-              <button type="button" className="ui-control" onClick={removeDiscount} disabled={pending}>
-                {t.removeDiscount}
-              </button>
-            ) : (
-              <button type="button" className="ui-control" onClick={applyDiscount} disabled={pending || !discountCode.trim()}>
-                {t.applyDiscount}
-              </button>
-            )}
-          </FormActions>
-        </FormGrid>
+          {cart.discount ? (
+            <Button type="button" variant="secondary" onClick={removeDiscount} disabled={pending}>
+              {t.removeDiscount}
+            </Button>
+          ) : (
+            <Button type="button" variant="secondary" onClick={applyDiscount} disabled={pending || !discountCode.trim()}>
+              {t.applyDiscount}
+            </Button>
+          )}
+        </div>
 
         <p>
           {t.subtotal}: {formatNumber(cart.subtotal)} — {t.shippingFee}: {formatNumber(shippingFee)} — <strong>{t.total}: {formatNumber(total)}</strong>
         </p>
       </section>
 
-      <section className="ui-panel">
+      <section className={styles.panel}>
         <FormGrid columns="pair">
           <TextField name="fullName" label={t.fullName} required value={fullName} onChange={(e) => setFullName(e.target.value)} />
           <TextField name="mobile" label={t.mobile} required ltr value={mobile} onChange={(e) => setMobile(e.target.value)} />

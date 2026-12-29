@@ -205,6 +205,7 @@ export interface StoreSettings {
   storeAddress: string;
   workingHours: string;
   instagramHandle: string;
+  invoiceDetails?: string | null;
 }
 
 export interface AdminSettings {

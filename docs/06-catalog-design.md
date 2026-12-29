@@ -36,7 +36,7 @@ Typed columns (`Wattage`, `Base`, `Cct` on the variant) are the simplest for exa
 - `GET /catalog/categories` — 2-level tree
 - `GET /catalog/categories/{slug}` — category, children, breadcrumb
 - `GET /catalog/brands`
-- `GET /catalog/products?category=&q=&brand=a,b&wattage=9w,12w&base=e27&cct=3000k&minPrice=&maxPrice=&inStock=true&sort=newest|price-asc|price-desc&page=` — paged cards + `facets` (brands and filterable attribute options present in the result, min/max price). Attribute filters use attribute codes as query keys (OR within a key, AND across keys); codes may not collide with reserved keys.
+- `GET /catalog/products?category=&q=&brand=a,b&wattage=9w,12w&base=e27&cct=3000k&minPrice=&maxPrice=&inStock=true&sort=newest|price-asc|price-desc|best-selling|discount&page=` — paged cards + `facets` (brands and filterable attribute options present in the result, min/max price). Attribute filters use attribute codes as query keys (OR within a key, AND across keys); codes may not collide with reserved keys.
 - `GET /catalog/products/{slug}` — product, variants (sku, price, compareAtPrice, inStock, axis values), specs, images, breadcrumb and `viewCount`
 - `GET /catalog/sitemap` — published product + category slugs with `updatedAt`
 - `POST /store/products/{slug}/view` — server-to-server, rate-limited increment for a published or archived product; drafts return 404

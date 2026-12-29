@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ButtonLink } from '@/components/Button';
 import { adminGet } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import type { AdminBlogListItem } from '@/lib/admin/types';
@@ -13,7 +14,7 @@ export default async function BlogListPage() {
     <>
       <div className={styles.row}>
         <h1 className="ui-heading-2">{t.title}</h1>
-        <Link href="/admin/blog/new">{t.newPost}</Link>
+        <ButtonLink href="/admin/blog/new">{t.newPost}</ButtonLink>
       </div>
       <p className={styles.hint}>{t.hint}</p>
       {posts.length === 0 ? (

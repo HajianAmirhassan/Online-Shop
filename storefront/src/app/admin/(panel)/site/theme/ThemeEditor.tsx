@@ -5,10 +5,10 @@ import { FormBlock, FormGrid, FormSection, SelectField, TextField } from '@/comp
 import { contrastReport } from '@/lib/admin/contrast-report';
 import { isHexColor, onColor, type ContrastItem } from '@/lib/contrast';
 import { siteMessages } from '@/lib/admin/site-messages';
-import type { AdminSiteDocument, SiteMediaInfo, ThemePayload } from '@/lib/admin/site-types';
+import type { AdminSiteDocument, ThemePayload } from '@/lib/admin/site-types';
 import { formatNumber } from '@/lib/format';
 import { FONT_IDS, fontFaceCss, fontStack, RADIUS_IDS } from '@/lib/theme-css';
-import { ImageUploadField, type UploadedImage } from '../_components/ImageUploadField';
+import { BrandFields } from '../_components/BrandFields';
 import { SiteEditor } from '../_components/SiteEditor';
 import styles from '../_components/site.module.css';
 import { themeAction } from './actions';
@@ -17,16 +17,11 @@ const t = siteMessages.theme;
 const COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'success', 'warning', 'danger'] as const;
 type ColorName = (typeof COLORS)[number];
 
-function imageOf(media: Record<string, SiteMediaInfo>, id: number | undefined): UploadedImage | null {
-  const info = id === undefined ? undefined : media[String(id)];
-  return id !== undefined && info ? { id, url: info.url, width: info.width, height: info.height } : null;
-}
-
 function hasFailures(items: readonly ContrastItem[]) {
   return items.some((item) => !item.ok);
 }
 
-function ThemeFields({ doc, nonce }: { doc: AdminSiteDocument<ThemePayload>; nonce?: string }) {
+function ThemeFields({ doc }: { doc: AdminSiteDocument<ThemePayload> }) {
   const payload = (doc.draft?.payload ?? doc.published?.payload) as ThemePayload;
   const [colors, setColors] = useState<Record<ColorName, string>>(() => Object.fromEntries(COLORS.map((name) => [name, payload[name]])) as Record<ColorName, string>);
   const valid = COLORS.every((name) => isHexColor(colors[name]));
@@ -90,7 +85,6 @@ function ThemeFields({ doc, nonce }: { doc: AdminSiteDocument<ThemePayload>; non
       </FormSection>
 
       <FormSection card title={t.typography}>
-        <style nonce={nonce} dangerouslySetInnerHTML={{ __html: FONT_IDS.map(fontFaceCss).join('') }} />
         <FormGrid>
           <SelectField name="font" label={t.font} hint={t.fontHint} defaultValue={payload.font} required>
             {FONT_IDS.map((id) => (
@@ -119,9 +113,7 @@ function ThemeFields({ doc, nonce }: { doc: AdminSiteDocument<ThemePayload>; non
       </FormSection>
 
       <FormSection card title={t.brand}>
-        <ImageUploadField name="logo.mediaId" label={t.logo} hint={t.logoHint} purpose="logo" initial={imageOf(doc.media, payload.logo?.mediaId)} removable onPrimary />
-        <TextField name="logo.alt" label={t.logoAlt} defaultValue={payload.logo?.alt ?? ''} maxLength={100} />
-        <ImageUploadField name="favicon.mediaId" label={t.favicon} hint={t.faviconHint} purpose="favicon" initial={imageOf(doc.media, payload.favicon?.mediaId)} removable onPrimary />
+        <BrandFields theme={payload} media={doc.media} />
       </FormSection>
     </>
   );
@@ -129,8 +121,12 @@ function ThemeFields({ doc, nonce }: { doc: AdminSiteDocument<ThemePayload>; non
 
 export function ThemeEditor({ doc, nonce }: { doc: AdminSiteDocument<ThemePayload>; nonce?: string }) {
   return (
-    <SiteEditor kind="theme" action={themeAction} published={doc.published} draft={doc.draft}>
-      <ThemeFields doc={doc} nonce={nonce} />
-    </SiteEditor>
+    <>
+      {/* Outside the editor, which remounts after a save: a new style element would carry a nonce the page's policy no longer accepts. */}
+      <style nonce={nonce} dangerouslySetInnerHTML={{ __html: FONT_IDS.map(fontFaceCss).join('') }} />
+      <SiteEditor kind="theme" action={themeAction} published={doc.published} draft={doc.draft}>
+        <ThemeFields doc={doc} />
+      </SiteEditor>
+    </>
   );
 }

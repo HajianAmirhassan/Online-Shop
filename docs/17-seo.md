@@ -66,3 +66,9 @@ An audit first (file:line checklist, not reproduced here) found most of the esse
 - **Product `Offer.shippingDetails`**: the store's real flat shipping fee (`StoreSettings.ShippingFlatFee`), when known. **`hasMerchantReturnPolicy` is deliberately not emitted**: there is no admin-managed, structured return-window setting anywhere — the returns page is free-text content editable independently of any number a return policy would need, so encoding "7 days" into structured data would risk silently going stale. Omitted per the "never invented, omit what is unknown" rule, not implemented.
 - New e2e test: every indexable page type (`/`, a category, a product, `/blog`, a blog post, an info page) has exactly one canonical link (absolute), exactly one `<h1>` (non-empty), a non-empty `<title>` and a non-empty meta description.
 - `tests/helpers/jsonld-shapes.ts` gained validators for `Store` (aliases `LocalBusiness`), `CollectionPage`/`ItemList`, `OfferShippingDetails`, and `author` on `BlogPosting`.
+
+## 2026-12-28: image previews and GA4 commands
+
+- Indexable pages now carry `max-image-preview:large, max-snippet:-1`: without it search engines show only small thumbnails. Pages with their own `robots` value (noindex pages) are unchanged.
+- **GA4 commands were queued as arrays.** `gtag.js` runs only `arguments` objects and silently ignores plain arrays, so `js` and `config` never took effect. `Analytics.tsx` now pushes `arguments`; the e2e test checks the shape. The test uses a stub of Google's script: confirm in GA4's Realtime report after deployment.
+- Core Web Vitals of real visitors (LCP, INP, CLS, FCP, TTFB) are sent to GA4 as events (`metric_value`, `metric_id`), only when a measurement id is configured.

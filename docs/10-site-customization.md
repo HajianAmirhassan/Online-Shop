@@ -15,6 +15,20 @@ Hard rules (apply to every section):
 
 Non-goals (Post-MVP): a free-form page builder, custom CSS, custom fonts upload, dark theme editing, per-category themes, A/B testing, scheduled publishing, multi-language content.
 
+> **Current default look (2026-12-28).** The seeded theme is no longer the previous site's: primary `#4a1d5c`, secondary `#7a3b94`, accent
+> `#f4b740`, surface `#f7f3ee`, text `#211827`, radius `md`, and a logo with the company's own GHR mark redrawn as a vector (`docs/brand/mark.svg`, rendered by
+> `storefront/scripts/render-logo.mjs`). The header itself is the primary color, so an uploaded logo must be **light lettering**. At startup a
+> theme nobody has edited since the first seed is upgraded to this look as a new version; the old one can be restored from the history. A
+> theme an admin published is never touched. The findings below are history.
+>
+> The logo and favicon can also be changed from **Settings** (`/admin/settings`, needs `Site.View` + `Site.Update`): that card publishes the
+> live theme with only those two changed and keeps a pending theme draft as a draft. When the home page starts with a slider, the header is
+> transparent over it and turns to glass on scroll.
+>
+> The home page scrolls like a film, with CSS scroll-driven animations only: a category block with three or more categories becomes a pinned
+> scene whose photos travel sideways, and the first large banner with text becomes the "lights on" scene. Older browsers, very low screens
+> and reduced motion get the plain grid and the two-column banner.
+
 ## 2. Findings from ghr-co.com (initial values)
 
 Read-only, from the live site (WordPress 5.5.3 + WooCommerce + the "Salient" theme + WPBakery). Nothing was changed in the repo except saving the logo (not committed).
@@ -135,7 +149,7 @@ An ordered list (max **22**) of blocks. Each block has `id` (GUID), `type`, `ena
 |---|---|
 | `hero` | 1–6 slides: `image` (uploaded), `alt` (required), `title` ≤ 80, `text` ≤ 200, `linkLabel` ≤ 30, `link`; `autoplaySeconds` 0 or 4–12 |
 | `categoryTiles` | 2–12 categories picked by ID, optional custom label ≤ 40. An uploaded tile image takes precedence over the category cover. Remaining tiles use the existing catalog and storefront fallbacks. |
-| `productRow` | `title` ≤ 60; `source` ∈ `newest` · `discounted` · `category` (+ `categoryId`) · `handpicked` (+ 1–12 product ids); `limit` 4–12; `viewAllLink` (derived for category/newest/discounted) |
+| `productRow` | `title` ≤ 60; `source` ∈ `newest` · `bestSelling` (units sold without cancelled orders, then views) · `discounted` (largest percentage first) · `category` (+ `categoryId`) · `handpicked` (+ 1–12 product ids); `limit` 4–12; `viewAllLink` (derived for category/newest/discounted); optional `startsAt`/`endsAt` display window. Best-seller and discount rows are sliders; a row with `endsAt` is shown as a campaign panel with a countdown |
 | `text` | `heading` ≤ 80, `body` Markdown ≤ 3000 chars rendered by `renderMarkdown` (html disabled, images disabled, links safe — see M-9) |
 | `banner` | Image, required alt text, height (`sm`, `md` or `lg`), optional title, description, link and link label. The optional display window uses Tehran time. |
 | `features` (G5) | 2–8 items: `icon` (one of the storefront's existing icon set, `lib/icons.ts`), `title` ≤ 40, `text` ≤ 120 — a trust/benefits strip |

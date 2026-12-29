@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ButtonLink } from '@/components/Button';
 import { adminGet, requireAdmin } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import { staffMessages } from '@/lib/admin/staff-messages';
@@ -27,9 +28,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <h1 className="ui-heading-2">{t.title}</h1>
       <p>{t.intro}</p>
       <p>
-        <Link href="/admin/staff/new" className="ui-control" style={{ inlineSize: 'auto', textDecoration: 'none' }}>
+        <ButtonLink href="/admin/staff/new">
           {t.newUser}
-        </Link>{' '}
+        </ButtonLink>{' '}
         <Link href="/admin/staff/roles">{t.manageRoles}</Link>
       </p>
 

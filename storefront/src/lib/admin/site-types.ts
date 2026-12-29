@@ -106,7 +106,7 @@ export type HomeBlockPayload =
       id: string;
       type: 'productRow';
       enabled: boolean;
-      data: { title: string; source: 'newest' | 'discounted' | 'category' | 'handpicked'; categoryId: number | null; productIds: number[]; limit: number; requireImage?: boolean; link?: string | null; entity?: LinkEntity | null };
+      data: { title: string; source: 'newest' | 'bestSelling' | 'discounted' | 'category' | 'handpicked'; categoryId: number | null; productIds: number[]; limit: number; requireImage?: boolean; link?: string | null; entity?: LinkEntity | null; startsAt?: string | null; endsAt?: string | null };
     }
   | { id: string; type: 'text'; enabled: boolean; data: { heading: string; body: string } }
   | { id: string; type: 'banner'; enabled: boolean; data: { mediaId: number; useDefaultImage?: boolean; alt: string; link: string | null; entity?: LinkEntity | null; height: 'sm' | 'md' | 'lg'; title?: string; text?: string; linkLabel?: string; startsAt?: string | null; endsAt?: string | null } }

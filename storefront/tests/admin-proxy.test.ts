@@ -66,4 +66,13 @@ describe('admin proxy', () => {
       expect(pattern.test(path), path).toBe(false);
     }
   });
+
+  it('lets catalog and content pages into the back/forward cache, and nothing private', async () => {
+    for (const path of ['/', '/search', '/blog', '/category/lamps', '/blog/a-post']) {
+      expect((await proxy(request(path))).headers.get('cache-control'), path).toBe('private, no-cache');
+    }
+    for (const path of ['/cart', '/checkout', '/order/abc', '/compare', '/wishlist', '/account', '/media/a.jpg', '/sitemap-blog.xml', '/admin/login']) {
+      expect((await proxy(request(path))).headers.get('cache-control'), path).not.toBe('private, no-cache');
+    }
+  });
 });

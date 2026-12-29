@@ -1,9 +1,13 @@
-import { ICONS, type IconName } from '../icons';
+import type { IconName } from '../icons';
 import { optionalLink } from './link-model';
 import type { SiteSchedule } from '../site-schedule';
 import type { HomeBlockPayload, HomePayload, LinkEntity } from './site-types';
 
-export const FEATURE_ICONS = Object.keys(ICONS) as IconName[];
+/** The icons the API accepts for a feature (SiteValues.Icons); the storefront has more, for its own use. */
+export const FEATURE_ICONS: readonly IconName[] = [
+  'search', 'cart', 'user', 'menu', 'x', 'heart', 'star', 'check', 'alert', 'info', 'trash', 'plus',
+  'compare', 'minus', 'filter', 'home', 'phone', 'mail', 'truck', 'refresh', 'package', 'image', 'moon', 'sun',
+];
 
 /**
  * Pure model of the home page editor: the editor works on string-typed state (a text input is never `null`), converted
@@ -38,7 +42,7 @@ export const HERO_OVERLAYS = ['none', 'light', 'strong'] as const;
 export type HeroOverlay = (typeof HERO_OVERLAYS)[number];
 export const HERO_TRANSITIONS = ['fade', 'slide', 'zoom'] as const;
 export type HeroTransition = (typeof HERO_TRANSITIONS)[number];
-export const ROW_SOURCES = ['newest', 'discounted', 'category', 'handpicked'] as const;
+export const ROW_SOURCES = ['newest', 'bestSelling', 'discounted', 'category', 'handpicked'] as const;
 export type RowSource = (typeof ROW_SOURCES)[number];
 export const BANNER_HEIGHTS = ['sm', 'md', 'lg'] as const;
 export type BannerHeight = (typeof BANNER_HEIGHTS)[number];
@@ -73,7 +77,7 @@ export interface CategoryTilesState {
   title: string;
   items: TileState[];
 }
-export interface ProductRowState {
+export interface ProductRowState extends SiteSchedule {
   title: string;
   source: RowSource;
   categoryId: number | null;
@@ -253,8 +257,8 @@ export function toPayload(blocks: readonly BlockState[]): HomePayload {
         case 'categoryTiles':
           return { ...block, data: { ...(block.data.title ? { title: block.data.title } : {}), items: block.data.items.map((i) => ({ categoryId: i.categoryId, label: orNull(i.label), ...(i.mediaId ? { mediaId: i.mediaId } : {}) })) } };
         case 'productRow': {
-          const { requireImage, link, entity, ...row } = block.data;
-          return { ...block, data: { ...row, ...(requireImage ? { requireImage } : {}), ...(link || entity ? optionalLink({ link, entity }) : {}) } };
+          const { requireImage, link, entity, startsAt, endsAt, ...row } = block.data;
+          return { ...block, data: { ...row, ...(requireImage ? { requireImage } : {}), ...(startsAt ? { startsAt } : {}), ...(endsAt ? { endsAt } : {}), ...(link || entity ? optionalLink({ link, entity }) : {}) } };
         }
         case 'text':
           return { id: block.id, type: 'text', enabled: block.enabled, data: { ...block.data } };

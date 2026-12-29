@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
-import { adminGet } from '@/lib/admin/api';
+import { ButtonLink } from '@/components/Button';
+import { Icon } from '@/components/Icon';
+import { adminGet, requireAdmin } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import { printMessages } from '@/lib/admin/print-messages';
-import Link from 'next/link';
 import type { AdminOrder } from '@/lib/admin/types';
 import { formatJalaliDate, formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
@@ -15,6 +16,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const data = await adminGet<AdminOrder>(`/admin/orders/${id}`);
   if (!data) notFound();
   const { order } = data;
+  const session = await requireAdmin();
   const toman = (value: number) => `${formatNumber(value)} ${messages.currencyUnit}`;
   const card = order.paymentInstructions;
 
@@ -24,16 +26,19 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         {adminMessages.orders.detail} {formatNumber(order.number)}
       </h1>
 
-      <p>
-        {/* The printable pages open in a new tab, so the order screen stays where it is. */}
-        <Link href={`/admin/print/${id}/invoice`} target="_blank" rel="noopener">
-          {printMessages.openInvoice}
-        </Link>
-        {' · '}
-        <Link href={`/admin/print/${id}/packing-slip`} target="_blank" rel="noopener">
-          {printMessages.openSlip}
-        </Link>
-      </p>
+      {session.perms?.includes('Orders.Print') && (
+        <div className="ui-cluster">
+          {/* The printable pages open in a new tab, so the order screen stays where it is. */}
+          <ButtonLink href={`/admin/print/${id}/invoice`} target="_blank" rel="noopener">
+            <Icon name="printer" />
+            {printMessages.openInvoice}
+          </ButtonLink>
+          <ButtonLink href={`/admin/print/${id}/packing-slip`} variant="secondary" target="_blank" rel="noopener">
+            <Icon name="package" />
+            {printMessages.openSlip}
+          </ButtonLink>
+        </div>
+      )}
 
       <div className={styles.grid2}>
         <section className={styles.panel} aria-labelledby="status">

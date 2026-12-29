@@ -8,7 +8,7 @@ import { adminGet } from '@/lib/admin/api';
 import { printMessages as p } from '@/lib/admin/print-messages';
 import type { AdminOrder } from '@/lib/admin/types';
 import { requestNonce } from '@/lib/nonce';
-import { seoDefaults } from '@/lib/site-config';
+import { getSiteConfig } from '@/lib/site-config';
 import { getStoreInfo } from '@/lib/store-info';
 
 const KINDS: readonly SheetKind[] = ['invoice', 'packing-slip'];
@@ -37,7 +37,7 @@ export default async function PrintPage({
   if (!kind || !Number.isSafeInteger(id) || id <= 0) notFound();
   const size = (await searchParams).size === 'a5' ? 'a5' : 'a4';
 
-  const [data, store, seo, nonce] = await Promise.all([adminGet<AdminOrder>(`/admin/orders/${id}`), getStoreInfo(), seoDefaults(), requestNonce()]);
+  const [data, store, { seo, theme }, nonce] = await Promise.all([adminGet<AdminOrder>(`/admin/orders/${id}`), getStoreInfo(), getSiteConfig(), requestNonce()]);
   if (!data) notFound();
   const slip = kind === 'packing-slip';
   const base = `/admin/print/${id}/${kind}`;
@@ -60,7 +60,7 @@ export default async function PrintPage({
 
       <InvoiceSheet
         order={data.order}
-        seller={{ name: seo.siteName, phone: store?.storePhone, address: store?.storeAddress }}
+        seller={{ name: seo.siteName, phone: store?.storePhone, address: store?.storeAddress, details: store?.invoiceDetails, logo: theme.logo }}
         kind={kind}
         size={size}
       />

@@ -20,9 +20,11 @@ The permission is the existing `User.Manage` (the spec said `Users.Manage`; the 
 
 ## 2. Printing orders (`Orders.Manage`)
 
-`/admin/print/[id]/invoice` and `/admin/print/[id]/packing-slip`, `?size=a4|a5` (A4 default). Opened from the order screen in a new tab.
+`/admin/print/[id]/invoice` and `/admin/print/[id]/packing-slip`, `?size=a4|a5` (A4 default). Opened in a new tab from the order screen or, for the invoice, with the printer icon on each row of the order list. Both links need `Orders.Print`.
 
 - Persian, right-to-left, the shop's font. Header: order number (plain digits), Jalali date, the seller (site name from the SEO settings, phone and address from the store settings). Recipient box, lines table (row, item, SKU, quantity; the invoice adds unit price and line total), subtotal, shipping, total, payment method and status, the customer's note.
+- The header also has the shop logo (theme settings). The invoice adds the total in words, the number of items, the transfer and shipment tracking codes when the order has them, and two boxes for the seller's stamp and signature and the buyer's signature. A cancelled order prints a notice that its invoice is not valid.
+- The seller's legal lines (national id, economic code, registration number…) are free text in the store settings (`invoiceDetails`, 300 characters). They are part of the public store info, so nothing private belongs there. The invoice does not calculate VAT.
 - The packing slip has **no prices**: a larger recipient block, a tick box per line and the item count.
 - The print stylesheet hides the controls and the grey desk; the paper size is an `@page` rule injected as a nonce-tagged `<style>` (the CSP allows no other inline style element). The e2e suite renders both sizes to PDF and checks the page boxes (595×842 pt and 420×595 pt).
 

@@ -283,6 +283,7 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
           )}
           <CheckField name={`${base}.requireImage`} label={t.rowRequireImage} checked={data.requireImage} onChange={(e) => set({ requireImage: e.target.checked })} />
           <LinkField name={`${base}.link`} label={t.rowLink} value={{ link: data.link || null, entity: data.entity }} known={known} onChange={(value) => set({ link: value.link ?? '', entity: value.entity })} />
+          <ScheduleFields name={base} value={data} onChange={set} endHint={t.rowCampaignHint} />
           <SelectField name={`${base}.limit`} label={t.rowLimit} value={data.limit} onChange={(e) => set({ limit: Number(e.target.value) })}>
             {ROW_LIMIT_OPTIONS.map((n) => (
               <option key={n} value={n}>

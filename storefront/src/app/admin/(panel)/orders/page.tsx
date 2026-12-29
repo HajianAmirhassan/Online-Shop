@@ -1,7 +1,10 @@
 import Link from 'next/link';
+import { ButtonLink } from '@/components/Button';
+import { Icon } from '@/components/Icon';
 import { Form, SelectField, SubmitButton, TextField } from '@/components/form';
 import { adminGet, requireAdmin } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
+import { printMessages } from '@/lib/admin/print-messages';
 import type { AdminOrderListItem, PagedList } from '@/lib/admin/types';
 import { formatJalaliDate, formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
@@ -15,6 +18,7 @@ const STATUSES = ['awaitingPayment', 'pending', 'confirmed', 'shipped', 'deliver
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await requireAdmin();
   const canCreate = session.perms?.includes('Orders.Create') ?? false;
+  const canPrint = session.perms?.includes('Orders.Print') ?? false;
   const sp = await searchParams;
   const rawStatus = first(sp.status);
   const status = rawStatus === 'new' || STATUSES.includes(rawStatus) ? rawStatus : '';
@@ -48,18 +52,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <h1 className="ui-heading-2">{adminMessages.orders.title}</h1>
-      <div className="ui-cluster">
+      <div className={styles.row}>
+        <h1 className="ui-heading-2">{adminMessages.orders.title}</h1>
+        {canCreate && <ButtonLink href="/admin/orders/new">{adminMessages.orders.newOrder.title}</ButtonLink>}
+      </div>
+      <div className={styles.quickActions}>
         <Link href="/admin/orders?status=awaitingPayment&paymentStatus=unpaid&ref=0&order=oldest">{translate('admin.orders.waiting-no-reference')}</Link>
         <Link href="/admin/orders?status=awaitingPayment&paymentStatus=unpaid&ref=1&order=oldest">{translate('admin.orders.waiting-reference')}</Link>
       </div>
-      {canCreate && (
-        <p>
-          <Link href="/admin/orders/new" className="ui-control" style={{ inlineSize: 'auto', textDecoration: 'none' }}>
-            {adminMessages.orders.newOrder.title}
-          </Link>
-        </p>
-      )}
 
       <Form method="get" inline className={styles.orderFilters}>
         <SelectField name="status" label={adminMessages.orders.status} defaultValue={status}>
@@ -115,6 +115,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <th>{adminMessages.orders.payment}</th>
                 <th>{adminMessages.orders.total}</th>
                 <th>{adminMessages.orders.date}</th>
+                {canPrint && <th>{printMessages.print}</th>}
               </tr>
             </thead>
             <tbody>
@@ -141,6 +142,22 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <td>{messages.paymentStatuses[o.paymentStatus]}</td>
                   <td className={styles.num}>{formatNumber(o.total)}</td>
                   <td className={styles.num}>{formatJalaliDate(o.createdAtUtc)}</td>
+                  {canPrint && (
+                    <td>
+                      <ButtonLink
+                        href={`/admin/print/${o.id}/invoice`}
+                        variant="ghost"
+                        iconOnly
+                        prefetch={false}
+                        target="_blank"
+                        rel="noopener"
+                        title={printMessages.openInvoice}
+                        aria-label={`${printMessages.openInvoice} ${formatNumber(o.number)}`}
+                      >
+                        <Icon name="printer" />
+                      </ButtonLink>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

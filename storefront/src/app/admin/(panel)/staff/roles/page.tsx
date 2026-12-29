@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ButtonLink } from '@/components/Button';
 import { adminGet } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import { staffMessages } from '@/lib/admin/staff-messages';
@@ -19,9 +20,9 @@ export default async function RolesPage() {
       </p>
       <h1 className="ui-heading-2">{t.roles}</h1>
       <p>
-        <Link href="/admin/staff/roles/new" className="ui-control" style={{ inlineSize: 'auto', textDecoration: 'none' }}>
+        <ButtonLink href="/admin/staff/roles/new">
           {t.newRole}
-        </Link>
+        </ButtonLink>
       </p>
       <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={adminMessages.scrollableTable}>
         <table className={styles.table}>

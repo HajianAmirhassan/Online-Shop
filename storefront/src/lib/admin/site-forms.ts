@@ -15,13 +15,20 @@ function color(formData: FormData, name: string): string {
 }
 
 export function parseThemeForm(formData: FormData): ThemePayload {
-  const logoId = whole(formData, 'logo.mediaId');
-  const faviconId = whole(formData, 'favicon.mediaId');
   const colors = Object.fromEntries(COLOR_FIELDS.map((name) => [name, color(formData, name)])) as Pick<ThemePayload, (typeof COLOR_FIELDS)[number]>;
   return {
     ...colors,
     font: text(formData, 'font') as ThemePayload['font'],
     radius: text(formData, 'radius') as ThemePayload['radius'],
+    ...parseBrandFields(formData),
+  };
+}
+
+/** The logo and favicon fields, shared by the theme editor and the settings page's logo card. */
+export function parseBrandFields(formData: FormData): Pick<ThemePayload, 'logo' | 'favicon'> {
+  const logoId = whole(formData, 'logo.mediaId');
+  const faviconId = whole(formData, 'favicon.mediaId');
+  return {
     logo: logoId ? { mediaId: logoId, alt: text(formData, 'logo.alt') } : null,
     favicon: faviconId ? { mediaId: faviconId } : null,
   };

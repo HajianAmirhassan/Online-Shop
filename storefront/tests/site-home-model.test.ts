@@ -6,7 +6,7 @@ const stored: HomePayload = {
   blocks: [
     { id: 'a', type: 'hero', enabled: true, data: { autoplaySeconds: 0, transition: 'fade', autoFill: true, maxSlides: 4, slides: [{ mediaId: null, mobileMediaId: null, alt: '', title: 'T', text: 'X', linkLabel: 'L', link: '/search', entity: null, overlay: 'strong' }] } },
     { id: 'b', type: 'categoryTiles', enabled: false, data: { items: [{ categoryId: 1, label: null }, { categoryId: 2, label: 'لوستر' }] } },
-    { id: 'c', type: 'productRow', enabled: true, data: { title: 'جدید', source: 'handpicked', categoryId: null, productIds: [3, 4], limit: 8 } },
+    { id: 'c', type: 'productRow', enabled: true, data: { title: 'جدید', source: 'handpicked', categoryId: null, productIds: [3, 4], limit: 8, startsAt: '2027-01-05T09:00:00+03:30', endsAt: '2027-01-06T09:00:00+03:30' } },
     { id: 'd', type: 'text', enabled: true, data: { heading: 'H', body: 'B' } },
     { id: 'e', type: 'banner', enabled: true, data: { mediaId: 7, alt: 'alt', link: null, entity: null, height: 'lg' } },
   ],

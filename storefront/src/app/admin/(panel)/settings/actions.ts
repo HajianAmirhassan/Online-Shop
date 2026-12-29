@@ -5,6 +5,11 @@ import { adminFetch } from '@/lib/admin/api';
 import { okState, problemState, submittedFrom, type FormState } from '@/lib/admin/form-state';
 import { checked, text, whole } from '@/lib/admin/form-input';
 import { adminMessages } from '@/lib/admin/messages';
+import { runBrandPublish } from '@/lib/admin/site-actions-core';
+
+export async function publishBrandAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runBrandPublish(formData);
+}
 
 /**
  * Saves the store settings. `currentPassword` goes along in the same request: the API requires it (step-up) only when the
@@ -27,6 +32,7 @@ export async function saveSettingsAction(_previous: FormState, formData: FormDat
       storeAddress: text(formData, 'storeAddress'),
       workingHours: text(formData, 'workingHours'),
       instagramHandle: text(formData, 'instagramHandle'),
+      invoiceDetails: text(formData, 'invoiceDetails'),
     },
     rowVersion: text(formData, 'rowVersion'),
     currentPassword: String(formData.get('currentPassword') ?? '') || null,

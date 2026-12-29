@@ -80,3 +80,9 @@ An A/B on this machine (production build, throwaway LocalDB, `docs/14` seed, Lig
 LCP on this host is **bimodal** — about 1.5-1.7 s or about 2.6 s, with no third cluster in between — on both commits, with FCP essentially constant and the LCP element unchanged (a text node, no image, no resource dependency). Page weight moved by 5 KB between the two commits; LCP moved by over a second. The gate was failing on host noise, not on a code regression, so `largest-contentful-paint` in `lighthouserc.json` now warns instead of erroring; CLS and TBT stay errors, since they didn't show this bimodal behavior. The 2.5 s / 3.0 s numbers are unchanged and still visible in every CI run.
 
 Real LCP will be judged from field data (Search Console Core Web Vitals) after launch, not from this lab gate.
+
+## 2026-12-28: AVIF, back/forward cache
+
+- `images.formats` is AVIF first, WebP as the fallback. Measured with the shop's photos at 750 px: 25–36% smaller, about twice the encode time (52–74 ms against 28–43 ms, once per size, then cached).
+- Catalog and content pages answer `Cache-Control: private, no-cache` instead of Next's `no-store` (`src/proxy.ts`). `no-store` on the document bars a page from the browser's back/forward cache. Cart, checkout, orders, personal lists and the admin keep `no-store`.
+- The footer logo asks for the same file as the header logo, so it is downloaded once.

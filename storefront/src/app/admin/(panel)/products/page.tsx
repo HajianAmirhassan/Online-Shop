@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ButtonLink } from '@/components/Button';
 import { Form, SelectField, SubmitButton, TextField } from '@/components/form';
 import { adminGet } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
@@ -35,9 +36,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <>
       <div className={styles.row}>
         <h1 className="ui-heading-2">{adminMessages.products.title}</h1>
-        <Link href="/admin/products/new" className="ui-control" style={{ inlineSize: 'auto', textDecoration: 'none' }}>
+        <ButtonLink href="/admin/products/new">
           {adminMessages.products.new}
-        </Link>
+        </ButtonLink>
       </div>
       <p>
         <Link href="/admin/products/transfer">{transferMessages.link}</Link>

@@ -25,3 +25,10 @@ Guests (no account) submit name, mobile number, 1–5 stars and a text (10–200
 - **Structured data.** `aggregateRating` and `review` (up to ten) are added to the Product JSON-LD **only when at least one approved review exists**; otherwise no rating at all. The shapes are validated in unit and e2e tests.
 
 Not done on purpose: reviews of verified buyers only (no accounts), helpful votes, replies, photos in reviews, e-mail or SMS notifications (no external services).
+
+## Wishlist, recently viewed, share, install (2026-12-28)
+
+- **Wishlist.** `/wishlist`, a cookie `wishlist` with up to **24** product slugs (httpOnly, 180 days), the same mechanism as the comparison (`lib/slug-list.ts`): the page reads each product again, so price and stock are current. The button is on the product page; a heart with the count appears in the header once something is saved. The page is `noindex` and a reserved path. The list belongs to the browser, not to a customer: it does not follow the visitor to another device.
+- **Recently viewed.** A cookie `recent` with the last 8 products (30 days), written by the browser when a product page opens. Up to four are shown on the product page (without the current one) and the cart. The server only reads it to render the row; nothing is stored about the visitor.
+- **Share.** The device's share sheet, or the link is copied where the browser has none.
+- **Install.** `/manifest.webmanifest` takes its name, colors and icon from the published site configuration. There is no service worker, so there is no offline mode: prices and stock must never come from a stale cache.

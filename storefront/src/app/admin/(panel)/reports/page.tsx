@@ -64,11 +64,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Form method="get" className={styles.customForm} inline>
           <label>
             {t.from}
-            <JalaliDateInput name="from" defaultValue={tehranIsoDate(fromUtc)} required />
+            <JalaliDateInput name="from" className="ui-control" defaultValue={tehranIsoDate(fromUtc)} required />
           </label>
           <label>
             {t.to}
-            <JalaliDateInput name="to" defaultValue={tehranIsoDate(new Date(toUtc.getTime() - 24 * 3600_000))} required />
+            <JalaliDateInput name="to" className="ui-control" defaultValue={tehranIsoDate(new Date(toUtc.getTime() - 24 * 3600_000))} required />
           </label>
           <SubmitButton variant="secondary">{t.apply}</SubmitButton>
         </Form>
@@ -79,13 +79,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       )}
 
       <div className={adminStyles.cards}>
-        <div className={adminStyles.card}><span>{t.revenue}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.revenue)}</strong></div>
-        <div className={adminStyles.card}><span>{t.shippingCollected}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.shippingCollected)}</strong></div>
-        <div className={adminStyles.card}><span>{t.costOfGoods}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.costOfGoods)}</strong></div>
-        <div className={adminStyles.card}><span>{t.grossProfit}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.grossProfit)}</strong></div>
-        <div className={adminStyles.card}><span>{t.margin}</span><strong className={adminStyles.cardNumber}>{formatPercent(summary.marginPercent / 100)}</strong></div>
-        <div className={adminStyles.card}><span>{t.orderCount}</span><strong className={adminStyles.cardNumber}>{formatDigits(summary.orderCount)}</strong></div>
-        <div className={adminStyles.card}><span>{t.averageOrderValue}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.averageOrderValue)}</strong></div>
+        <div className={adminStyles.card}><span className={adminStyles.cardLabel}>{t.revenue}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.revenue)}</strong></div>
+        <div className={adminStyles.card}><span className={adminStyles.cardLabel}>{t.shippingCollected}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.shippingCollected)}</strong></div>
+        <div className={adminStyles.card}><span className={adminStyles.cardLabel}>{t.costOfGoods}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.costOfGoods)}</strong></div>
+        <div className={adminStyles.card}><span className={adminStyles.cardLabel}>{t.grossProfit}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.grossProfit)}</strong></div>
+        <div className={adminStyles.card}><span className={adminStyles.cardLabel}>{t.margin}</span><strong className={adminStyles.cardNumber}>{formatPercent(summary.marginPercent / 100)}</strong></div>
+        <div className={adminStyles.card}><span className={adminStyles.cardLabel}>{t.orderCount}</span><strong className={adminStyles.cardNumber}>{formatDigits(summary.orderCount)}</strong></div>
+        <div className={adminStyles.card}><span className={adminStyles.cardLabel}>{t.averageOrderValue}</span><strong className={adminStyles.cardNumber}>{formatToman(summary.averageOrderValue)}</strong></div>
       </div>
 
       <DailyChart daily={report.daily} />
@@ -99,7 +99,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             ['admin.reports.cart-adds', activity.addToCart],
             ['admin.reports.checkout-starts', activity.checkoutStarts],
             ['admin.reports.orders-placed', activity.ordersPlaced],
-          ] as const).map(([label, count]) => <div className={adminStyles.card} key={label}><span>{translate(label)}</span><strong className={adminStyles.cardNumber}>{formatDigits(count)}</strong></div>)}
+          ] as const).map(([label, count]) => <div className={adminStyles.card} key={label}><span className={adminStyles.cardLabel}>{translate(label)}</span><strong className={adminStyles.cardNumber}>{formatDigits(count)}</strong></div>)}
         </div>
         <h3 className="ui-heading-5">{translate('admin.reports.empty-searches')}</h3>
         {activity.emptySearches.length ? <ul>{activity.emptySearches.map(search => <li key={search.term}>{search.term} ({formatDigits(search.count)})</li>)}</ul> : <p>{translate('admin.reports.no-empty-searches')}</p>}

@@ -5,7 +5,8 @@ import { SITE_CACHE_TAG } from '../site-config';
 import { startSitePreview } from '../site-preview';
 import { failState, okState, submittedFrom, type FormState } from './form-state';
 import { adminMessages } from './messages';
-import { discardSiteDraft, publishSite, restoreSiteVersion, saveSiteDraft, siteProblemState } from './site-api';
+import { discardSiteDraft, getSiteDocument, publishSite, restoreSiteVersion, saveSiteDraft, siteProblemState } from './site-api';
+import { parseBrandFields } from './site-forms';
 import { siteMessages } from './site-messages';
 import { SITE_KIND_PATH, isSiteKind, type PayloadByKind, type SiteKind } from './site-types';
 
@@ -76,6 +77,30 @@ export async function runSiteIntent<K extends SiteKind>(kind: K, parse: (formDat
   expireStorefrontConfig();
   const version = published.body.published?.version;
   return okState(siteMessages.messages.publishedAfterSave(version ? formatNumber(version) : ''));
+}
+
+/**
+ * The logo card on the settings page: publishes the live theme with only the logo and favicon changed. A theme draft
+ * someone is still editing is not published; it is put back afterwards with the new logo.
+ */
+export async function runBrandPublish(formData: FormData): Promise<FormState> {
+  const doc = await getSiteDocument('theme');
+  const live = doc?.published?.payload;
+  if (!doc || !live) return failState(adminMessages.notFound);
+  const brand = parseBrandFields(formData);
+  const pending = doc.draft?.payload ?? null;
+
+  const saved = await saveSiteDraft('theme', { ...live, ...brand }, doc.draft?.rowVersion ?? null);
+  if (!saved.ok) return siteProblemState(saved.problem);
+  const published = await publishSite('theme', saved.body.draft?.rowVersion ?? '');
+  if (published.ok) expireStorefrontConfig();
+  const current = published.ok ? null : (saved.body.draft?.rowVersion ?? null);
+  const restored = pending ? await saveSiteDraft('theme', { ...pending, ...(published.ok ? brand : {}) }, current) : null;
+  refresh('theme');
+  revalidatePath('/admin', 'layout');
+  if (!published.ok) return siteProblemState(published.problem);
+  if (restored && !restored.ok) return failState(siteMessages.brand.draftLost);
+  return okState(siteMessages.brand.published);
 }
 
 /** Restore one version into the draft (and publish it right away when asked). */

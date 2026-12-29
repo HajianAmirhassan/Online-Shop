@@ -64,6 +64,12 @@ export function SettingsForm({ data }: { data: AdminSettings }) {
           </FormGrid>
         </FormSection>
 
+        <FormSection card title={t.invoice}>
+          <FormGrid>
+            <TextAreaField name="invoiceDetails" label={t.invoiceDetails} hint={t.invoiceDetailsHint} rows={4} defaultValue={v('invoiceDetails', s.invoiceDetails ?? '') as string} />
+          </FormGrid>
+        </FormSection>
+
         <FormSection card title={t.stepUpTitle} hint={t.stepUpHint}>
           <FormGrid>
             <TextField name="currentPassword" label={adminMessages.currentPassword} type="password" ltr autoComplete="current-password" />

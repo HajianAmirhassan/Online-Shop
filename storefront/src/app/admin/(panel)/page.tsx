@@ -7,6 +7,7 @@ import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import styles from '../admin.module.css';
 import { Icon } from '@/components/Icon';
+import type { IconName } from '@/lib/icons';
 
 const t = adminMessages.dashboard;
 
@@ -19,8 +20,39 @@ function Sparkline({ values }: { values: number[] }) {
   const points = values.map((v, i) => `${i * step},${height - (v / max) * (height - 4) - 2}`).join(' ');
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className={styles.sparkline} role="img" aria-label={t.sparklineLabel} preserveAspectRatio="none">
+      <polygon points={`0,${height} ${points} ${width},${height}`} />
       <polyline points={points} fill="none" />
     </svg>
+  );
+}
+
+interface DashboardCard {
+  label: string;
+  value: number;
+  href: string;
+  icon: IconName;
+  currency?: boolean;
+}
+
+/** `highlight`: a card with something waiting in it stands out from the ones that are at zero. */
+function CardSection({ title, cards, highlight = false }: { title: string; cards: DashboardCard[]; highlight?: boolean }) {
+  if (cards.length === 0) return null;
+  return (
+    <section className={styles.section}>
+      <h2 className="ui-heading-4">{title}</h2>
+      <div className={styles.cards}>
+        {cards.map((card) => (
+          <Link key={card.label} href={card.href} className={`${styles.card} ${highlight && card.value > 0 ? styles.waiting : ''}`}>
+            <span className={styles.cardIcon}><Icon name={card.icon} /></span>
+            <span className={styles.cardLabel}>{card.label}</span>
+            <span className={styles.cardNumber}>
+              <bdi>{formatNumber(card.value)}</bdi>
+              {card.currency && <span className={styles.currencyUnit}> {messages.currencyUnit}</span>}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -31,17 +63,19 @@ export default async function DashboardPage() {
   const canTransferProducts = session.perms?.some((permission) => permission === 'Catalog.Import' || permission === 'Catalog.Export');
   const canCreateOrder = session.perms?.includes('Orders.Create');
 
-  const cards: { label: string; value: string; href: string; currency?: boolean }[] = [];
+  const toDo: DashboardCard[] = [];
+  const sales: DashboardCard[] = [];
+  const catalog: DashboardCard[] = [];
   if (data.orders) {
-    cards.push(
-      { label: t.newOrders, value: formatNumber(data.orders.newOrders), href: '/admin/orders?status=new' },
-      { label: t.transferWaiting, value: formatNumber(data.orders.transferReferenceWaiting), href: '/admin/orders?status=awaitingPayment&ref=1' },
-      { label: t.toShip, value: formatNumber(data.orders.confirmedToShip), href: '/admin/orders?status=confirmed&fulfillment=shipping' },
-      { label: t.today, value: formatNumber(data.orders.ordersToday), href: '/admin/orders?period=today' },
+    toDo.push(
+      { label: t.newOrders, value: data.orders.newOrders, href: '/admin/orders?status=new', icon: 'cart' },
+      { label: t.transferWaiting, value: data.orders.transferReferenceWaiting, href: '/admin/orders?status=awaitingPayment&ref=1', icon: 'check' },
+      { label: t.toShip, value: data.orders.confirmedToShip, href: '/admin/orders?status=confirmed&fulfillment=shipping', icon: 'truck' },
     );
     if (data.orders.confirmedForPickup !== undefined) {
-      cards.push({ label: t.pickup, value: formatNumber(data.orders.confirmedForPickup), href: '/admin/orders?status=confirmed&fulfillment=pickup' });
+      toDo.push({ label: t.pickup, value: data.orders.confirmedForPickup, href: '/admin/orders?status=confirmed&fulfillment=pickup', icon: 'map-pin' });
     }
+    sales.push({ label: t.today, value: data.orders.ordersToday, href: '/admin/orders?period=today', icon: 'cart' });
   }
 
   if (data.reports) {
@@ -49,48 +83,36 @@ export default async function DashboardPage() {
     const monthStart = data.reports.monthStartUtc && tehranIsoDate(new Date(data.reports.monthStartUtc));
     const todayReport = today ? `/admin/reports?from=${today}&to=${today}` : '/admin/reports?preset=7';
     const monthReport = today && monthStart ? `/admin/reports?from=${monthStart}&to=${today}` : '/admin/reports?preset=30';
-    cards.push(
-      { label: t.todayRevenue, value: formatNumber(data.reports.todayRevenue), href: todayReport, currency: true },
-      { label: t.todayProfit, value: formatNumber(data.reports.todayProfit), href: todayReport, currency: true },
-      { label: t.monthRevenue, value: formatNumber(data.reports.monthRevenue), href: monthReport, currency: true },
-      { label: t.monthProfit, value: formatNumber(data.reports.monthProfit), href: monthReport, currency: true },
+    sales.push(
+      { label: t.todayRevenue, value: data.reports.todayRevenue, href: todayReport, icon: 'chart', currency: true },
+      { label: t.todayProfit, value: data.reports.todayProfit, href: todayReport, icon: 'percent', currency: true },
+      { label: t.monthRevenue, value: data.reports.monthRevenue, href: monthReport, icon: 'chart', currency: true },
+      { label: t.monthProfit, value: data.reports.monthProfit, href: monthReport, icon: 'percent', currency: true },
     );
   }
 
   if (data.pendingReviews !== null) {
-    cards.push({ label: t.pendingReviews, value: formatNumber(data.pendingReviews), href: '/admin/reviews?status=pending' });
+    toDo.push({ label: t.pendingReviews, value: data.pendingReviews, href: '/admin/reviews?status=pending', icon: 'star' });
   }
   if (data.newConsultations != null) {
-    cards.push({ label: t.newConsultations, value: formatNumber(data.newConsultations), href: '/admin/consultations?status=new' });
+    toDo.push({ label: t.newConsultations, value: data.newConsultations, href: '/admin/consultations?status=new', icon: 'chat' });
   }
 
   if (data.lowStock) {
-    cards.push({ label: t.lowStock(formatNumber(data.lowStock.threshold)), value: formatNumber(data.lowStock.count), href: '/admin/products/low-stock' });
+    catalog.push({ label: t.lowStock(formatNumber(data.lowStock.threshold)), value: data.lowStock.count, href: '/admin/products/low-stock', icon: 'alert' });
   }
 
   if (data.draftProducts !== null) {
-    cards.push({ label: t.draftProducts, value: formatNumber(data.draftProducts), href: '/admin/products?status=draft' });
+    catalog.push({ label: t.draftProducts, value: data.draftProducts, href: '/admin/products?status=draft', icon: 'edit' });
   }
 
   return (
     <>
       <header className={styles.dashboardHeading}>
-        <span className={styles.headingIcon}><Icon name="home" /></span>
         <h1 className="ui-heading-2">{adminMessages.nav.dashboard}</h1>
       </header>
-      {cards.length > 0 && (
-        <div className={styles.cards}>
-          {cards.map((card) => (
-            <Link key={card.label} href={card.href} className={styles.card}>
-              <span className={styles.cardLabel}>{card.label}<Icon name="chevron-end" /></span>
-              <span className={styles.cardNumber}>
-                <bdi>{card.value}</bdi>
-                {card.currency && <span className={styles.currencyUnit}> {messages.currencyUnit}</span>}
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
+      <CardSection title={t.toDo} cards={toDo} highlight />
+      <CardSection title={t.sales} cards={sales} />
 
       {data.reports && data.reports.sparkline30d.some((v) => v > 0) && (
         <section className={styles.panel}>
@@ -98,6 +120,8 @@ export default async function DashboardPage() {
           <Sparkline values={data.reports.sparkline30d} />
         </section>
       )}
+
+      <CardSection title={t.catalog} cards={catalog} />
 
       {(data.orders || canCreateOrder || canCreateProduct || canTransferProducts) && (
         <nav className={styles.panel} aria-labelledby="quick-actions">

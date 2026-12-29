@@ -6,7 +6,7 @@ import { Nav } from '../_components/Nav';
 import { Form, SubmitButton } from '@/components/form';
 import styles from '../admin.module.css';
 import Link from 'next/link';
-import { Icon } from '@/components/Icon';
+import { BrandMark } from '../_components/BrandMark';
 
 /** Everything under /admin except the login page: signed-in admins only (checked here and again in every action). */
 export default async function PanelLayout({ children }: { children: ReactNode }) {
@@ -14,7 +14,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   return (
     <div className={styles.shell}>
       <header className={styles.topbar}>
-        <Link href="/admin" className={styles.brand}><span className={styles.brandMark}><Icon name="package" /></span>{adminMessages.title}</Link>
+        <Link href="/admin" className={styles.brand}><BrandMark />{adminMessages.title}</Link>
         <Nav permissions={session.perms} />
         <div className={styles.who}>
           <bdi dir="ltr">{session.username}</bdi>

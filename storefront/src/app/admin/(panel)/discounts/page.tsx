@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ButtonLink } from '@/components/Button';
 import { adminGet } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import type { AdminDiscountListItem } from '@/lib/admin/types';
@@ -20,7 +21,7 @@ export default async function DiscountsListPage() {
     <>
       <div className={styles.row}>
         <h1 className="ui-heading-2">{t.title}</h1>
-        <Link href="/admin/discounts/new">{t.newCode}</Link>
+        <ButtonLink href="/admin/discounts/new">{t.newCode}</ButtonLink>
       </div>
       <p className={styles.hint}>{t.hint}</p>
       {codes.length === 0 ? (
