@@ -39,3 +39,17 @@
   color: var(--color-primary-contrast);
 }
 .all:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+/* A dated campaign: the row sits on its own panel in the shop's primary colour. */
+.campaign {
+  inline-size: calc(100% - 2 * var(--gutter));
+  max-inline-size: calc(var(--container-max) - 2 * var(--gutter));
+  margin-block: clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: clamp(1.25rem, 3vw, 2rem);
+  background:
+    radial-gradient(ellipse at 90% 0, color-mix(in srgb, var(--color-accent) 26%, transparent), transparent 45%),
+    linear-gradient(125deg, var(--color-primary-active), var(--color-primary) 60%, var(--color-primary-hover));
+  color: var(--color-primary-contrast);
+}
+.campaign .head h2 { color: inherit; }
+.campaign .head h2::before { background: var(--color-accent); }

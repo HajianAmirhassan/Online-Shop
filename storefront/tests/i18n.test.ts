@@ -61,6 +61,7 @@ describe('no hard-coded Persian text', () => {
   /** Files that legitimately hold Persian-script characters that are not UI text: digit tables, character classes. */
   const ALLOWED: Record<string, string> = {
     'lib/format.ts': 'Persian/Arabic digit tables and separators used for number formatting',
+    'lib/number-words.ts': 'the Persian number words of the invoice total; editable words could misstate an amount',
     'lib/contrast.ts': 'Persian digit table for ratios',
     'app/admin/(panel)/site/home/HomeEditor.tsx': 'a character class that splits product ids on Persian and Latin commas',
   };

@@ -8,6 +8,8 @@ export interface StoreInfo {
   instagramHandle: string;
   shippingFlatFee: number;
   freeShippingThreshold: number | null;
+  /** Legal lines of the seller for the invoice (national id, economic code…), as typed in the settings. */
+  invoiceDetails?: string | null;
   hasCityShippingRules?: boolean;
   cardToCard: boolean;
   cashOnDelivery: boolean;

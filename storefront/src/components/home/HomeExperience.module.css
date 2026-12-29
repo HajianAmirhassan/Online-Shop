@@ -1,4 +1,5 @@
 .home {
+  --home-night: color-mix(in srgb, var(--color-primary-active) 62%, #000);
   --home-band: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface-muted));
   padding-block-start: clamp(0.75rem, 2.4vw, 2rem);
   padding-block-end: clamp(2rem, 5vw, 5rem);
@@ -23,6 +24,20 @@
   .home :global([data-home-products] .ui-product-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .home :global([data-home-hero]) { scroll-margin-block-start: 9rem; }
+.home:has(:global([data-home-hero='first'])) { padding-block-start: 0; }
+/* The opening slider runs under the header, which is transparent there (SiteHeader.module.css, same conditions).
+   Header height: a button row plus the search row, or on wide screens one row plus the menu. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home :global([data-home-hero='first']) {
+      --under-header: calc(2 * var(--control-height) + 3 * var(--space-2));
+      margin-block-start: calc(-1 * var(--under-header));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+    .home :global([data-home-hero='first']) { --under-header: calc(var(--control-height) + 2 * var(--space-3) + 3rem + 1px); }
+  }
+}
 .fallback { padding-block: clamp(2rem, 4vw, 4rem); --stack-gap: var(--space-8); }
 .fallbackLinks { list-style: none; padding: 0; margin: var(--space-4) 0 0; }
 .fallbackLinks a {
@@ -60,7 +75,6 @@
   @supports (animation-timeline: view()) {
     /* Named on the block wrappers: the frames inside clip with overflow, which would capture an anonymous view(). */
     .home :global([data-home-hero]) { view-timeline: --home-hero; }
-    .home :global([data-home-scene]) { view-timeline: --home-scene; }
 
     .home :global([data-home-hero] > section) {
       animation: hero-recede linear both;
@@ -78,16 +92,25 @@
       animation-range: exit 0% exit 75%;
     }
 
-    .home :global([data-home-scene] :has(> [data-scene-image])) {
-      animation: scene-open linear both;
-      animation-timeline: --home-scene;
-      animation-range: entry 0% cover 40%;
+    /* The wide scenes are dark: so is what shows behind the hero as it recedes into them. */
+    .home :global([data-home-hero]:has(+ [data-home-dark])) { background: var(--home-night); }
+    .home :global([data-home-dark]) { scroll-margin-block-start: 0; }
+
+    /* Section titles rise, campaign panels swell, sideways rows open up card by card (named: the row is a scroller itself). */
+    .home :global([data-home-products]) { view-timeline: --home-row; }
+    .home :global([data-home-products] h2) {
+      animation: title-rise linear both;
+      animation-timeline: --home-row;
+      animation-range: entry 0% cover 30%;
     }
-    .home :global([data-scene-image]) {
-      animation: scene-zoom linear both;
-      animation-timeline: --home-scene;
-      animation-range: cover;
+    .home :global([data-home-products] li) {
+      animation: card-open linear both;
+      animation-timeline: --home-row;
+      animation-range: entry 10% cover 35%;
     }
+    .home :global([data-home-products] li:nth-child(n + 2)) { animation-range: entry 20% cover 40%; }
+    .home :global([data-home-products] li:nth-child(n + 3)) { animation-range: entry 30% cover 45%; }
+    .home :global([data-home-block] .ui-product-grid) { perspective: 75rem; }
 
     .home :global([data-home-block] :is([data-home-card], .ui-product-grid > *)) {
       animation: card-rise linear both;
@@ -102,9 +125,9 @@
     /* The zoom always hides more than the drift uncovers. */
     @keyframes hero-dolly { to { scale: 1.2; translate: 0 8%; } }
     @keyframes hero-caption { to { translate: 0 -4rem; opacity: 0; } }
-    @keyframes scene-open { from { clip-path: inset(10% 14% round 3rem); } to { clip-path: inset(0 0 round 0); } }
-    @keyframes scene-zoom { from { scale: 1.3; } to { scale: 1; } }
-    @keyframes card-rise { from { translate: 0 4rem; scale: 0.92; } to { translate: 0 0; scale: 1; } }
+    @keyframes title-rise { from { translate: 0 3rem; } to { translate: 0 0; } }
+    @keyframes card-open { from { scale: 0.78; } to { scale: 1; } }
+    @keyframes card-rise { from { translate: 0 6rem; scale: 0.86; rotate: x 24deg; } to { translate: 0 0; scale: 1; rotate: x 0deg; } }
   }
 }
 @supports (animation-timeline: scroll()) {
@@ -114,7 +137,7 @@
     inset-block-start: 0;
     inset-inline: 0;
     block-size: 3px;
-    background: var(--color-primary);
+    background: var(--color-accent);
     transform-origin: right;
     z-index: 100;
     animation: reading linear both;

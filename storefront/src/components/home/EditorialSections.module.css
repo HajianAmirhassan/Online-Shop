@@ -2,7 +2,23 @@
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-block-end: 1.75rem; }
 .head h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); }
 .trust { display: grid; gap: 1rem; list-style: none; margin: 0; padding: 0; }
-.trust li { display: grid; gap: 1rem; align-content: start; padding: 1.75rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
-.trust li p { margin: 0; line-height: 2; }
-.trustIcon { display: grid; place-items: center; inline-size: 3rem; block-size: 3rem; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary); --icon-size: 1.4rem; }
+.trust li { display: grid; gap: 1rem; align-content: start; padding: clamp(1.75rem, 3vw, 2.75rem); border-radius: 1.75rem; background: radial-gradient(circle at 100% 0, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 55%), linear-gradient(150deg, var(--color-primary), var(--color-primary-active)); color: var(--color-primary-contrast); }
+.trust :global(.ui-prose), .trust :global(.ui-prose) :is(a, strong) { color: inherit; }
+.trust li p { margin: 0; line-height: 2; font-size: clamp(1rem, 1.3vw, 1.15rem); }
+.trustIcon { display: grid; place-items: center; inline-size: 3.5rem; block-size: 3.5rem; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-contrast); --icon-size: 1.6rem; }
 @media (min-width: 900px) { .trust { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Three promises are dealt from one deck as they scroll in. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .section { view-timeline: --promises; }
+    .trust li:nth-child(2) { position: relative; z-index: 1; }
+    .trust li:first-child:nth-last-child(3), .trust li:nth-child(3):last-child {
+      animation: deal linear both;
+      animation-timeline: --promises;
+      animation-range: entry 30% cover 45%;
+    }
+    .trust li:first-child { --from: -100%; --tilt: 7deg; }
+    .trust li:nth-child(3) { --from: 100%; --tilt: -7deg; }
+    @keyframes deal { from { translate: var(--from) 2rem; rotate: var(--tilt); } to { translate: 0 0; rotate: 0deg; } }
+  }
+}

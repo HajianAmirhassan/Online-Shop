@@ -46,7 +46,7 @@ export interface HeroSlide {
   overlay: HeroOverlay;
 }
 
-export type ProductRowSource = 'newest' | 'discounted' | 'category' | 'handpicked';
+export type ProductRowSource = 'newest' | 'bestSelling' | 'discounted' | 'category' | 'handpicked';
 
 export type HomeBlock =
   | { id: string; type: 'hero'; data: { autoplaySeconds: number; transition: HeroTransition; autoFill: boolean; maxSlides: number; slides: HeroSlide[] } }
@@ -54,7 +54,7 @@ export type HomeBlock =
   | {
       id: string;
       type: 'productRow';
-      data: { title: string; source: ProductRowSource; limit: number; categorySlug: string | null; productSlugs: string[]; viewAllHref: string | null; requireImage?: boolean };
+      data: SiteSchedule & { title: string; source: ProductRowSource; limit: number; categorySlug: string | null; productSlugs: string[]; viewAllHref: string | null; requireImage?: boolean };
     }
   | { id: string; type: 'text'; data: { heading: string; body: string } }
   | { id: string; type: 'banner'; data: SiteSchedule & { image: SiteImage; alt: string; link: string | null; height: 'sm' | 'md' | 'lg'; title: string; text: string; linkLabel: string } }
@@ -273,7 +273,7 @@ function parseBlock(raw: unknown): HomeBlock | null {
       return items.length > 0 ? { id, type: 'categoryTiles', data: { items, title: text(data.title, 80) ?? '' } } : null;
     }
     case 'productRow': {
-      const source = (['newest', 'discounted', 'category', 'handpicked'] as const).find((s) => s === data.source);
+      const source = (['newest', 'bestSelling', 'discounted', 'category', 'handpicked'] as const).find((s) => s === data.source);
       if (!source) return null;
       const slugs = list(data.productSlugs, 12).filter((s): s is string => typeof s === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(s));
       const categorySlug = typeof data.categorySlug === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(data.categorySlug) ? data.categorySlug : null;
@@ -282,7 +282,7 @@ function parseBlock(raw: unknown): HomeBlock | null {
       return {
         id,
         type: 'productRow',
-        data: { title: text(data.title, 60) ?? '', source, limit: int(data.limit, 4, 12) ?? 8, categorySlug, productSlugs: slugs, viewAllHref: link(data.viewAllHref), requireImage: data.requireImage === true },
+        data: { title: text(data.title, 60) ?? '', source, limit: int(data.limit, 4, 12) ?? 8, categorySlug, productSlugs: slugs, viewAllHref: link(data.viewAllHref), requireImage: data.requireImage === true, ...readSiteSchedule(data) },
       };
     }
     case 'text': {

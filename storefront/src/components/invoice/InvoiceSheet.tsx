@@ -1,6 +1,9 @@
+import Image from 'next/image';
 import { printMessages as p } from '@/lib/admin/print-messages';
 import { formatDigits, formatJalaliDate, formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
+import { numberToWords } from '@/lib/number-words';
+import type { SiteLogo } from '@/lib/site-config';
 import type { OrderDto } from '@/lib/store-types';
 import styles from './invoice.module.css';
 
@@ -11,6 +14,9 @@ export interface Seller {
   name: string;
   phone?: string;
   address?: string;
+  /** Legal lines (national id, economic code…), one per line; invoice only. */
+  details?: string | null;
+  logo?: SiteLogo | null;
 }
 
 /**
@@ -29,8 +35,11 @@ export function InvoiceSheet({ order, seller, kind, size }: { order: OrderDto; s
 
   return (
     <article className={`${styles.sheet} ${styles[size]}`}>
+      {order.status === 'cancelled' && <p className={styles.cancelled}>{p.cancelled}</p>}
       <header className={styles.head}>
-        <div>
+        {/* Decorative: the seller's name is printed next to it. Eager, so it is there when the print dialog opens. */}
+        {seller.logo && <Image className={styles.logo} src={seller.logo.url} alt="" width={seller.logo.width} height={seller.logo.height} sizes="384px" quality={90} priority />}
+        <div className={styles.title}>
           <h1>{slip ? p.packingTitle : p.invoiceTitle}</h1>
           <ul className={styles.meta}>
             <li>
@@ -55,6 +64,7 @@ export function InvoiceSheet({ order, seller, kind, size }: { order: OrderDto; s
               {seller.address}
             </>
           )}
+          {!slip && seller.details && <span className={styles.details}>{seller.details}</span>}
         </p>
       </header>
 
@@ -153,9 +163,33 @@ export function InvoiceSheet({ order, seller, kind, size }: { order: OrderDto; s
             </div>
           </div>
           <p>
+            {p.amountInWords}: <strong>{numberToWords(order.total)} {messages.currencyUnit}</strong>
+          </p>
+          <p>
+            {p.itemsCount}: {formatNumber(units)}
+          </p>
+          <p>
             {p.payment}: {messages.methods[order.paymentMethod]} — {p.paymentStatus}: {messages.paymentStatuses[order.paymentStatus]}
           </p>
+          {order.transferReference && (
+            <p>
+              {messages.transferTracking}: <span className={styles.ltr}>{order.transferReference.tracking}</span>
+            </p>
+          )}
+          {order.shipment && (
+            <p>
+              {messages.shippingCarrier}: {order.shipment.carrier} — {messages.shippingTrackingNumber}: <span className={styles.ltr}>{order.shipment.trackingNumber}</span>
+            </p>
+          )}
           <p>{p.currency}</p>
+          <div className={styles.signatures}>
+            {[p.sellerSign, p.buyerSign].map((label) => (
+              <div key={label}>
+                <strong>{label}</strong>
+                <span>{p.signDate}:</span>
+              </div>
+            ))}
+          </div>
           <p className={styles.foot}>{p.thanks}</p>
         </>
       )}

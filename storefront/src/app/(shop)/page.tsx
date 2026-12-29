@@ -40,7 +40,7 @@ export default async function HomePage() {
   if (home.configured) {
     const preview = await getPreviewConfig();
     const now = Date.now();
-    const blocks = preview ? home.blocks : home.blocks.filter((block) => block.type !== 'banner' || isWithinSiteSchedule(block.data, now));
+    const blocks = preview ? home.blocks : home.blocks.filter((block) => (block.type !== 'banner' && block.type !== 'productRow') || isWithinSiteSchedule(block.data, now));
     return (
       <HomeExperience showBackTop={blocks.length > 0}>
         <span id="home-start" />
@@ -58,7 +58,7 @@ export default async function HomePage() {
       <span id="home-start" />
       <h1 className="ui-visually-hidden">{seo.siteName}</h1>
       <HomeJsonLd name={seo.siteName} />
-      <div data-home-block data-home-hero>
+      <div data-home-block data-home-hero="first">
         <HeroSlider slides={heroSlides([], categories)} autoplaySeconds={0} transition="fade" categoryHref={categories.length ? '#home-categories' : undefined} />
       </div>
       {(categories.length > 0 || (newest && newest.items.length > 0)) && (

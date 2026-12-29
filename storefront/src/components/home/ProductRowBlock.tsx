@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
-import { ProductCard, ProductCardsSkeleton, type ProductCardModel } from '@/components/ProductCard';
+import { ProductCard, ProductCardSkeleton, ProductCardsSkeleton, type ProductCardModel } from '@/components/ProductCard';
 import { getProduct, getProducts } from '@/lib/catalog';
-import { cardFromDetail, rowQuery, rowTitle } from '@/lib/home-products';
+import { cardFromDetail, isCampaignRow, isSliderRow, rowQuery, rowTitle } from '@/lib/home-products';
 import { messages } from '@/lib/messages';
 import type { HomeBlock } from '@/lib/site-config';
+import { Countdown } from './Countdown';
+import { ProductSlider } from './ProductSlider';
 import styles from './ProductRowBlock.module.css';
 
 type Data = Extract<HomeBlock, { type: 'productRow' }>['data'];
@@ -33,37 +35,39 @@ export async function ProductRowBlock({ data, headingId, firstRow }: { data: Dat
   const products = await loadProducts(data);
   if (products.length === 0) return null;
 
+  const cards = products.map((product, i) => (
+    <ProductCard key={product.slug} product={product} priority={firstRow && i < 4} imageSizes={IMAGE_SIZES} />
+  ));
   return (
-    <section className="ui-container ui-section" aria-labelledby={headingId}>
+    <section className={`ui-container ui-section ${isCampaignRow(data) ? styles.campaign : ''}`} aria-labelledby={headingId}>
       <div className={styles.head}>
         <h2 id={headingId} className="ui-heading-3">
           {rowTitle(data)}
         </h2>
+        {data.endsAt && <Countdown endsAt={data.endsAt} />}
         {data.viewAllHref && (
           <Link className={styles.all} href={data.viewAllHref}>
             {messages.viewAll}<span className="ui-visually-hidden"> {rowTitle(data)}</span><Icon name="chevron-end" />
           </Link>
         )}
       </div>
-      <div className="ui-product-grid">
-        {products.map((product, i) => (
-          <ProductCard key={product.slug} product={product} priority={firstRow && i < 4} imageSizes={IMAGE_SIZES} />
-        ))}
-      </div>
+      {isSliderRow(data) ? <ProductSlider labelledBy={headingId}>{cards}</ProductSlider> : <div className="ui-product-grid">{cards}</div>}
     </section>
   );
 }
 
 export function ProductRowSkeleton({ data, headingId }: { data: Data; headingId: string }) {
   return (
-    <section className="ui-container ui-section" aria-labelledby={`${headingId}-loading`} aria-busy="true">
+    <section className={`ui-container ui-section ${isCampaignRow(data) ? styles.campaign : ''}`} aria-labelledby={`${headingId}-loading`} aria-busy="true">
       <div className={styles.head}>
         <h2 id={`${headingId}-loading`} className="ui-heading-3">
           {rowTitle(data)}
         </h2>
         {data.viewAllHref && <span className={styles.all} aria-hidden="true">{messages.viewAll}<Icon name="chevron-end" /></span>}
       </div>
-      <ProductCardsSkeleton count={data.limit} />
+      {isSliderRow(data)
+        ? <ProductSlider labelledBy={`${headingId}-loading`}>{Array.from({ length: data.limit }, (_, i) => <ProductCardSkeleton key={i} />)}</ProductSlider>
+        : <ProductCardsSkeleton count={data.limit} />}
     </section>
   );
 }

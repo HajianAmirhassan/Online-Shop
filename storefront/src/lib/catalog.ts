@@ -191,6 +191,8 @@ export interface ProductQuery {
   inStock?: boolean;
   /** Only products with a discounted variant (API `discounted=true`). */
   discounted?: boolean;
+  /** Order of a home-page row; a listing page uses `listing.sort`. */
+  sort?: 'best-selling' | 'discount';
   /** Category-page filters and sort (see ./listing). */
   listing?: ListingState;
 }
@@ -198,7 +200,7 @@ export interface ProductQuery {
 /** The API's q limit; longer input is cut rather than turned into an error page. */
 export const Q_MAX_LENGTH = 100;
 
-export function productListPath({ category, q, page = 1, pageSize = PAGE_SIZE, inStock, discounted, listing }: ProductQuery): string {
+export function productListPath({ category, q, page = 1, pageSize = PAGE_SIZE, inStock, discounted, sort, listing }: ProductQuery): string {
   const params = new URLSearchParams();
   if (category) params.set('category', category);
   const query = q?.trim().slice(0, Q_MAX_LENGTH);
@@ -211,7 +213,8 @@ export function productListPath({ category, q, page = 1, pageSize = PAGE_SIZE, i
   if (listing?.maxPrice != null) params.set('maxPrice', String(listing.maxPrice));
   if (inStock || listing?.inStock) params.set('inStock', 'true');
   if (discounted) params.set('discounted', 'true');
-  if (listing?.sort) params.set('sort', listing.sort);
+  const order = listing?.sort ?? sort;
+  if (order) params.set('sort', order);
   const pageNumber = listing?.page ?? page;
   if (pageNumber > 1) params.set('page', String(pageNumber));
   params.set('pageSize', String(pageSize));

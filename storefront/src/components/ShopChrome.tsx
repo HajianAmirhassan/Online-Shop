@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { Analytics } from '@/components/Analytics';
 import { COMPARE_COOKIE, parseCompare } from '@/lib/compare';
+import { WISHLIST_COOKIE, parseWishlist } from '@/lib/wishlist';
 import { JsonLd } from '@/components/JsonLd';
 import { PreviewBanner } from '@/components/PreviewBanner';
 import { SiteFooter, type FooterGroup } from '@/components/SiteFooter';
@@ -44,6 +45,7 @@ export async function ShopChrome({ children }: { children: ReactNode }) {
   const sameAs = [...social.map((s) => s.href), ...(instagram ? [`https://www.instagram.com/${instagram}/`] : [])];
   const announcement = chrome.announcement;
   const compareCount = parseCompare((await cookies()).get(COMPARE_COOKIE)?.value).length;
+  const wishlistCount = parseWishlist((await cookies()).get(WISHLIST_COOKIE)?.value).length;
   const showAnnouncement = announcement.enabled && (preview || (
     isWithinSiteSchedule(announcement, Date.now()) &&
     !isAnnouncementDismissed((await cookies()).get(ANNOUNCEMENT_COOKIE)?.value, announcement.text)
@@ -56,12 +58,13 @@ export async function ShopChrome({ children }: { children: ReactNode }) {
       {/* Analytics: only with a configured id, never in a draft preview, started after the first interaction or idle time. */}
       {seo.ga4Id && !preview && <Analytics id={seo.ga4Id} />}
       {showAnnouncement && <AnnouncementBar text={announcement.text} href={announcement.link} style={announcement.style} dismissible={announcement.dismissible} />}
-      <SiteHeader brandName={seo.siteName} logo={theme.logo} menu={buildMenu(chrome.headerMenu, categories)} cartCount={cartCount} compareCount={compareCount} />
+      <SiteHeader brandName={seo.siteName} logo={theme.logo} menu={buildMenu(chrome.headerMenu, categories)} cartCount={cartCount} compareCount={compareCount} wishlistCount={wishlistCount} />
       <main id="main" tabIndex={-1}>
         {children}
       </main>
       <SiteFooter
         brandName={seo.siteName}
+        logo={theme.logo}
         about={chrome.footer.about}
         groups={groups}
         phone={info?.storePhone || undefined}

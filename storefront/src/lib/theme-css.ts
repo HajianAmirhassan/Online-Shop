@@ -16,14 +16,14 @@ export interface ThemeValues extends ThemeColors {
   radius: RadiusId;
 }
 
-/** Today's look: the semantic tokens of styles/tokens.css (purple brand on neutral grey), used whenever no theme is available. */
+/** Today's look: the semantic tokens of styles/tokens.css (aubergine and amber on warm ivory), used whenever no theme is available. */
 export const DEFAULT_THEME: ThemeValues = {
-  primary: '#5b0057',
-  secondary: '#76007c',
-  accent: '#d8c831',
+  primary: '#4a1d5c',
+  secondary: '#7a3b94',
+  accent: '#f4b740',
   background: '#ffffff',
-  surface: '#f2f2f2',
-  text: '#1a1a1a',
+  surface: '#f7f3ee',
+  text: '#211827',
   success: '#067647',
   warning: '#9a3f00',
   danger: '#b42318',

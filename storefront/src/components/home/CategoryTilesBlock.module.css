@@ -96,3 +96,131 @@
     gap: var(--space-4);
   }
 }
+
+.ribbon { display: none; }
+.stage { padding-block: clamp(2rem, 5vw, 4.5rem); }
+/*
+ * The scene: the stage stays on screen while the page scrolls, and the row of photos travels sideways with the scroll.
+ * Without scroll-driven animations, with reduced motion or on a very low screen the plain grid above is shown.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+    .scene {
+      view-timeline: --categories;
+      overflow-x: clip;
+      background: var(--home-night);
+      color: var(--color-primary-contrast);
+    }
+    /* Pinned distance: 45svh for every photo. */
+    .scene::after { content: ''; display: block; block-size: calc(var(--count) * 45svh); }
+    .stage {
+      position: sticky;
+      inset-block-start: 0;
+      container-type: inline-size;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: clamp(0.75rem, 2.5svh, 1.5rem);
+      block-size: 100svh;
+      max-inline-size: none;
+      padding: 8.25rem 0 clamp(1rem, 4svh, 2.5rem);
+      overflow: clip;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: clamp(1rem, 4vw, 3rem);
+      padding-inline: max(var(--gutter), (100cqi - var(--container-max)) / 2 + var(--gutter));
+    }
+    .bar::after {
+      content: '';
+      flex: 1;
+      block-size: 2px;
+      border-radius: var(--radius-full);
+      background: linear-gradient(var(--color-accent), var(--color-accent)) right / 0% 100% no-repeat, color-mix(in srgb, currentcolor 22%, transparent); /* rtl-ok */
+      animation: bar-fill linear both;
+      animation-timeline: --categories;
+      animation-range: contain;
+    }
+    .scene .tiles {
+      display: flex;
+      inline-size: max-content;
+      gap: clamp(0.75rem, 2vw, 1.75rem);
+      margin: 0;
+      padding-inline: max(var(--gutter), (100cqi - var(--container-max)) / 2 + var(--gutter));
+      counter-reset: tile;
+      animation: travel linear both;
+      animation-timeline: --categories;
+      animation-range: contain;
+    }
+    /* A keyboard user moves between the photos with Tab: the row then scrolls normally, so the focused one is always visible. */
+    .stage:has(:focus-visible) { overflow-x: auto; }
+    .stage:has(:focus-visible) .tiles { animation: none; }
+    .scene .tiles > li { inline-size: min(78cqi, 56rem); counter-increment: tile; }
+    .scene .tile {
+      position: relative;
+      display: block;
+      block-size: 100%;
+      border: 0;
+      border-radius: clamp(1.25rem, 3vw, 2.25rem);
+      background: var(--color-primary);
+      color: #fff;
+    }
+    .scene .tiles > li:nth-child(n) .media { position: absolute; inset: 0; aspect-ratio: auto; background: none; }
+    .scene .media::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgb(12 5 16 / 0.86), rgb(12 5 16 / 0.3) 45%, transparent 70%);
+    }
+    .scene .image {
+      animation: pan linear both;
+      animation-timeline: --categories;
+      animation-range: cover;
+    }
+    .scene .label {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
+      padding: clamp(1.25rem, 4cqi, 3rem);
+      font-size: clamp(2rem, 6cqi, 4.5rem);
+      line-height: 1.3;
+    }
+    .scene .label::before {
+      content: counter(tile, persian) / '';
+      position: absolute;
+      inset-block-end: 100%;
+      font-size: 1.25rem;
+      color: var(--color-accent);
+    }
+    .scene .arrow {
+      inline-size: clamp(3rem, 6cqi, 4.5rem);
+      background: var(--color-accent);
+      color: var(--color-accent-contrast);
+      --icon-size: 1.25rem;
+      transition: translate var(--duration-slow) var(--ease-out);
+    }
+    .scene .tile:hover .arrow { translate: -0.5rem 0; }
+    .ribbon {
+      display: flex;
+      gap: 0.35em;
+      inline-size: max-content;
+      margin: 0;
+      padding-block: 0.35em 0;
+      background: var(--home-night); /* repeated here for contrast checkers: the line is wider than the section */
+      font-size: clamp(4.5rem, 15vw, 13rem);
+      font-weight: 800;
+      line-height: 1.35;
+      white-space: nowrap;
+      animation: ribbon linear both;
+      animation-timeline: view();
+    }
+    .ribbon span { color: color-mix(in srgb, var(--color-primary-contrast) 15%, var(--home-night)); }
+    .ribbon span:nth-child(odd) { color: var(--color-accent); }
+
+    @keyframes travel { to { translate: max(0px, 100% - 100cqi) 0; } }
+    @keyframes bar-fill { to { background-size: 100% 100%, auto; } }
+    /* The zoom always covers what the pan uncovers. */
+    @keyframes pan { from { scale: 1.24; translate: 9% 0; } to { scale: 1.24; translate: -9% 0; } }
+    @keyframes ribbon { from { translate: -6vw 0; } to { translate: 38vw 0; } }
+  }
+}

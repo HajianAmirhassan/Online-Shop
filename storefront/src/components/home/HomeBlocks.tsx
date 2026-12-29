@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import type { HomeBlock } from '@/lib/site-config';
 import { BannerBlock } from './BannerBlock';
 import { BlogPostsBlock } from './BlogPostsBlock';
-import { CategoryTilesBlock, CategoryTilesSkeleton } from './CategoryTilesBlock';
+import { CategoryTilesBlock, CategoryTilesSkeleton, isScene } from './CategoryTilesBlock';
 import { FeaturesBlock } from './FeaturesBlock';
 import { HeroBlock } from './HeroBlock';
 import { ProductRowBlock, ProductRowSkeleton } from './ProductRowBlock';
@@ -14,7 +14,7 @@ export function HomeBlocks({ blocks }: { blocks: readonly HomeBlock[] }) {
   const categories = blocks.find((block) => block.type === 'categoryTiles' && block.data.items.length > 0);
   return (
     <>
-      {homeLayout(blocks).map(({ block, tint, firstProductRow, cinematic }) => {
+      {homeLayout(blocks).map(({ block, tint, firstProductRow, cinematic }, index) => {
         const headingId = `block-${block.id}`;
         const content = (() => {
           switch (block.type) {
@@ -48,9 +48,10 @@ export function HomeBlocks({ blocks }: { blocks: readonly HomeBlock[] }) {
             id={block === categories ? 'home-categories' : undefined}
             tabIndex={block === categories ? -1 : undefined}
             data-home-block
+            data-home-dark={cinematic || (block.type === 'categoryTiles' && isScene(block.data)) ? '' : undefined}
             data-home-scene={cinematic ? '' : undefined}
             data-home-products={block.type === 'productRow' ? '' : undefined}
-            data-home-hero={block.type === 'hero' ? '' : undefined}
+            data-home-hero={block.type === 'hero' ? (index === 0 ? 'first' : '') : undefined}
             className={tint ? 'ui-tint' : undefined}
           >
             {content}

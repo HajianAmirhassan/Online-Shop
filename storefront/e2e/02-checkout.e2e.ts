@@ -135,7 +135,7 @@ test.describe('checkout without JavaScript', () => {
     try {
       await login(staff);
       await staff.goto(`/admin/orders?q=${mobile}`);
-      await staff.getByRole('row').filter({ hasText: mobile }).getByRole('link').click();
+      await staff.getByRole('row').filter({ hasText: mobile }).getByRole('link').first().click();
       await staff.getByRole('button', { name: 'لغو سفارش', exact: true }).click();
       const dialog = staff.getByRole('dialog');
       await dialog.getByRole('button', { name: 'لغو سفارش را تأیید می‌کنم' }).click();

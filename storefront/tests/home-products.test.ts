@@ -1,22 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import type { ProductDetailDto } from '../src/lib/catalog';
 import { productListPath } from '../src/lib/catalog';
-import { cardFromDetail, rowQuery, rowTitle } from '../src/lib/home-products';
+import { countdownParts } from '../src/lib/countdown';
+import { cardFromDetail, isCampaignRow, isSliderRow, rowQuery, rowTitle } from '../src/lib/home-products';
 
-const row = (source: 'newest' | 'discounted' | 'category' | 'handpicked', extra = {}) => ({ title: '', source, limit: 8, categorySlug: null, productSlugs: [], viewAllHref: null, ...extra });
+const row = (source: 'newest' | 'bestSelling' | 'discounted' | 'category' | 'handpicked', extra = {}) => ({ title: '', source, limit: 8, categorySlug: null, productSlugs: [], viewAllHref: null, ...extra });
 
 describe('rowQuery', () => {
   it('maps every source to a catalog query', () => {
     expect(rowQuery(row('newest'))).toEqual({ inStock: true, pageSize: 8 });
-    expect(rowQuery(row('discounted'))).toEqual({ inStock: true, discounted: true, pageSize: 8 });
+    expect(rowQuery(row('discounted'))).toEqual({ inStock: true, discounted: true, sort: 'discount', pageSize: 8 });
+    expect(rowQuery(row('bestSelling'))).toEqual({ inStock: true, sort: 'best-selling', pageSize: 8 });
     expect(rowQuery(row('category', { categorySlug: 'lamps', limit: 4 }))).toEqual({ category: 'lamps', pageSize: 4 });
     expect(rowQuery(row('category'))).toBeNull();
     expect(rowQuery(row('handpicked', { productSlugs: ['a'] }))).toBeNull();
   });
 
   it('sends the discounted filter to the API', () => {
-    expect(productListPath(rowQuery(row('discounted'))!)).toContain('discounted=true');
+    expect(productListPath(rowQuery(row('discounted'))!)).toContain('discounted=true&sort=discount');
+    expect(productListPath(rowQuery(row('bestSelling'))!)).toContain('sort=best-selling');
     expect(productListPath({ pageSize: 8 })).not.toContain('discounted');
+  });
+
+  it('slides best sellers, discounts and campaigns; other rows stay a grid', () => {
+    expect([row('bestSelling'), row('discounted'), row('newest'), row('category')].map(isSliderRow)).toEqual([true, true, false, false]);
+    const campaign = row('handpicked', { productSlugs: ['a'], endsAt: '2027-01-05T11:00:00+03:30' });
+    expect([isCampaignRow(campaign), isSliderRow(campaign), isCampaignRow(row('discounted'))]).toEqual([true, true, false]);
+  });
+
+  it('splits the time left and stops at zero', () => {
+    expect(countdownParts(((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000 + 999)).toEqual([2, 3, 4, 5]);
+    expect(countdownParts(-1)).toEqual([0, 0, 0, 0]);
   });
 
   it('never leaves a row without a heading', () => {

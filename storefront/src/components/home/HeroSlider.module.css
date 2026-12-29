@@ -1,22 +1,20 @@
 .hero {
-  inline-size: calc(100% - 2 * var(--gutter));
-  box-shadow: 0 22px 60px -32px color-mix(in srgb, var(--color-primary) 52%, transparent);
   position: relative;
-  max-inline-size: calc(var(--container-max) - 2 * var(--gutter));
-  margin-inline: auto;
   overflow: hidden;
-  border-radius: clamp(1.25rem, 3vw, 2rem);
+  border-end-start-radius: clamp(1.5rem, 4vw, 3rem);
+  border-end-end-radius: clamp(1.5rem, 4vw, 3rem);
   background: var(--color-primary);
   color: var(--color-primary-contrast);
   isolation: isolate;
-  --hero-duration: 700ms;
+  --hero-duration: 1100ms;
+  --hero-ease: cubic-bezier(.65, .05, .2, 1);
 }
 .viewport {
   position: relative;
   overflow: hidden;
 }
 .viewport:has(.withImage) {
-  min-block-size: clamp(20rem, 48svh, 28rem);
+  min-block-size: clamp(27rem, 76svh, 40rem);
 }
 .viewport:not(:has(.withImage)) {
   min-block-size: 20rem;
@@ -29,7 +27,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translate3d(calc(var(--side) * 100%), 0, 0);
-  transition: opacity var(--hero-duration) cubic-bezier(.22, .61, .36, 1), transform var(--hero-duration) cubic-bezier(.22, .61, .36, 1);
+  transition: opacity var(--hero-duration) var(--hero-ease), transform var(--hero-duration) var(--hero-ease);
   touch-action: pan-y;
 }
 .slide.active {
@@ -59,8 +57,11 @@
 .tZoom .slide.outgoing {
   transform: scale(.96);
 }
+/* The next photo slides over the old one, which drifts away more slowly underneath. */
 .tSlide .slide.outgoing {
-  opacity: .8;
+  z-index: 0;
+  opacity: 1;
+  transform: translate3d(calc(var(--side) * 30%), 0, 0);
 }
 .textOnly {
   align-items: center;
@@ -119,11 +120,23 @@
 .image {
   object-fit: cover;
 }
+/* The photo settles back slowly while its slide shows; the outgoing slide keeps the same animation so it never jumps.
+   Five seconds at most: longer automatic motion would need its own pause button (WCAG 2.2.2). */
+.slide:is(.active, .outgoing) .image { animation: hero-zoom-out 5s cubic-bezier(.22, .61, .36, 1) both; }
+@keyframes hero-zoom-out { from { transform: scale(1.18); } to { transform: scale(1); } }
 .imageFrame {
   position: absolute;
   inset: 0;
   overflow: hidden;
   transition: transform var(--hero-duration) cubic-bezier(.22, .61, .36, 1);
+}
+/* Keeps the transparent header readable over a bright photo. */
+.imageFrame::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 14rem;
+  background: linear-gradient(rgb(18 11 21 / 0.78), rgb(18 11 21 / 0.45) 55%, transparent);
 }
 /* Overlay strength (HeroSlide.overlay): a dark gradient behind the caption so its white text stays readable. */
 .overlayLight::after,
@@ -158,10 +171,10 @@
   justify-items: start;
 }
 /* After a slide change the caption lines enter one after another. */
-.captionEnter > * { animation: caption-enter 320ms var(--ease-out) backwards; }
-.captionEnter > :nth-child(2) { animation-delay: 55ms; }
-.captionEnter > :nth-child(3) { animation-delay: 110ms; }
-@keyframes caption-enter { from { opacity: 0; transform: translateY(12px); } }
+.captionEnter > * { animation: caption-enter 800ms var(--ease-out) 350ms backwards; }
+.captionEnter > :nth-child(2) { animation-delay: 470ms; }
+.captionEnter > :nth-child(3) { animation-delay: 590ms; }
+@keyframes caption-enter { from { opacity: 0; transform: translateY(2.25rem); } }
 .title {
   margin: 0;
   font-size: clamp(1.9rem, 4.7vw, 4.25rem);
@@ -204,19 +217,15 @@
   min-block-size: 3rem;
   padding-inline: var(--space-6);
   border-radius: var(--radius-full);
-  background: var(--color-primary-contrast);
-  color: var(--color-primary);
-  font-weight: var(--font-weight-medium);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
   box-shadow: var(--shadow-md);
   transition: transform var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
-.withImage .cta {
-  background: #ffffff;
-  color: #1a1a1a;
-}
 .cta:hover {
-  color: var(--color-primary);
+  color: var(--color-accent-contrast);
   text-decoration: none;
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
@@ -234,8 +243,8 @@
 }
 .controls {
   position: absolute;
-  inset-inline-end: clamp(1rem, 3vw, 2rem);
-  inset-block-end: clamp(1rem, 3vw, 2rem);
+  inset-inline-end: max(var(--gutter), calc((100% - var(--container-max)) / 2 + var(--gutter)));
+  inset-block-end: clamp(1.25rem, 3vw, 2.5rem);
   display: flex;
   align-items: center;
   padding: var(--space-1);
@@ -278,10 +287,18 @@
   border-radius: var(--radius-full);
   background: rgb(255 255 255 / 0.62);
 }
+.dot::before { transition: inline-size var(--duration-slow) var(--ease-out), background var(--duration-slow); }
+.dot[aria-current='true'] { padding-inline: 0.4rem; }
 .dot[aria-current='true']::before {
-  inline-size: 1.15rem;
+  inline-size: 2.5rem;
   background: #ffffff;
 }
+/* While the slider runs, the current mark fills up until the next change. */
+.hero[data-running] .dot[aria-current='true']::before {
+  background: linear-gradient(var(--color-accent) 0 0) right / 100% 100% no-repeat rgb(255 255 255 / 0.4);
+  animation: hero-progress var(--hero-autoplay) linear backwards;
+}
+@keyframes hero-progress { from { background-size: 0 100%; } }
 .arrow::before {
   content: '';
   inline-size: 0.6rem;
@@ -340,7 +357,7 @@
 }
 @media (min-width: 768px) {
   .viewport:has(.withImage) {
-    min-block-size: clamp(33rem, 63svh, 43rem);
+    min-block-size: clamp(34rem, 88svh, 52rem);
   }
   .withImage {
     align-items: center;
@@ -358,7 +375,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero { --hero-duration: 0ms; }
-  .captionEnter > * { animation: none; }
+  .captionEnter > *, .slide:is(.active, .outgoing) .image { animation: none; }
   .cta, .ctaArrow { transition: none; }
   .cta:hover, .cta:hover .ctaArrow { transform: none; }
 }

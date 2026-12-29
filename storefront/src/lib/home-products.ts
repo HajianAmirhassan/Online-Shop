@@ -11,8 +11,10 @@ export function rowQuery(data: ProductRowData): ProductQuery | null {
   switch (data.source) {
     case 'newest':
       return { inStock: true, pageSize };
+    case 'bestSelling':
+      return { inStock: true, sort: 'best-selling', pageSize };
     case 'discounted':
-      return { inStock: true, discounted: true, pageSize };
+      return { inStock: true, discounted: true, sort: 'discount', pageSize };
     case 'category':
       return data.categorySlug ? { category: data.categorySlug, pageSize } : null;
     case 'handpicked':
@@ -20,12 +22,20 @@ export function rowQuery(data: ProductRowData): ProductQuery | null {
   }
 }
 
+/** Best sellers, discounts and dated campaigns slide sideways; every other row stays a grid. */
+export const isSliderRow = (data: ProductRowData) => data.source === 'bestSelling' || data.source === 'discounted' || isCampaignRow(data);
+
+/** A row with an end date is a campaign: it gets its own panel and a countdown. */
+export const isCampaignRow = (data: ProductRowData) => Boolean(data.endsAt);
+
 /** A row without a title still gets a heading (headings are never empty). */
 export function rowTitle(data: ProductRowData): string {
   if (data.title) return data.title;
   switch (data.source) {
     case 'newest':
       return messages.newestProducts;
+    case 'bestSelling':
+      return messages.bestSellingProducts;
     case 'discounted':
       return messages.discountedProducts;
     case 'handpicked':

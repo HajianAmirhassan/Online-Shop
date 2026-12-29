@@ -75,6 +75,43 @@
   margin-block-end: 0.75rem;
 }
 
+/* The logo is made for the header, so it keeps the header's colour behind it: light lettering would vanish on white paper. */
+.logo {
+  box-sizing: border-box;
+  padding: 2mm 3mm;
+  border-radius: 1.5mm;
+  background: var(--color-primary);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 48mm;
+  max-block-size: 20mm;
+  align-self: center;
+}
+
+.a5 .logo {
+  max-inline-size: 34mm;
+  max-block-size: 13mm;
+}
+
+.title {
+  flex: 1;
+}
+
+.details {
+  display: block;
+  white-space: pre-line;
+}
+
+.cancelled {
+  margin: 0 0 0.75rem;
+  border: 2px solid #000;
+  padding: 0.25rem 0.75rem;
+  text-align: center;
+  font-weight: bold;
+}
+
 .head h1 {
   margin: 0;
   font-size: 1.6em;
@@ -176,10 +213,43 @@
   vertical-align: middle;
 }
 
+.sheet > p:not(.foot, .cancelled) {
+  margin-block: 0 0.25rem;
+}
+
+/* Room for a real stamp (about 3 cm) and a pen signature; the two boxes never split over two pages. */
+.signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-block-start: 0.75rem;
+  break-inside: avoid;
+}
+
+.signatures div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-block-size: 34mm;
+  border: 1px solid #000;
+  padding: 0.5rem 0.75rem;
+}
+
+.a5 .signatures div {
+  min-block-size: 28mm;
+}
+
 .foot {
   margin-block-start: 1rem;
   text-align: center;
   font-size: 0.9em;
+}
+
+/* A phone is narrower than the paper: the sheet scrolls inside the desk instead of stretching the page. Never when printing. */
+@media screen {
+  .desk {
+    overflow-x: auto;
+  }
 }
 
 @media print {

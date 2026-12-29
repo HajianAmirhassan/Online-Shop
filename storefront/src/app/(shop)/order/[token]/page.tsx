@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Alert } from '@/components/Alert';
+import { ButtonLink } from '@/components/Button';
+import { Icon } from '@/components/Icon';
 import { formatJalaliDate, formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import { getOrder } from '@/lib/store';
@@ -36,7 +37,10 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
 
       {/* The invoice carries the same token, so the customer can print or save it without an account. */}
       <p>
-        <Link href={`/order/${token}/invoice`}>{messages.viewInvoice}</Link>
+        <ButtonLink href={`/order/${token}/invoice`} variant="secondary">
+          <Icon name="printer" />
+          {messages.viewInvoice}
+        </ButtonLink>
       </p>
 
       <div className={styles.layout}>

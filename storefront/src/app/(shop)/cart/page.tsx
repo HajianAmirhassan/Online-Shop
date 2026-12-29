@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Alert } from '@/components/Alert';
 import { ButtonLink } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { RecentlyViewed } from '@/components/RecentlyViewed';
 import { Form, SubmitButton, TextField } from '@/components/form';
 import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
@@ -168,6 +170,9 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
           </aside>
         </div>
       )}
+      <Suspense>
+        <RecentlyViewed />
+      </Suspense>
     </div>
   );
 }

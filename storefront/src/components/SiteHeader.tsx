@@ -9,6 +9,7 @@ import { Icon } from './Icon';
 import { formatNumber } from '@/lib/format';
 import { compareMessages } from '@/lib/compare-messages';
 import { messages } from '@/lib/messages';
+import { tf } from '@/lib/i18n/texts';
 import styles from './SiteHeader.module.css';
 
 export interface NavItem {
@@ -37,14 +38,17 @@ interface SiteHeaderProps {
   cartCount?: number;
   /** Products in the comparison list (cookie); the link shows only when there are some. */
   compareCount?: number;
+  /** Saved products (cookie); the link shows only when there are some. */
+  wishlistCount?: number;
 }
 
 /** The page must contain <main id="main" tabIndex={-1}> as the skip-link target. */
-export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, compareCount = 0 }: SiteHeaderProps) {
+export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, compareCount = 0, wishlistCount = 0 }: SiteHeaderProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSub, setOpenSub] = useState<number | null>(null);
   const navRef = useRef<HTMLElement>(null);
+  const hovering = useRef(false);
 
   const cartText = cartCount > 99 ? `${formatNumber(99)}+` : formatNumber(cartCount);
   const cartLabel = cartCount > 0 ? messages.cartWithCount(formatNumber(cartCount)) : messages.cart;
@@ -79,6 +83,17 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
       <li
         key={`${node.label}-${index}`}
         className={styles.hasSub}
+        // A mouse opens the submenu by hovering; touch, pen and keyboard use the button.
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'mouse') return;
+          hovering.current = true;
+          setOpenSub(index);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'mouse') return;
+          hovering.current = false;
+          setOpenSub(null);
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && open) {
             setOpenSub(null);
@@ -100,7 +115,7 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={messages.submenuOf(node.label)}
-          onClick={() => setOpenSub(open ? null : index)}
+          onClick={(event) => setOpenSub(open && !(hovering.current && event.detail > 0) ? null : index)}
         >
           {!node.href && <span>{node.label}</span>}
           <span className={styles.chevron} aria-hidden="true" />
@@ -184,11 +199,9 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
 
         <Link className={styles.brand} href="/">
           {logo ? (
-            <span className={styles.logoPlate}>
-              {/* The logo is served by the media route; a fixed height keeps every aspect ratio safe. It is on every page and
-                  above the fold, so it is preloaded and resized to the 11rem it is shown at (a 300 px PNG becomes a few KB of WebP). */}
-              <Image className={styles.logo} src={logo.url} alt={logo.alt} width={logo.width} height={logo.height} sizes="176px" quality={90} priority />
-            </span>
+            /* The logo is served by the media route; a fixed height keeps every aspect ratio safe. It is on every page and
+               above the fold, so it is preloaded and resized to the 11rem it is shown at (the PNG becomes a few KB of WebP). */
+            <Image className={styles.logo} src={logo.url} alt={logo.alt} width={logo.width} height={logo.height} sizes="176px" quality={90} priority />
           ) : (
             <span>{brandName}</span>
           )}
@@ -197,6 +210,14 @@ export function SiteHeader({ brandName, logo = null, menu = [], cartCount = 0, c
         <SearchBox className={styles.search} />
 
         <div className={styles.actions}>
+          {wishlistCount > 0 && (
+            <Link className={styles.iconBtn} href="/wishlist" aria-label={tf('shop.wishlist.nav-with-count', { count: formatNumber(wishlistCount) })}>
+              <Icon name="heart" />
+              <span className={styles.count} aria-hidden="true">
+                {formatNumber(wishlistCount)}
+              </span>
+            </Link>
+          )}
           {compareCount > 0 && (
             <Link className={styles.iconBtn} href="/compare" aria-label={compareMessages.navWithCount(formatNumber(compareCount))}>
               <Icon name="compare" />

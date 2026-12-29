@@ -120,6 +120,21 @@ textarea {
   transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
+summary {
+  cursor: pointer;
+}
+
+.ui-control::file-selector-button {
+  margin-inline-end: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
 .ui-control::placeholder {
   color: var(--color-text-subtle);
   opacity: 1;

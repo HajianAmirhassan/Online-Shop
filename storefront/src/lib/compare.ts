@@ -1,6 +1,7 @@
 import { formatNumber } from './format';
 import { compareMessages as m } from './compare-messages';
 import { messages } from './messages';
+import { parseSlugList, toggleSlug } from './slug-list';
 import type { ProductDetailDto } from './catalog';
 
 /**
@@ -11,30 +12,11 @@ export const COMPARE_COOKIE = 'compare';
 export const COMPARE_MAX = 4;
 export const COMPARE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/** The slugs in a cookie value: valid, unique, at most four; anything else is ignored. */
-export function parseCompare(value: string | undefined | null): string[] {
-  if (!value) return [];
-  const seen = new Set<string>();
-  for (const part of value.split(',')) {
-    const slug = part.trim();
-    if (slug.length > 0 && slug.length <= 100 && SLUG.test(slug)) seen.add(slug);
-    if (seen.size === COMPARE_MAX) break;
-  }
-  return [...seen];
-}
+export const parseCompare = (value: string | undefined | null) => parseSlugList(value, COMPARE_MAX);
 
 export const serializeCompare = (slugs: readonly string[]) => slugs.join(',');
 
-export type ToggleResult = { slugs: string[]; changed: 'added' | 'removed' | 'full' };
-
-/** Adds the slug, or removes it when it is already there; refuses a fifth product. */
-export function toggleCompare(current: readonly string[], slug: string): ToggleResult {
-  if (current.includes(slug)) return { slugs: current.filter((s) => s !== slug), changed: 'removed' };
-  if (current.length >= COMPARE_MAX) return { slugs: [...current], changed: 'full' };
-  return { slugs: [...current, slug], changed: 'added' };
-}
+export const toggleCompare = (current: readonly string[], slug: string) => toggleSlug(current, slug, COMPARE_MAX);
 
 export interface CompareColumn {
   slug: string;

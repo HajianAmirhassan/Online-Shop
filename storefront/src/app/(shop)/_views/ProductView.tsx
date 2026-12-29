@@ -19,6 +19,9 @@ import type { SearchParams } from '@/lib/paging';
 import { absoluteUrl, entityMetaDescription, pageMetadata, productPageJsonLd, withSeoOverrides, type Availability } from '@/lib/seo';
 import { getEntitySeo } from '@/lib/entity-seo';
 import { CompareButton } from '@/components/CompareButton';
+import { RecentlyViewed } from '@/components/RecentlyViewed';
+import { ShareButton } from '@/components/ShareButton';
+import { WishlistButton } from '@/components/WishlistButton';
 import { ProductAssurances } from '@/components/ProductAssurances';
 import { ReviewStars, ReviewsSection } from '@/components/ReviewsSection';
 import { getProductReviews } from '@/lib/reviews';
@@ -113,6 +116,7 @@ export async function ProductView({ slug, searchParams }: Props) {
   const basePath = product.path;
   const archived = product.status === 'archived';
   const variant = variantFromParams(product.axes, product.variants, searchParams);
+  const rows = specRows(product, variant);
   const category = product.breadcrumb.at(-1);
   const alternatives = archived || !variant?.inStock;
   const related = category && (
@@ -216,30 +220,42 @@ export async function ProductView({ slug, searchParams }: Props) {
             <Badge>{messages.outOfStock}</Badge>
           )}
 
-          <CompareButton slug={product.slug} returnTo={basePath} />
+          <div className="ui-cluster">
+            <WishlistButton slug={product.slug} returnTo={basePath} />
+            <CompareButton slug={product.slug} returnTo={basePath} />
+            <ShareButton title={product.name} url={absoluteUrl(basePath)} />
+          </div>
 
           {!archived && <ProductAssurances info={storeInfo} badges={badges} paths={[product.path, ...product.breadcrumb.map((entry) => entry.path).reverse()]} />}
           {contactPage && <Link href={`${contactPage.path}#consultation`}>{t('shop.consultation-title')}</Link>}
-
-          <section aria-labelledby="specs" className={`ui-stack ${styles.specs}`}>
-            <h2 id="specs" className="ui-heading-4">
-              {messages.specs}
-            </h2>
-            <SpecsTable caption={messages.specs} rows={specRows(product, variant)} />
-          </section>
         </div>
       </div>
 
       {alternatives && related}
-      {product.description && (
-        <section aria-labelledby="desc" className={`ui-prose ${styles.description}`}>
-          <h2 id="desc">{messages.description}</h2>
-          <p className={styles.descriptionText}>{product.description}</p>
-        </section>
-      )}
+      <div className={styles.info}>
+        {rows.length > 0 && (
+          <section aria-labelledby="specs" className={styles.infoCard}>
+            <h2 id="specs" className="ui-heading-4">
+              {messages.specs}
+            </h2>
+            <SpecsTable caption={messages.specs} rows={rows} />
+          </section>
+        )}
+        {product.description && (
+          <section aria-labelledby="desc" className={styles.infoCard}>
+            <h2 id="desc" className="ui-heading-4">
+              {messages.description}
+            </h2>
+            <p className={styles.descriptionText}>{product.description}</p>
+          </section>
+        )}
+      </div>
       <FaqSection items={seo.faq} />
       {product.status === 'published' && <ReviewsSection productSlug={product.slug} reviews={reviews} />}
       {!alternatives && related}
+      <Suspense>
+        <RecentlyViewed exceptSlug={product.slug} />
+      </Suspense>
     </div>
   );
 }

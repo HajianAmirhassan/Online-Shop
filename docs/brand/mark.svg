@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 48 1016 880" fill="none">
+  <!-- The company's GHR mark, redrawn from its 300×70 original (docs/brand/logo-original.png). -->
+  <defs>
+    <linearGradient id="blue" x1="500" y1="62" x2="500" y2="912" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3730a0"/>
+      <stop offset=".72" stop-color="#4238a6"/>
+      <stop offset="1" stop-color="#7a70c8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="660" y1="420" x2="1050" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffcd3a"/>
+      <stop offset=".75" stop-color="#ffe794"/>
+      <stop offset="1" stop-color="#ffedaf"/>
+    </linearGradient>
+  </defs>
+  <path d="M456 62H541L935 456V520L541 912H459L65 520V456Z" fill="url(#blue)"/>
+  <path d="M640 300H830V640H640Z" fill="#4238a6"/>
+  <!-- G -->
+  <path d="M642 196C606 189 568 187 530 187C326 190 185 318 185 488S326 787 530 790C574 790 612 787 647 779V624C612 638 574 645 530 644C424 640 348 578 348 488S424 331 545 328C582 328 614 331 642 337Z" fill="#ffcb30"/>
+  <path d="M465 412H647V553H465Z" fill="#ffcb30"/>
+  <!-- H -->
+  <path d="M662 108H765V210H820V108H925V416H825V312H765V416H662Z" fill="#ffcb30"/>
+  <path d="M700 122V404M734 122V240H852V122M734 404V286H870M888 122V404" stroke="#b98512" stroke-width="9"/>
+  <!-- R -->
+  <path d="M662 412H978Q1050 418 1050 484V624L1020 655L1050 686V914H875V755H662V620H836C860 620 860 553 836 553H662Z" fill="url(#gold)"/>
+  <path d="M905 424.500H972Q1037.500 430 1037.500 490V619L1003 655L1037.500 691V901.500H887.500V742.500H662" stroke="#ffc629" stroke-width="25"/>
+</svg>

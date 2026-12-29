@@ -3,10 +3,11 @@ import { apiBaseUrl } from '@/lib/api';
 import { getSiteConfig } from '@/lib/site-config';
 
 /**
- * Derives the 32 / 180 / 192 px icons from the published favicon (one square PNG uploaded in the admin). The browser asks
- * for these through the <link rel="icon"> / apple-touch-icon tags the root layout writes.
+ * Derives the 32 / 180 / 192 / 512 px icons from the published favicon (one square PNG uploaded in the admin). The browser asks
+ * for these through the <link rel="icon"> / apple-touch-icon tags the root layout writes,
+ * and through the web app manifest.
  */
-const SIZES = new Set([32, 180, 192]);
+const SIZES = new Set([32, 180, 192, 512]);
 
 export async function GET(_request: Request, context: { params: Promise<{ size: string }> }) {
   const { size: raw } = await context.params;
@@ -21,7 +22,8 @@ export async function GET(_request: Request, context: { params: Promise<{ size: 
     if (!source.ok) return new Response(null, { status: 404 });
     const png = await sharp(Buffer.from(await source.arrayBuffer()))
       .resize(size, size, { fit: 'cover' })
-      .png({ compressionLevel: 9 })
+      // A 256-color palette: the 192 px icon is 10 KB instead of 26 KB, and browsers fetch it for the manifest on every first visit.
+      .png({ palette: true, effort: 10 })
       .toBuffer();
     return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' } });
   } catch {

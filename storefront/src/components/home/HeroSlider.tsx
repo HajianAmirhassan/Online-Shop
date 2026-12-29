@@ -56,7 +56,7 @@ const OVERLAY_CLASS: Record<HeroSlide['overlay'], string> = { none: '', light: s
 const TRANSITION_CLASS: Record<HeroTransition, string> = { fade: styles.tFade, slide: styles.tSlide, zoom: styles.tZoom };
 
 /** How long a slide change's entrance/exit transition runs (matches HeroSlider.module.css's `--hero-duration`). */
-const TRANSITION_MS = 700;
+const TRANSITION_MS = 1100;
 
 /** A horizontal drag past this many pixels counts as a swipe, not a tap. */
 const SWIPE_THRESHOLD = 40;
@@ -180,6 +180,8 @@ export function HeroSlider({ slides, autoplaySeconds, transition, categoryHref }
     <section
       className={`${styles.hero} ${TRANSITION_CLASS[transition]}`}
       data-multiple={many || undefined}
+      data-running={(autoplay && !paused && !hover) || undefined}
+      style={{ '--hero-autoplay': `${autoplaySeconds}s` } as CSSProperties}
       aria-roledescription="carousel"
       aria-label={messages.heroLabel}
       onMouseEnter={() => setHover(true)}

@@ -4,7 +4,7 @@
   z-index: calc(var(--z-header) + 1);
   background: #1a1a1a;
   color: #ffffff;
-  border-block-end: 3px solid #d8c831;
+  border-block-end: 3px solid var(--color-accent);
 }
 .inner {
   display: flex;

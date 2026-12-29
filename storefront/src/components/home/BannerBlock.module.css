@@ -57,6 +57,7 @@
 .cta:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
 
 .story {
+  padding-block: clamp(2rem, 5vw, 4.5rem);
   display: grid;
   gap: var(--space-3);
   grid-template-columns: minmax(0, 1fr);
@@ -99,23 +100,118 @@
     gap: clamp(1rem, 2.5vw, 2rem);
   }
 }
-@media (min-width: 960px) and (min-height: 680px) and (prefers-reduced-motion: no-preference) {
-  .story {
-    align-items: start;
-    min-block-size: clamp(38rem, 91svh, 58rem);
-  }
-  .story .frame {
-    position: sticky;
-    inset-block-start: 8rem;
-    block-size: clamp(23rem, 63svh, 40rem);
-    aspect-ratio: auto;
-  }
-  .story .copy {
-    align-self: end;
-    margin-block-end: clamp(2.5rem, 9svh, 5rem);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .frame img { transition: none; }
   .link:hover .frame img { transform: none; }
+}
+/*
+ * "Lights on": the photo starts as a small dark window, grows to the whole screen while its lights come up, then the text
+ * rises and lights up too. Pinned for about two screens; the static two-column version above is the fallback.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+    .scene {
+      view-timeline: --lights;
+      block-size: 320svh;
+      background: var(--home-night);
+    }
+    .scene .story {
+      position: sticky;
+      inset-block-start: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: end;
+      block-size: 100svh;
+      max-inline-size: none;
+      padding: 0;
+      overflow: clip;
+    }
+    .scene .frame {
+      position: absolute;
+      inset: 0;
+      block-size: auto;
+      aspect-ratio: auto;
+      border-radius: 0;
+      box-shadow: none;
+      background: none;
+      animation: window-open linear both;
+      animation-timeline: --lights;
+      animation-range: entry 40% contain 40%;
+    }
+    .sceneImage {
+      animation: dolly-out linear both;
+      animation-timeline: --lights;
+      animation-range: entry 40% contain 100%;
+    }
+    /* Darkness, then a warm glow that swells as the light comes on. */
+    .sceneImage::before, .sceneImage::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+    .sceneImage::before {
+      background: var(--home-night);
+      animation: lights-up linear both;
+      animation-timeline: --lights;
+      animation-range: contain 8% contain 45%;
+    }
+    .sceneImage::after {
+      background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--color-accent) 75%, transparent), transparent 55%);
+      mix-blend-mode: soft-light;
+      animation: glow linear both;
+      animation-timeline: --lights;
+      animation-range: contain 12% contain 70%;
+    }
+    /* The shade behind the text fades in as the text rises. */
+    .scene .frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(to top, rgb(12 5 16 / 0.92), rgb(12 5 16 / 0.72) 45%, transparent 85%);
+      animation: shade linear both;
+      animation-timeline: --lights;
+      animation-range: contain 34% contain 48%;
+    }
+    .scene .copy {
+      position: relative;
+      z-index: 1;
+      padding: clamp(5rem, 22svh, 14rem) max(var(--gutter), (100vw - var(--container-max)) / 2 + var(--gutter)) clamp(2rem, 9svh, 6rem);
+      border: 0;
+      border-radius: 0;
+      background: none;
+      color: #fff;
+      animation: copy-rise linear both;
+      animation-timeline: --lights;
+      animation-range: contain 38% contain 62%;
+    }
+    /* Wide screens: the shade stays on the text's side, so the lit photo keeps the rest. */
+    @media (min-width: 960px) {
+      .scene .copy {
+        align-content: end;
+        block-size: 100%;
+      }
+      .scene .frame::after { background: linear-gradient(to left, rgb(12 5 16 / 0.88), rgb(12 5 16 / 0.6) 38%, transparent 68%); /* rtl-ok */ }
+      .scene .copy h2 { max-inline-size: 11ch; font-size: clamp(2.5rem, 5.6vw, 6rem); }
+    }
+    .scene .copy:focus-within { animation: none; }
+    .scene .copy h2 {
+      max-inline-size: 16ch;
+      font-size: clamp(2.5rem, 7.5vw, 6.5rem);
+      line-height: 1.3;
+      background: linear-gradient(to left, var(--color-accent), #fff 45%, rgb(255 255 255 / 0.45) 55%) 100% 0 / 220% 100%; /* rtl-ok */
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: title-light linear both;
+      animation-timeline: --lights;
+      animation-range: contain 52% contain 85%;
+    }
+    .scene .copy p { color: rgb(255 255 255 / 0.88); font-size: clamp(1rem, 1.4vw, 1.25rem); }
+    .scene .cta { background: var(--color-accent); color: var(--color-accent-contrast); }
+    .scene .cta:focus-visible { outline-color: #fff; }
+
+    @keyframes window-open { from { clip-path: inset(24% 30% round 3rem); } to { clip-path: inset(0 0 round 0); } }
+    @keyframes dolly-out { from { scale: 1.45; } to { scale: 1; } }
+    @keyframes lights-up { from { opacity: 0.88; } to { opacity: 0; } }
+    @keyframes glow { from { opacity: 0; scale: 0.6; } 50% { opacity: 1; } to { opacity: 0.55; scale: 1.2; } }
+    @keyframes shade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes copy-rise { from { translate: 0 100%; } to { translate: 0 0; } }
+    @keyframes title-light { from { background-position: 0 0; } to { background-position: 100% 0; } }
+  }
 }

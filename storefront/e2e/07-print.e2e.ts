@@ -17,7 +17,8 @@ test('invoice and packing slip of the newest order', async ({ page }) => {
   const id = /\/admin\/orders\/(\d+)/.exec(href ?? '')?.[1];
   expect(id, 'an order exists (the checkout spec places one)').toBeTruthy();
 
-  // The order screen links to both pages.
+  // One click from the list, and from the order screen.
+  await expect(page.locator('tbody tr').first().getByRole('link', { name: /^چاپ فاکتور/ })).toHaveAttribute('href', `/admin/print/${id}/invoice`);
   await page.goto(`/admin/orders/${id}`);
   await expect(page.getByRole('link', { name: 'چاپ فاکتور' })).toHaveAttribute('href', `/admin/print/${id}/invoice`);
   const number = (await page.locator('h1').first().innerText()).replace(/\D/g, '');
@@ -30,6 +31,10 @@ test('invoice and packing slip of the newest order', async ({ page }) => {
   check('the invoice shows a Jalali date (۱۴xx)', /۱۴[۰-۹]{2}\/[۰-۹]{2}\/[۰-۹]{2}/.test(await sheet.innerText()));
   check('the invoice shows prices and the total', (await sheet.innerText()).includes('جمع') && (await page.locator('thead th').allInnerTexts()).includes('قیمت واحد'));
   check('the invoice names the seller', (await sheet.locator('header p').innerText()).length > 3);
+  check('the invoice shows the shop logo', await sheet.locator('header img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0));
+  await expect(sheet.getByText('مهر و امضای فروشنده')).toBeVisible();
+  await expect(sheet.getByText('امضای خریدار')).toBeVisible();
+  await expect(sheet.getByText(/^مبلغ به حروف: .+ تومان$/)).toBeVisible();
   await shot(page, 'invoice-a4');
   await axeCheck(page, 'invoice');
   expect(await page.locator('html').getAttribute('dir')).toBe('rtl');

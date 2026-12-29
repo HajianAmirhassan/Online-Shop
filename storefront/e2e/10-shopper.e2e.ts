@@ -177,3 +177,38 @@ test('reviews: pending is invisible, approval shows it, the structured data appe
   await expect(page.locator('section[aria-labelledby="reviews"]')).not.toContainText(RUN);
   expect((await page.locator('script[type="application/ld+json"]').allTextContents()).some((b) => b.includes('aggregateRating'))).toBe(false);
 });
+
+test('wishlist and recently viewed: saved without a login, private, removable', async ({ page }) => {
+  const products = (await api('/catalog/products?pageSize=60')).items as { path: string; name: string }[];
+  await page.goto('/wishlist');
+  await expect(page.getByText('هنوز محصولی ذخیره نکرده‌اید')).toBeVisible();
+  await axeCheck(page, '/wishlist (empty)');
+
+  await page.goto(products[0].path);
+  await expect(page.getByRole('heading', { name: 'بازدیدهای اخیر شما' })).toHaveCount(0); // a first visit has no history
+  await page.getByRole('button', { name: 'افزودن به علاقه‌مندی‌ها' }).click();
+  await expect(page.getByRole('button', { name: 'حذف از علاقه‌مندی‌ها' })).toBeVisible();
+  await expect(page.locator('header a[href="/wishlist"]')).toBeVisible();
+
+  await page.goto(products[1].path);
+  const recent = page.locator('section[aria-labelledby="recently-viewed-heading"]');
+  await expect(recent.getByRole('link', { name: products[0].name })).toBeVisible();
+  await expect(recent.getByRole('article')).toHaveCount(1); // not the product on screen
+  await axeCheck(page, 'a product page with recently viewed products');
+
+  await page.goto('/wishlist');
+  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex');
+  await expect(page.locator('main article')).toHaveCount(1);
+  await axeCheck(page, '/wishlist with a product');
+  await page.getByRole('button', { name: /^حذف از علاقه‌مندی‌ها: / }).click();
+  await expect(page.getByText('هنوز محصولی ذخیره نکرده‌اید')).toBeVisible();
+});
+
+test('web app manifest: name, icons and colors come from the site configuration', async ({ page }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const manifest = await (await page.request.get(href!)).json();
+  expect(manifest).toMatchObject({ start_url: '/', display: 'standalone', dir: 'rtl' });
+  for (const icon of manifest.icons) expect((await page.request.get(icon.src)).status()).toBe(200);
+  expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('max-image-preview:large');
+});

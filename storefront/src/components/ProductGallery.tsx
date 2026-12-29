@@ -57,11 +57,11 @@ export function ProductGallery({ images, name }: { images: readonly GalleryImage
             fetchPriority={index === 0 ? 'high' : undefined}
           />
         </button>
-        <span className={styles.position} aria-live="polite">
-          {messages.slideOf(formatNumber(index + 1), formatNumber(images.length))}
-        </span>
         {images.length > 1 && (
           <>
+            <span className={styles.position} aria-live="polite">
+              {messages.slideOf(formatNumber(index + 1), formatNumber(images.length))}
+            </span>
             <button type="button" className={`${styles.nav} ${styles.previous}`} aria-label={messages.heroPrev} onClick={() => selectImage(index - 1)}>
               <Icon name="chevron-start" />
             </button>

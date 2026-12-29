@@ -15,7 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
   await ensureTexts();
   const [{ seo, theme }, preview] = await Promise.all([getSiteConfig(), getPreviewConfig()]);
   return {
-    robots: preview ? { index: false, follow: false } : undefined,
+    // Large image previews are opt-in (Google Images, Discover). A page that sets its own `robots` replaces this.
+    robots: preview ? { index: false, follow: false } : { 'max-image-preview': 'large', 'max-snippet': -1 },
     metadataBase: new URL(site.url),
     // The Search Console tag is rendered only when a (valid) token is configured.
     verification: seo.searchConsoleToken ? { google: seo.searchConsoleToken } : undefined,

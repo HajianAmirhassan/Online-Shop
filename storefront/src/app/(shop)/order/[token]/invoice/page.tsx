@@ -7,7 +7,7 @@ import styles from '@/components/invoice/invoice.module.css';
 import { printMessages as p } from '@/lib/admin/print-messages';
 import { messages } from '@/lib/messages';
 import { requestNonce } from '@/lib/nonce';
-import { seoDefaults } from '@/lib/site-config';
+import { getSiteConfig } from '@/lib/site-config';
 import { getOrder } from '@/lib/store';
 import { getStoreInfo } from '@/lib/store-info';
 
@@ -30,7 +30,7 @@ export default async function CustomerInvoicePage({
 }) {
   const { token } = await params;
   const size = (await searchParams).size === 'a5' ? 'a5' : 'a4';
-  const [order, store, seo, nonce] = await Promise.all([getOrder(token), getStoreInfo(), seoDefaults(), requestNonce()]);
+  const [order, store, { seo, theme }, nonce] = await Promise.all([getOrder(token), getStoreInfo(), getSiteConfig(), requestNonce()]);
   if (!order) notFound();
   const base = `/order/${token}/invoice`;
 
@@ -51,7 +51,7 @@ export default async function CustomerInvoicePage({
 
       <InvoiceSheet
         order={order}
-        seller={{ name: seo.siteName, phone: store?.storePhone, address: store?.storeAddress }}
+        seller={{ name: seo.siteName, phone: store?.storePhone, address: store?.storeAddress, details: store?.invoiceDetails, logo: theme.logo }}
         kind="invoice"
         size={size}
       />

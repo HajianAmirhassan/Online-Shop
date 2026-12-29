@@ -44,7 +44,7 @@ test('a product: overrides, noindex, FAQ and structured data', async ({ page }) 
   await page.goto(product.path);
   await expect(page).toHaveTitle(new RegExp(title));
   expect(await page.locator('meta[name="description"]').getAttribute('content')).toBe(`توضیح سئو ${RUN}`);
-  expect(await page.locator('meta[name="robots"]').count(), 'indexable while noindex is off').toBe(0);
+  expect(await page.locator('meta[name="robots"]').getAttribute('content'), 'indexable while noindex is off').toBe('max-image-preview:large, max-snippet:-1');
   await expect(page.locator('section[aria-labelledby="faq"]')).toContainText('ضمانت دارد؟');
   const docs = await jsonLd(page);
   for (const doc of docs) expect(validateJsonLd(doc), JSON.stringify(doc['@type'])).toEqual([]);
@@ -220,6 +220,10 @@ test('Search Console tag and GA4: rendered only when set; GA4 starts after the f
   await expect.poll(() => requested.length, { timeout: 10_000 }).toBeGreaterThan(0);
   expect(requested[0]).toContain(`id=${ga4}`);
   await expect.poll(() => page.evaluate(() => (window as unknown as { __gtagLoaded?: boolean }).__gtagLoaded === true)).toBe(true);
+  // gtag.js ignores plain arrays in the queue: the commands must be `arguments` objects.
+  expect(await page.evaluate(() => window.dataLayer!.slice(0, 2).map((entry) => [Object.prototype.toString.call(entry), (entry as unknown[])[0]]))).toEqual([['[object Arguments]', 'js'], ['[object Arguments]', 'config']]);
+  // Real-user Core Web Vitals join the same queue.
+  await expect.poll(() => page.evaluate(() => window.dataLayer!.some((entry) => (entry as unknown[])[0] === 'event' && (entry as unknown[])[1] === 'TTFB'))).toBe(true);
   check('the admin never gets the analytics policy or the tag', !((await page.request.get(`${BASE}/admin/login`)).headers()['content-security-policy'] ?? '').includes('googletagmanager'));
 
   // Cleared again: no tag, no script.

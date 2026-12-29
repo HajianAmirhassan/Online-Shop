@@ -33,5 +33,10 @@ export const printMessages = {
   get thanks() { return t('admin.print.thanks'); },
   get openInvoice() { return t('admin.print.open-invoice'); },
   get openSlip() { return t('admin.print.open-slip'); },
+  get amountInWords() { return t('admin.print.amount-in-words'); },
+  get sellerSign() { return t('admin.print.seller-sign'); },
+  get buyerSign() { return t('admin.print.buyer-sign'); },
+  get signDate() { return t('admin.print.sign-date'); },
+  get cancelled() { return t('admin.print.cancelled'); },
   get currency() { return t('admin.print.currency'); },
 };

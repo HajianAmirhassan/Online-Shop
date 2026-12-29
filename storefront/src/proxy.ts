@@ -106,6 +106,10 @@ function maintenanceResponse(pathname: string, method: string): NextResponse {
   });
 }
 
+/** Home, search, the blog and every catalog or content page; never the cart, checkout, orders, personal lists or the admin. */
+const isPublicPage = (pathname: string) =>
+  pathname === '/' || pathname === '/search' || pathname === '/blog' || (isResolvablePath(pathname) && !isReservedPath(pathname));
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
@@ -136,6 +140,9 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Content-Security-Policy', csp);
 
   for (const [name, value] of Object.entries(securityHeaders(pathname))) response.headers.set(name, value);
+  // Next marks every dynamic page `no-store`, which also bars it from the browser's back/forward cache, so leaving the shop and
+  // coming back reloads everything. Catalog and content pages hold no private data: "ask again each time" is enough for them.
+  if (readOnly && isPublicPage(pathname)) response.headers.set('Cache-Control', 'private, no-cache');
   // A draft preview is for one admin only: never cached, never indexed.
   if (request.cookies.has(PREVIEW_COOKIE)) {
     response.headers.set('Cache-Control', 'private, no-store');

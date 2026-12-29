@@ -1,7 +1,8 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
-import type { NavItem } from './SiteHeader';
+import type { HeaderLogo, NavItem } from './SiteHeader';
 import { phoneNumbers } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import styles from './SiteFooter.module.css';
@@ -13,6 +14,7 @@ export interface FooterGroup {
 
 interface SiteFooterProps {
   brandName: string;
+  logo?: HeaderLogo | null;
   about?: string;
   groups?: readonly FooterGroup[];
   phone?: string;
@@ -28,12 +30,17 @@ interface SiteFooterProps {
   badges?: ReactNode;
 }
 
-export function SiteFooter({ brandName, about, groups = [], phone, email, address, hours, instagram, social = [], copyright, badges }: SiteFooterProps) {
+export function SiteFooter({ brandName, logo, about, groups = [], phone, email, address, hours, instagram, social = [], copyright, badges }: SiteFooterProps) {
   return (
     <footer className={styles.footer}>
       <div className={`ui-container ${styles.grid}`}>
         <section>
-          <p className={styles.brand}>{brandName}</p>
+          {logo ? (
+            /* Same `sizes` and quality as the header, so the browser reuses the file it already has. */
+            <Image className={styles.logo} src={logo.url} alt={logo.alt} width={logo.width} height={logo.height} sizes="176px" quality={90} />
+          ) : (
+            <p className={styles.brand}>{brandName}</p>
+          )}
           {about && <p className={styles.text}>{about}</p>}
           <address className={styles.contact}>
             {phoneNumbers(phone ?? '').map(({ label, tel }) => (

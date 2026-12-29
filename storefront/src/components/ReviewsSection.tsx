@@ -3,6 +3,7 @@ import { Icon } from '@/components/Icon';
 import { formatJalaliDate, formatNumber } from '@/lib/format';
 import { reviewMessages as t } from '@/lib/review-messages';
 import type { ProductReviews } from '@/lib/reviews';
+import styles from './ReviewsSection.module.css';
 
 /** Five stars, filled up to the rating; the number is the accessible text, the stars are decoration. */
 export function ReviewStars({ rating }: { rating: number }) {
@@ -32,9 +33,9 @@ export function ReviewsSection({ productSlug, reviews }: { productSlug: string; 
           <p>
             <ReviewStars rating={reviews.average} /> {t.summary(formatNumber(reviews.average), formatNumber(reviews.count))}
           </p>
-          <ul className="ui-stack" style={{ listStyle: 'none', padding: 0 }}>
+          <ul className={styles.list}>
             {reviews.items.map((review, index) => (
-              <li key={`${review.createdAtUtc}-${index}`}>
+              <li key={`${review.createdAtUtc}-${index}`} className={styles.review}>
                 <p>
                   <strong>{review.name}</strong> <ReviewStars rating={review.rating} />{' '}
                   <time dateTime={review.createdAtUtc.slice(0, 10)} className="ui-text-muted">
@@ -49,7 +50,7 @@ export function ReviewsSection({ productSlug, reviews }: { productSlug: string; 
       ) : (
         <p className="ui-text-muted">{t.none}</p>
       )}
-      <details>
+      <details className={styles.write}>
         <summary>{t.write}</summary>
         <ReviewForm productSlug={productSlug} />
       </details>
