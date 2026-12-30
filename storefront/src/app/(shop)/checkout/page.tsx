@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { ButtonLink } from '@/components/Button';
 import { redirect } from 'next/navigation';
 import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import { pageMetadata } from '@/lib/seo';
+import { t } from '@/lib/i18n/texts';
 import { getCart } from '@/lib/store';
 import { getSiteConfig } from '@/lib/site-config';
 import { ShopActivityEvent } from '@/components/ShopActivityEvent';
@@ -71,6 +73,7 @@ export default async function CheckoutPage() {
               <CheckoutAmount amount={cart.total} shippingFee={cart.shippingFee} />
             </span>
           </div>
+          <ButtonLink href="/cart" variant="ghost">{t('shop.back-to-cart')}</ButtonLink>
         </aside>
       </CheckoutPricing>
     </div>

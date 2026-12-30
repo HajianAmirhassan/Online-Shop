@@ -7,7 +7,7 @@ import { adminMessages } from '@/lib/admin/messages';
 import { formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import type { CartDto } from '@/lib/store-types';
-import { deliveryFee } from '@/lib/shipping';
+import { provinces, citySuggestions, deliveryFee } from '@/lib/shipping';
 import {
   addDraftItemAction,
   applyDraftDiscountAction,
@@ -209,8 +209,8 @@ export function NewOrderForm({ initial }: { initial: CartDto }) {
         {needsAddress && (
           <>
             <FormGrid columns="pair">
-              <TextField name="province" label={t.province} required value={province} onChange={(e) => setProvince(e.target.value)} />
-              <TextField name="city" label={t.city} required value={city} onChange={(e) => setCity(e.target.value)} />
+              <TextField name="province" label={t.province} suggestions={provinces()} required value={province} onChange={(e) => setProvince(e.target.value)} />
+              <TextField name="city" label={t.city} suggestions={citySuggestions(cart.shippingRules, province)} required value={city} onChange={(e) => setCity(e.target.value)} />
             </FormGrid>
             <TextAreaField name="address" label={t.address} required value={address} onChange={(e) => setAddress(e.target.value)} />
             <TextField name="postalCode" label={t.postalCode} ltr value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />

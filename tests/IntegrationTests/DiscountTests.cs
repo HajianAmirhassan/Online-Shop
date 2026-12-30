@@ -1,4 +1,5 @@
 using System.Net;
+using Shop.Application.Translations;
 
 namespace Shop.IntegrationTests;
 
@@ -118,7 +119,7 @@ public sealed class DiscountTests(ApiFixture fixture) : StoreTestBase(fixture)
     }
 
     [Fact]
-    public async Task UsageLimitExhausted_TheNextCheckoutDoesNotGetTheDiscount_AndReportsAsAPriceChange()
+    public async Task UsageLimitExhausted_TheNextCheckoutDoesNotGetTheDiscount_AndSaysWhy()
     {
         var admin = await LoginAdminAsync();
         var discount = await CreateOkAsync(admin, UniqueCode("ONE"), "fixed", 10_000, usageLimit: 1);
@@ -135,9 +136,10 @@ public sealed class DiscountTests(ApiFixture fixture) : StoreTestBase(fixture)
         var quoted = await second.CartAsync(); // the preview still shows it as usable (usage limits are checked only at placement)
         Assert.Equal(10_000, quoted.Discount!.Amount);
 
-        // Placing with the quoted (discounted) total: the server silently drops the exhausted code, so the total no longer matches.
+        // Placing with the quoted (discounted) total: the exhausted code gives nothing, so the total no longer matches.
         var (response, _) = await PlaceAsync(second, expectedTotal: quoted.Total);
-        await AssertProblemAsync(response, 409, "price_changed");
+        var problem = await AssertProblemAsync(response, 409, "discount_unavailable");
+        Assert.Equal(Translate.Get("api.error.discount-usage-limit-reached"), problem.Detail);
     }
 
     [Fact]
@@ -158,7 +160,8 @@ public sealed class DiscountTests(ApiFixture fixture) : StoreTestBase(fixture)
         await second.SendAsync(HttpMethod.Post, "/api/v1/store/cart/discount", new { code = discount.Code });
         var quoted = await second.CartAsync();
         var (response, _) = await PlaceAsync(second, mobile, expectedTotal: quoted.Total);
-        await AssertProblemAsync(response, 409, "price_changed");
+        var problem = await AssertProblemAsync(response, 409, "discount_unavailable");
+        Assert.Equal(Translate.Get("api.error.discount-mobile-limit-reached"), problem.Detail);
 
         // Without the discount in the expected total, the same mobile's second order places fine (just without it).
         var (ok, _) = await PlaceAsync(second, mobile, expectedTotal: quoted.Subtotal);

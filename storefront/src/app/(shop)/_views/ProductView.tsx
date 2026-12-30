@@ -135,7 +135,7 @@ export async function ProductView({ slug, searchParams }: Props) {
   }));
 
   return (
-    <div className="ui-container ui-section ui-stack">
+    <div className={`ui-container ui-section ui-stack ${styles.page}`}>
       <JsonLd
         data={productPageJsonLd({
           name: product.name,

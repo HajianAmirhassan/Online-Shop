@@ -19,6 +19,13 @@
       animation-range: 0 7rem;
     }
   }
+  /* Over the pinned film (HeroFilm.module.css, same conditions and heights) it stays clear until the film ends. */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+    :global(body):has(:global([data-home-hero='first'] [data-hero-film])) .header:not(:has(.menuPanel)) { animation-range: 300svh 330svh; }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) and (max-aspect-ratio: 4/5) {
+    :global(body):has(:global([data-home-hero='first'] [data-hero-film])) .header:not(:has(.menuPanel)) { animation-range: 180svh 210svh; }
+  }
 }
 @keyframes header-glass {
   from { background: transparent; backdrop-filter: blur(0) saturate(1); color: #fff; box-shadow: none; }

@@ -7,8 +7,21 @@
 .card dt { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .card dd { margin: 0; font-weight: var(--font-weight-medium); }
 .cardNumber { direction: ltr; text-align: start; font-size: var(--font-size-xl); letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+.copyRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+.steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.steps li { position: relative; display: grid; justify-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; }
+.steps li + li::before { content: ''; position: absolute; inset-block-start: 1rem; inset-inline: -50% 50%; block-size: 2px; background: var(--color-border); }
+.steps li[data-done]::before { background: var(--color-primary); }
+.steps li[data-done] { color: var(--color-text); }
+.steps li[aria-current] { font-weight: var(--font-weight-bold); }
+.stepMark { position: relative; z-index: 1; display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border: 2px solid var(--color-border-control); border-radius: var(--radius-full); background: var(--color-surface); }
+.steps li[data-done] .stepMark { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-primary-contrast); }
 .lines { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 
 @media (min-width: 1024px) {
   .layout { grid-template-columns: 1fr 1fr; align-items: start; }
+  /* Nothing to pay here (cash on delivery, or already paid): no empty half page. */
+  .layout:has(> :first-child:empty) { grid-template-columns: 1fr; }
+  .layout > :empty { display: none; }
 }

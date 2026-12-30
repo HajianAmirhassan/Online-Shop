@@ -1,98 +1,91 @@
+import type { ReactNode } from 'react';
+import { TimeChart, type ChartPoint } from '@/app/admin/_components/TimeChart';
 import { adminMessages } from '@/lib/admin/messages';
+import { axisTicks, type ReportBucket } from '@/lib/admin/report';
 import type { ReportsDailyPoint } from '@/lib/admin/types';
-import { formatDigits, formatJalaliDate, formatToman } from '@/lib/format';
+import { formatCompact, formatDigits, formatJalaliDate, formatNumber, formatToman } from '@/lib/format';
+import adminStyles from '../../admin.module.css';
 import styles from './reports.module.css';
 
 const t = adminMessages.reports;
+/** yyyy-mm-dd to a Jalali date; noon keeps the day the same in every time zone. */
+const jalali = (date: string) => formatJalaliDate(`${date.slice(0, 10)}T12:00:00Z`);
+const ticksOf = (values: number[]) => axisTicks(values).map((value) => ({ value, text: formatCompact(value) }));
 
-/** x/y of each point, scaled into a 0..width / 0..height viewBox with a little top margin for the highest value. */
-function scale(values: number[], width: number, height: number, margin = 8) {
-  const max = Math.max(...values, 1);
-  const step = values.length > 1 ? width / (values.length - 1) : 0;
-  return values.map((v, i) => ({ x: values.length > 1 ? i * step : width / 2, y: margin + (height - margin * 2) * (1 - v / max) }));
-}
-
-function Line({ points, className }: { points: { x: number; y: number }[]; className: string }) {
-  if (points.length === 0) return null;
-  const d = points.length === 1
-    ? `M ${points[0].x} ${points[0].y} L ${points[0].x} ${points[0].y}`
-    : points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-  return <path d={d} className={className} fill="none" />;
-}
-
-/** Revenue and profit over the period: two lines, plus the real numbers in an accessible table (collapsed by default). */
-export function DailyChart({ daily }: { daily: ReportsDailyPoint[] }) {
-  const width = 600;
-  const height = 180;
-  const revenuePoints = scale(daily.map((d) => d.revenue), width, height);
-  const profitPoints = scale(daily.map((d) => d.profit), width, height);
+export function ChartCard({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <div className={styles.chartBlock}>
-      <h2 className="ui-heading-5">{t.dailyChartTitle}</h2>
-      {daily.length === 0 ? (
-        <p className={styles.muted}>{t.noOrders}</p>
-      ) : (
-        <>
-          <svg viewBox={`0 0 ${width} ${height}`} className={styles.chart} role="img" aria-label={t.dailyChartTitle} preserveAspectRatio="none">
-            <Line points={revenuePoints} className={styles.lineRevenue} />
-            <Line points={profitPoints} className={styles.lineProfit} />
-          </svg>
-          <p className={styles.legend}>
-            <span className={styles.legendRevenue}>■</span> {t.revenue} &nbsp;&nbsp;
-            <span className={styles.legendProfit}>■</span> {t.profit}
-          </p>
-          <details>
-            <summary>{adminMessages.scrollableTable}</summary>
-            <div className={styles.tableWrap} tabIndex={0}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{t.day}</th>
-                    <th>{t.revenue}</th>
-                    <th>{t.profit}</th>
-                    <th>{t.orderCount}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {daily.map((d) => (
-                    <tr key={d.date}>
-                      <td>{formatJalaliDate(`${d.date.slice(0, 10)}T12:00:00Z`)}</td>
-                      <td>{formatToman(d.revenue)}</td>
-                      <td>{formatToman(d.profit)}</td>
-                      <td>{formatDigits(d.orderCount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </>
-      )}
-    </div>
+    <section className={adminStyles.panel}>
+      <div>
+        <h3 className="ui-heading-5">{title}</h3>
+        {hint && <p className={adminStyles.hint}>{hint}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
-/** Order count per day as bars, plus the same numbers in an accessible table. */
-export function OrderCountChart({ daily }: { daily: ReportsDailyPoint[] }) {
-  const width = 600;
-  const height = 120;
-  const max = Math.max(...daily.map((d) => d.orderCount), 1);
-  const barWidth = daily.length > 0 ? Math.min(40, (width / daily.length) * 0.6) : 0;
-  const gap = daily.length > 1 ? width / daily.length : 0;
+/** The numbers behind a chart. */
+function NumbersTable({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div className={styles.chartBlock}>
-      <h2 className="ui-heading-5">{t.orderCountChartTitle}</h2>
-      {daily.length === 0 ? (
-        <p className={styles.muted}>{t.noOrders}</p>
-      ) : (
-        <svg viewBox={`0 0 ${width} ${height}`} className={styles.chart} role="img" aria-label={t.orderCountChartTitle} preserveAspectRatio="none">
-          {daily.map((d, i) => {
-            const barHeight = (d.orderCount / max) * (height - 8);
-            const x = gap > 0 ? i * gap + (gap - barWidth) / 2 : width / 2 - barWidth / 2;
-            return <rect key={d.date} x={x} y={height - barHeight} width={barWidth} height={barHeight} className={styles.bar} />;
-          })}
-        </svg>
-      )}
-    </div>
+    <details>
+      <summary>{t.chartTable}</summary>
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={adminMessages.scrollableTable}>
+        <table className={adminStyles.table}>
+          <thead><tr>{head.map((name) => <th key={name}>{name}</th>)}</tr></thead>
+          <tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={head[i]} className={adminStyles.num}>{cell}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </details>
   );
+}
+
+/** Label and tooltip title of a bucket: one day, or the week it covers. The axis leaves the year out. */
+function named(bucket: ReportBucket) {
+  const from = jalali(bucket.from);
+  return { label: from.slice(from.indexOf('/') + 1), title: bucket.from === bucket.to ? from : t.span(from, jalali(bucket.to)) };
+}
+
+const weekly = (buckets: ReportBucket[]) => (buckets.some((b) => b.from !== b.to) ? t.weeklyHint : undefined);
+
+export function SalesChart({ buckets, daily }: { buckets: ReportBucket[]; daily: ReportsDailyPoint[] }) {
+  const points = buckets.map((b) => ({ ...named(b), values: [b.revenue, b.profit], texts: [formatToman(b.revenue), formatToman(b.profit)] }));
+  return (
+    <ChartCard title={t.dailyChartTitle} hint={weekly(buckets)}>
+      <TimeChart kind="line" title={t.dailyChartTitle} keysLabel={t.chartKeys(t.dailyChartTitle)} series={[t.revenue, t.profit]} points={points} ticks={ticksOf(points.flatMap((p) => p.values))} />
+      <NumbersTable
+        head={[t.day, t.revenue, t.profit, t.orderCount]}
+        rows={daily.map((d) => [jalali(d.date), formatToman(d.revenue), formatToman(d.profit), formatDigits(d.orderCount)])}
+      />
+    </ChartCard>
+  );
+}
+
+function CountChart({ title, hint, points }: { title: string; hint?: string; points: Omit<ChartPoint, 'texts'>[] }) {
+  return (
+    <ChartCard title={title} hint={hint}>
+      <TimeChart
+        kind="column"
+        title={title}
+        keysLabel={t.chartKeys(title)}
+        series={[t.orderCount]}
+        points={points.map((p) => ({ ...p, texts: [formatNumber(p.values[0])] }))}
+        ticks={ticksOf(points.map((p) => p.values[0]))}
+      />
+      <NumbersTable head={[title, t.orderCount]} rows={points.map((p) => [p.title, formatNumber(p.values[0])])} />
+    </ChartCard>
+  );
+}
+
+export function OrderCountChart({ buckets }: { buckets: ReportBucket[] }) {
+  return <CountChart title={t.orderCountChartTitle} hint={weekly(buckets)} points={buckets.map((b) => ({ ...named(b), values: [b.orderCount] }))} />;
+}
+
+export function WeekdayChart({ counts }: { counts: number[] }) {
+  // 2026-01-03 is a Saturday, the first day of the week.
+  const name = (day: number, weekday: 'long' | 'narrow') => new Intl.DateTimeFormat('fa-IR', { weekday, timeZone: 'UTC' }).format(Date.UTC(2026, 0, 3 + day));
+  return <CountChart title={t.byWeekday} points={counts.map((count, day) => ({ label: name(day, 'narrow'), title: name(day, 'long'), values: [count] }))} />;
+}
+
+export function HourChart({ counts }: { counts: number[] }) {
+  return <CountChart title={t.byHour} points={counts.map((count, hour) => ({ label: formatDigits(hour), title: t.hour(formatDigits(hour), formatDigits(hour + 1)), values: [count] }))} />;
 }

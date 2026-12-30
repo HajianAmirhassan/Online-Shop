@@ -21,6 +21,13 @@ export function formatToman(value: number): string {
   return `${integerFormat.format(value)} ${messages.currencyUnit}`;
 }
 
+const compactFormat = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
+
+/** Short form for chart axes, in words: 12500000 -> 12.5 million, with Persian digits and names. */
+export function formatCompact(value: number): string {
+  return compactFormat.format(value);
+}
+
 /** 0.2 -> ۲۰٪ */
 export function formatPercent(fraction: number): string {
   return percentFormat.format(fraction);

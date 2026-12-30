@@ -129,6 +129,10 @@
   --color-star: #b46a00;
   --color-star-empty: #98a1b0;
 
+  /* Chart series: told apart also with color blindness; text never uses them. */
+  --chart-1: #7a3b96;
+  --chart-2: #c98500;
+
   --color-focus: #1d4ed8;
 
   --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
@@ -176,6 +180,9 @@
 
   --color-star: #fdb022;
   --color-star-empty: #6b7788;
+
+  --chart-1: #a678c0;
+  --chart-2: #c98500;
 
   --color-focus: #7ca8ff;
 

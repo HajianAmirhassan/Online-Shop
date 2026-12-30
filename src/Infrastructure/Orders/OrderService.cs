@@ -64,7 +64,7 @@ internal sealed class OrderService(
 
         // Lock order is fixed (key, cart, ip, mobile). Equal idempotency keys
         // serialise on the first lock, so the second one finds the first one's order instead of racing for the stock.
-        await LockAsync($"order-key:{context.IdempotencyKey:N}", ct);
+        await db.LockAsync($"order-key:{context.IdempotencyKey:N}", ct);
         var replay = await ReplayAsync(context.IdempotencyKey, ct);
         if (replay is not null)
         {
@@ -79,10 +79,10 @@ internal sealed class OrderService(
 
         if (ip != UnknownIp)
         {
-            await LockAsync($"order-ip:{ip}", ct);
+            await db.LockAsync($"order-ip:{ip}", ct);
         }
 
-        await LockAsync($"order-mobile:{mobile}", ct);
+        await db.LockAsync($"order-mobile:{mobile}", ct);
 
         // The per-mobile/per-IP unpaid-order limit is an anti-abuse rule for the public checkout; it does not apply
         // to an admin placing a phone order.
@@ -105,9 +105,15 @@ internal sealed class OrderService(
         var subtotal = lines.Sum(l => infos[l.VariantId].Price * l.Quantity);
         var shipping = OrderPricing.ShippingFee(subtotal, store.ShippingFeeFor(request.Province, request.City), store.FreeShippingThreshold, request.PaymentMethod, request.FulfillmentMethod);
         var now = clock.GetUtcNow().UtcDateTime;
-        var (discountCode, discountAmount) = await ResolveDiscountAsync(cart.DiscountCode, subtotal, mobile, now, ct);
+        var (discountCode, discountAmount, discountLimit) = await ResolveDiscountAsync(cart.DiscountCode, subtotal, mobile, now, ct);
         if (subtotal + shipping - discountAmount != request.ExpectedTotal)
         {
+            // The cart quote ignores usage limits, so "the price changed" would send the customer round in circles: name the code.
+            if (discountLimit is not null)
+            {
+                return Error.Conflict("discount_unavailable", discountLimit);
+            }
+
             return Error.Conflict(
                 "price_changed",
                 "api.error.order-price-changed",
@@ -215,27 +221,27 @@ internal sealed class OrderService(
     /// <summary>
     /// Re-validates the cart's applied code under its own lock, so two concurrent checkouts sharing a usage-limited
     /// code can never both win: they serialise here and the losing one's count already reflects the winner's order.
-    /// A code that is no longer usable is dropped silently (0 discount); the price-changed check above catches the
-    /// mismatch and the customer re-quotes.
+    /// A code that is no longer usable gives 0 discount; the total check above catches the mismatch. <c>LimitError</c> is set
+    /// when a usage limit is the reason, because the cart quote cannot show that one.
     /// </summary>
-    private async Task<(string? Code, long Amount)> ResolveDiscountAsync(string? cartCode, long subtotal, string mobile, DateTime utcNow, CancellationToken ct)
+    private async Task<(string? Code, long Amount, string? LimitError)> ResolveDiscountAsync(string? cartCode, long subtotal, string mobile, DateTime utcNow, CancellationToken ct)
     {
         if (cartCode is null)
         {
-            return (null, 0);
+            return (null, 0, null);
         }
 
-        await LockAsync($"discount-code:{cartCode}", ct);
+        await db.LockAsync($"discount-code:{cartCode}", ct);
         var code = await db.DiscountCodes.AsNoTracking().SingleOrDefaultAsync(d => d.Code == cartCode, ct);
         if (code is null || !code.IsUsable(subtotal, utcNow))
         {
-            return (null, 0);
+            return (null, 0, null);
         }
 
         var mobileUsed = await db.Orders.CountAsync(o => o.DiscountCode == code.Code && o.Mobile == mobile && o.Status != OrderStatus.Cancelled, ct);
         if (mobileUsed >= code.PerMobileLimit)
         {
-            return (null, 0);
+            return (null, 0, "api.error.discount-mobile-limit-reached");
         }
 
         if (code.UsageLimit is { } limit)
@@ -243,11 +249,11 @@ internal sealed class OrderService(
             var used = await db.Orders.CountAsync(o => o.DiscountCode == code.Code && o.Status != OrderStatus.Cancelled, ct);
             if (used >= limit)
             {
-                return (null, 0);
+                return (null, 0, "api.error.discount-usage-limit-reached");
             }
         }
 
-        return (code.Code, code.ComputeDiscount(subtotal));
+        return (code.Code, code.ComputeDiscount(subtotal), null);
     }
 
     private async Task<Error?> CheckUnpaidLimitAsync(string mobile, string ip, CancellationToken ct)
@@ -294,15 +300,6 @@ internal sealed class OrderService(
             "stock_insufficient",
             "api.error.stock-insufficient",
             new Dictionary<string, object?> { ["lines"] = shortages });
-
-    private Task LockAsync(string resource, CancellationToken ct) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-             DECLARE @result int;
-             EXEC @result = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
-             IF @result < 0 THROW 50001, 'Could not acquire the order lock.', 1;
-             """,
-            ct);
 
     private static string PersianDigits(int value) =>
         string.Concat(value.ToString(System.Globalization.CultureInfo.InvariantCulture).Select(c => (char)('۰' + (c - '0'))));

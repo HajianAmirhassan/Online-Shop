@@ -9,6 +9,17 @@ export const messages = {
   get homeSelectionDetails() { return t('shop.home-selection-details'); },
   get homeHeroTitle() { return t('shop.home-hero-title'); },
   get homeHeroText() { return t('shop.home-hero-text'); },
+  get homeFilmAlt() { return t('shop.home-film-alt'); },
+  get homeFilmSkip() { return t('shop.home-film-skip'); },
+  get homeFilmLabels() { return [t('shop.home-film-label-1'), t('shop.home-film-label-2'), t('shop.home-film-label-3'), t('shop.home-film-label-4')]; },
+  /** The film's own captions; the fourth chapter is always the shop's hero copy. */
+  get homeFilmChapters() {
+    return [
+      { title: t('shop.home-film-title-1'), text: t('shop.home-film-text-1') },
+      { title: t('shop.home-film-title-2'), text: t('shop.home-film-text-2') },
+      { title: t('shop.home-film-title-3'), text: t('shop.home-film-text-3') },
+    ];
+  },
   get homeHeroAlt() { return t('shop.home-hero-alt'); },
   get homeSelectionEyebrow() { return t('shop.home-selection-eyebrow'); },
   get homeSceneAlt() { return t('shop.home-scene-alt'); },
@@ -33,7 +44,6 @@ export const messages = {
   get searchTitle() { return t('shop.search-title'); },
   get searchDescription() { return t('shop.search-description'); },
   get accountTitle() { return t('shop.account-title'); },
-  get accountPending() { return t('shop.account-pending'); },
   get orderPageTitle() { return t('shop.order-page-title'); },
   get brandLabel() { return t('shop.brand-label'); },
   get paymentMethodRequired() { return t('shop.payment-method-required'); },

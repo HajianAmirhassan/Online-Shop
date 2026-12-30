@@ -8,7 +8,7 @@ import { messages } from '@/lib/messages';
 import type { PaymentMethod } from '@/lib/store-types';
 import { placeOrderAction } from './actions';
 import { CheckoutAmount, checkoutShipping, useCheckoutChoice } from './CheckoutPricing';
-import { cityShippingRule } from '@/lib/shipping';
+import { provinces, citySuggestions, cityShippingRule } from '@/lib/shipping';
 import { formatNumber } from '@/lib/format';
 import { t } from '@/lib/i18n/texts';
 import styles from './checkout.module.css';
@@ -79,8 +79,8 @@ export function CheckoutForm({ idempotencyKey, expectedTotal, shippingFee, metho
           {/* Without hydration the server validates shipping fields, since native validation cannot follow the pickup radio. */}
           {needsAddress && (
             <>
-              <TextField name="province" label={messages.province} defaultValue={values.province} autoComplete="address-level1" required={hydrated} />
-              <TextField name="city" label={messages.city} defaultValue={values.city} autoComplete="address-level2" required={hydrated} />
+              <TextField name="province" label={messages.province} defaultValue={values.province} autoComplete="address-level1" suggestions={provinces()} required={hydrated} />
+              <TextField name="city" label={messages.city} defaultValue={values.city} autoComplete="address-level2" suggestions={citySuggestions(choice.quote?.shippingRules, choice.province ?? '')} required={hydrated} />
               <TextAreaField name="address" label={messages.address} defaultValue={values.address} rows={3} autoComplete="street-address" required={hydrated} />
               <TextField name="postalCode" label={messages.postalCode} hint={messages.postalCodeOptionalHint} defaultValue={values.postalCode} inputMode="numeric" ltr autoComplete="postal-code" maxLength={10} />
             </>

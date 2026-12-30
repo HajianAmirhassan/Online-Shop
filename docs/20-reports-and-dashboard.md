@@ -23,11 +23,11 @@ calling the API.
 
 | Metric | Definition |
 |---|---|
-| Revenue | Σ `Order.Subtotal` (item totals) of counted orders in the period. No discount exists yet — F3 (discount codes) will subtract it once it does. |
+| Revenue | Σ `Order.Subtotal − Order.DiscountAmount` of counted orders in the period (docs/21). |
 | Shipping collected | Σ `Order.ShippingFee` of counted orders. Shown separately, not part of revenue or profit. |
 | Cost of goods | Σ `UnitCost × Quantity` over order lines **whose variant had a cost price at order time**. A line with none is **skipped entirely**, never treated as a zero cost. |
-| Gross profit | Revenue − Cost of goods. |
-| Margin % | Gross profit ÷ Revenue × 100 (0 when revenue is 0). |
+| Gross profit | Over the lines **with a known cost** only: their item totals − their share of the order's discount − Cost of goods. Lines without a cost add nothing, so the card equals the sum of the daily chart. |
+| Margin % | Gross profit ÷ the net revenue of those same lines × 100 (0 when there are none). |
 | Order count | Count of counted orders. |
 | Average order value | Σ `Order.Total` (items + shipping) ÷ order count. |
 | Orders/items without cost | How many counted orders/lines had no cost price — shown as a banner, so "no cost data" is never silently read as "zero cost, 100% margin". |
@@ -55,8 +55,8 @@ One Tehran day, two counted orders (a third left pending, a fourth cancelled —
 | Cost of goods | 100,000 | — (skipped, not 0) |
 
 Revenue = 200,000 + 80,000 = **280,000**. Shipping collected = 50,000 + 50,000 = **100,000**. Cost of goods =
-100,000 (order 2's line is skipped) = **100,000**. Gross profit = 280,000 − 100,000 = **180,000**. Margin % =
-180,000 ÷ 280,000 × 100 = **64.3%**. Order count = **2**. Average order value = ((200,000+50,000) +
+100,000 (order 2's line is skipped) = **100,000**. Gross profit = 200,000 − 100,000 = **100,000** (order 1 only).
+Margin % = 100,000 ÷ 200,000 × 100 = **50%**. Order count = **2**. Average order value = ((200,000+50,000) +
 (80,000+50,000)) ÷ 2 = **190,000**. Orders without cost = **1** (order 2); items without cost = **1**.
 Top by revenue: product A (200,000), then B (80,000). Top by profit: product A (100,000), then B (**0**, not
 negative, not guessed — it simply has no cost-known line).
@@ -67,10 +67,32 @@ UTC and another at 20:31 UTC the same UTC calendar day, and confirms they land i
 
 ### Page
 
-Period presets (7/30/90 days) or a custom Tehran-local date range; summary cards; two server-rendered inline SVG
-charts (daily revenue/profit as two lines, daily order count as bars — no chart library) each paired with a
-real, keyboard-reachable `<table>` of the same numbers in a `<details>` (the accessible alternative to the
-chart, not a visually-hidden duplicate); top-10-by-revenue and top-10-by-profit tables linking to each product.
+Period presets (7/30/90 days) or a custom Tehran-local date range of at most 366 days. A range that cannot be shown
+(end before start, too long, not a date) shows the last 7 days with a message instead of the error page. One filter
+row scopes the whole page:
+
+| Section | Content | Source |
+|---|---|---|
+| Headline numbers | Revenue, gross profit, orders, average order, margin, each with its change against the period of the same length just before it; customers, cost of goods, shipping | `GET /admin/reports`, called for both periods |
+| Sales trend | Revenue and profit lines; order-count columns; every placed order by status (the only place cancelled and pending orders count) | same, and `breakdown` |
+| What and where | Top ten products by revenue and by profit, sales by category and by province (eight largest, the rest added up as "others") | same |
+| When | Orders by weekday (from Saturday) and by hour, Tehran time | `breakdown` |
+| How | Funnel from product view to order, payment / delivery / place of order / new and returning customers, discount codes, searches without results | `breakdown`, `activity` |
+| Stock | Top ten in-stock products without a sale in the period, by stock × price; a product created during the period is left out | `breakdown` |
+
+`GET /admin/reports/breakdown?from=&to=` (`Reports.View`, same range rule) is separate from `GET /admin/reports`,
+because the dashboard calls the latter up to three times and needs none of these groups. A returning customer is a mobile number
+with a counted order before the period. Category revenue is before order discounts, like the product lists. Pickup
+orders have no province.
+
+Charts (`src/app/admin/_components/TimeChart.tsx`, `Bars.tsx`; no chart library):
+
+- Rendered on the server and complete without JavaScript. Hover, touch and the arrow keys add a tooltip; after a tap it stays until the next tap elsewhere.
+- Profit and margin show a change only when both periods have items with a cost price.
+- The API sends only days that have orders. `reportBuckets` (`src/lib/admin/report.ts`) fills the others with zero, so a
+  line never runs across days without sales, and groups periods over 45 days by week.
+- Colors are `--chart-1` and `--chart-2` in `tokens.css`, checked for color blindness and contrast in both themes.
+- Line and column charts have their numbers in a table under them; every bar row carries its number as text.
 
 ## 3. Dashboard (`/admin`)
 
@@ -82,7 +104,8 @@ renders) a number it has no permission to see:
 | Card | Permission | Data |
 |---|---|---|
 | Orders (new / awaiting-confirmation / to-ship / today) | `Orders.View` | counts, same as before F2 |
-| Revenue and profit (today, this month) + a 30-day revenue sparkline | `Reports.View` | reuses `IReportsService` for today's and the month-to-date range |
+| Latest five orders | `Orders.View` | first page of `GET /admin/orders` |
+| Revenue and profit (today, this month) + a 30-day revenue chart | `Reports.View` | reuses `IReportsService` for today's and the month-to-date range; a note says how many of the month's orders the profit leaves out for lack of a cost price |
 | Pending reviews | `Reviews.View` | count |
 | Low-stock variants | `Catalog.View` | count + the configured threshold (3) |
 | Draft products | `Catalog.View` | count |

@@ -22,6 +22,8 @@ export interface DashboardReports {
   todayProfit: number;
   monthRevenue: number;
   monthProfit: number;
+  monthOrdersWithoutCost: number;
+  monthItemsWithoutCost: number;
   sparkline30d: number[];
   todayStartUtc?: string;
   monthStartUtc?: string;
@@ -134,6 +136,8 @@ export interface AdminVariant {
   isActive: boolean;
   sortOrder: number;
   rowVersion: string;
+  /** Every editable value except the stock, which sales change all day. */
+  detailsVersion: string;
   /** What the item cost the store (whole Toman); admin-only, never sent to the storefront. Null until entered. */
   costPrice: number | null;
   lowStockThreshold?: number | null;
@@ -153,6 +157,9 @@ export interface AdminProduct {
   variants: AdminVariant[];
   images: { id: number; url: string; alt: string; sortOrder: number }[];
   attributes: { attributeId: number; variantId: number | null; optionId: number | null; text: string | null }[];
+  /** What the general form and the attribute form were loaded with (sent back when saving). */
+  detailsVersion: string;
+  attributesVersion: string;
 }
 
 export type ConsultationStatus = 'new' | 'contacted' | 'closed';
@@ -371,4 +378,25 @@ export interface Reports {
   daily: ReportsDailyPoint[];
   topByRevenue: ReportsProduct[];
   topByProfit: ReportsProduct[];
+}
+
+export interface ReportsGroup {
+  name: string;
+  count: number;
+  revenue: number;
+}
+
+/** GET /admin/reports/breakdown: weekdays start on Saturday, hours are Tehran time. */
+export interface ReportsBreakdown {
+  categories: ReportsGroup[];
+  provinces: ReportsGroup[];
+  weekdays: number[];
+  hours: number[];
+  statuses: ReportsGroup[];
+  paymentMethods: ReportsGroup[];
+  fulfillments: ReportsGroup[];
+  sources: ReportsGroup[];
+  discountCodes: { code: string; orderCount: number; discount: number; revenue: number }[];
+  customers: { total: number; returning: number };
+  unsoldProducts: { productId: number; productName: string; stock: number; value: number }[];
 }

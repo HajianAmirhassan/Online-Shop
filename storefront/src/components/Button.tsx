@@ -30,7 +30,8 @@ function classes({ variant = 'primary', size = 'md', loading, block, iconOnly }:
     .join(' ');
 }
 
-/** Native <button>. `loading` shows a spinner, sets aria-busy and swallows clicks/submits. Icon-only needs aria-label. */
+/** Native <button>. `loading` shows a spinner, sets aria-busy and swallows clicks/submits; so does `aria-disabled`, which
+ * unlike `disabled` keeps the keyboard focus. Icon-only needs aria-label. */
 export function Button(props: Common & ButtonHTMLAttributes<HTMLButtonElement>) {
   const { variant, size, loading, block, iconOnly, children, className, onClick, ...rest } = props;
   return (
@@ -39,7 +40,7 @@ export function Button(props: Common & ButtonHTMLAttributes<HTMLButtonElement>) 
       className={classes({ variant, size, loading, block, iconOnly, children }, className)}
       aria-busy={loading || undefined}
       onClick={(event) => {
-        if (loading) {
+        if (loading || rest['aria-disabled']) {
           event.preventDefault();
           return;
         }

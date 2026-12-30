@@ -1,5 +1,6 @@
 'use server';
 
+import { refresh } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { CART_COOKIE, cartCookieOptions } from '@/lib/cart-cookie';
@@ -14,7 +15,7 @@ import { after } from 'next/server';
  * checks the request's Origin against the Host, which is the CSRF protection for the browser → Next hop.
  */
 
-async function mutate(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<never> {
+async function mutate(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, inPlace = false): Promise<void> {
   const jar = await cookies();
   const token = jar.get(CART_COOKIE)?.value;
   const result = await storeFetch<CartMutationDto>(method, path, { body, cartToken: token });
@@ -25,6 +26,8 @@ async function mutate(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: un
   const active = result.body.newToken ?? token;
   if (active) jar.set(CART_COOKIE, active, cartCookieOptions());
   if (method === 'POST' && path === '/cart/items') after(() => recordShopActivity('addToCart'));
+  // A redirect to the page we are on rebuilds it: the pressed button loses the keyboard focus and a long cart jumps to the top.
+  if (inPlace && !result.body.clamped) return refresh();
   redirect(result.body.clamped ? '/cart?notice=clamped' : '/cart');
 }
 
@@ -57,7 +60,7 @@ export async function updateQuantityAction(formData: FormData): Promise<void> {
   const variantId = parseVariantId(formData.get('variantId'));
   const quantity = parseQuantity(formData.get('quantity'), true);
   if (variantId === null || quantity === null) redirect('/cart?error=invalid');
-  await mutate('PUT', `/cart/items/${variantId}`, { quantity });
+  await mutate('PUT', `/cart/items/${variantId}`, { quantity }, formData.has('inPlace'));
 }
 
 export async function removeItemAction(formData: FormData): Promise<void> {

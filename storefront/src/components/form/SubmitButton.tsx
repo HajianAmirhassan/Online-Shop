@@ -11,7 +11,9 @@ export function SubmitButton({
   variant = 'primary',
   size,
   block,
+  iconOnly,
   disabled,
+  'aria-disabled': ariaDisabled,
   'aria-label': ariaLabel,
   name,
   value,
@@ -21,7 +23,10 @@ export function SubmitButton({
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   block?: boolean;
+  iconOnly?: boolean;
   disabled?: boolean;
+  /** Off but still focusable: for a button that turns itself off when pressed. */
+  'aria-disabled'?: boolean;
   'aria-label'?: string;
   /** Sent with the form when this button submits it (several decisions on one form). */
   name?: string;
@@ -29,8 +34,8 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant={variant} size={size} block={block} loading={pending} disabled={disabled} aria-label={ariaLabel} name={name} value={value}>
-      {pending && pendingLabel ? pendingLabel : children}
+    <Button type="submit" variant={variant} size={size} block={block} iconOnly={iconOnly} loading={pending} disabled={disabled} aria-disabled={ariaDisabled || undefined} aria-label={ariaLabel} name={name} value={value}>
+      {pending && iconOnly ? null : pending && pendingLabel ? pendingLabel : children}
     </Button>
   );
 }

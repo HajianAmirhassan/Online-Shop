@@ -21,8 +21,16 @@ public sealed class AdminReportsController(IReportsService reports, IShopActivit
         if (toUtc <= fromUtc || (toUtc - fromUtc).TotalDays > 366) return BadRequest();
         return Http(Results.Ok(await activity.ReportAsync(fromUtc, toUtc, ct)));
     }
+
     [HttpGet]
-    public async Task<IActionResult> Get([FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct)
+    public Task<IActionResult> Get([FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct) =>
+        InRangeAsync(from, to, async (fromUtc, toUtc) => Results.Ok(await reports.GetAsync(fromUtc, toUtc, ct)));
+
+    [HttpGet("breakdown")]
+    public Task<IActionResult> Breakdown([FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct) =>
+        InRangeAsync(from, to, async (fromUtc, toUtc) => Results.Ok(await reports.GetBreakdownAsync(fromUtc, toUtc, ct)));
+
+    private async Task<IActionResult> InRangeAsync(DateTime from, DateTime to, Func<DateTime, DateTime, Task<IResult>> report)
     {
         var fromUtc = DateTime.SpecifyKind(from, DateTimeKind.Utc);
         var toUtc = DateTime.SpecifyKind(to, DateTimeKind.Utc);
@@ -33,6 +41,6 @@ public sealed class AdminReportsController(IReportsService reports, IShopActivit
                 title: ProblemText.BadRequest));
         }
 
-        return Http(Results.Ok(await reports.GetAsync(fromUtc, toUtc, ct)));
+        return Http(await report(fromUtc, toUtc));
     }
 }

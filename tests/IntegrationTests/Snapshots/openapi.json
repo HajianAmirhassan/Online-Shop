@@ -699,6 +699,12 @@
       },
       "ProductAttributesRequest": {
         "properties": {
+          "attributesVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "values": {
             "items": {
               "$ref": "#/components/schemas/AttributeValueRequest"
@@ -800,6 +806,12 @@
               "string"
             ]
           },
+          "detailsVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "name": {
             "type": "string"
           },
@@ -852,6 +864,29 @@
           "archived",
           null
         ]
+      },
+      "ProductStatusUpdateRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus"
+          }
+        },
+        "required": [
+          "ids",
+          "status"
+        ],
+        "type": "object"
       },
       "PublishSiteRequest": {
         "properties": {
@@ -1699,8 +1734,23 @@
               "string"
             ]
           },
+          "detailsVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "isActive": {
             "type": "boolean"
+          },
+          "loadedStock": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
           },
           "lowStockThreshold": {
             "format": "int32",
@@ -3607,6 +3657,35 @@
         ]
       }
     },
+    "/api/v1/admin/products/status": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductStatusUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin catalog"
+        ]
+      }
+    },
     "/api/v1/admin/products/{id}": {
       "get": {
         "parameters": [
@@ -3900,6 +3979,43 @@
       }
     },
     "/api/v1/admin/reports/activity": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin reports"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/breakdown": {
       "get": {
         "parameters": [
           {

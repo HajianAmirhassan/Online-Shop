@@ -27,7 +27,7 @@ public interface IOrderService
 {
     /// <summary>
     /// Places the order for the cart in one transaction. Errors: <c>cart_empty</c>, <c>unpaid_limit</c>,
-    /// <c>stock_insufficient</c> (with <c>lines</c>), <c>price_changed</c>, or validation failures.
+    /// <c>stock_insufficient</c> (with <c>lines</c>), <c>price_changed</c>, <c>discount_unavailable</c>, or validation failures.
     /// </summary>
     Task<Result<PlacedOrderDto>> PlaceAsync(PlaceOrderRequest request, PlaceOrderContext context, CancellationToken ct);
 

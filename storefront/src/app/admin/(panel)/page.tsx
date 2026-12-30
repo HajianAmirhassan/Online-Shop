@@ -2,29 +2,17 @@ import Link from 'next/link';
 import { adminGet, requireAdmin } from '@/lib/admin/api';
 import { adminMessages } from '@/lib/admin/messages';
 import { tehranIsoDate } from '@/lib/admin/tehran';
-import type { Dashboard } from '@/lib/admin/types';
-import { formatNumber } from '@/lib/format';
+import { axisTicks } from '@/lib/admin/report';
+import type { AdminOrderListItem, Dashboard, PagedList } from '@/lib/admin/types';
+import { formatCompact, formatDigits, formatJalaliDate, formatNumber, formatToman } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import styles from '../admin.module.css';
 import { Icon } from '@/components/Icon';
+import { OrderStatusBadge } from '../_components/OrderStatusBadge';
+import { TimeChart } from '../_components/TimeChart';
 import type { IconName } from '@/lib/icons';
 
 const t = adminMessages.dashboard;
-
-/** A tiny inline sparkline (no chart library): one polyline, no axes, just the shape of the last 30 days. */
-function Sparkline({ values }: { values: number[] }) {
-  const width = 200;
-  const height = 40;
-  const max = Math.max(...values, 1);
-  const step = values.length > 1 ? width / (values.length - 1) : 0;
-  const points = values.map((v, i) => `${i * step},${height - (v / max) * (height - 4) - 2}`).join(' ');
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className={styles.sparkline} role="img" aria-label={t.sparklineLabel} preserveAspectRatio="none">
-      <polygon points={`0,${height} ${points} ${width},${height}`} />
-      <polyline points={points} fill="none" />
-    </svg>
-  );
-}
 
 interface DashboardCard {
   label: string;
@@ -35,7 +23,7 @@ interface DashboardCard {
 }
 
 /** `highlight`: a card with something waiting in it stands out from the ones that are at zero. */
-function CardSection({ title, cards, highlight = false }: { title: string; cards: DashboardCard[]; highlight?: boolean }) {
+function CardSection({ title, cards, highlight = false, note }: { title: string; cards: DashboardCard[]; highlight?: boolean; note?: string }) {
   if (cards.length === 0) return null;
   return (
     <section className={styles.section}>
@@ -52,12 +40,39 @@ function CardSection({ title, cards, highlight = false }: { title: string; cards
           </Link>
         ))}
       </div>
+      {note && <p className={styles.warningNote}>{note}</p>}
     </section>
   );
 }
 
+/** Weekday, day, month and year in the order they are read; the built-in full format puts the year first. */
+function todayInWords() {
+  const now = new Date();
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', ...options }).format(now);
+  return [part({ weekday: 'long' }), part({ day: 'numeric' }), part({ month: 'long' }), part({ year: 'numeric' })].join(' ');
+}
+
+/** Revenue of the last 30 days, today last. */
+function TrendChart({ values }: { values: number[] }) {
+  const day = (i: number) => formatJalaliDate(`${tehranIsoDate(new Date(Date.now() - (values.length - 1 - i) * 24 * 3600_000))}T12:00:00Z`);
+  return (
+    <TimeChart
+      kind="line"
+      title={t.sparklineLabel}
+      keysLabel={adminMessages.reports.chartKeys(t.sparklineLabel)}
+      series={[adminMessages.reports.revenue]}
+      points={values.map((value, i) => ({ label: day(i).slice(day(i).indexOf('/') + 1), title: day(i), values: [value], texts: [formatToman(value)] }))}
+      ticks={axisTicks(values).map((value) => ({ value, text: formatCompact(value) }))}
+    />
+  );
+}
+
 export default async function DashboardPage() {
-  const [data, session] = await Promise.all([adminGet<Dashboard>('/admin/dashboard'), requireAdmin()]);
+  const session = await requireAdmin();
+  const [data, recent] = await Promise.all([
+    adminGet<Dashboard>('/admin/dashboard'),
+    session.perms?.includes('Orders.View') ? adminGet<PagedList<AdminOrderListItem>>('/admin/orders') : null,
+  ]);
   if (!data) throw new Error('The dashboard is unavailable.');
   const canCreateProduct = session.perms?.includes('Catalog.Create');
   const canTransferProducts = session.perms?.some((permission) => permission === 'Catalog.Import' || permission === 'Catalog.Export');
@@ -106,18 +121,46 @@ export default async function DashboardPage() {
     catalog.push({ label: t.draftProducts, value: data.draftProducts, href: '/admin/products?status=draft', icon: 'edit' });
   }
 
+  // Today is part of the month, so one note covers both profit cards.
+  const withoutCost = data.reports?.monthOrdersWithoutCost
+    ? t.withoutCost(formatNumber(data.reports.monthOrdersWithoutCost), formatNumber(data.reports.monthItemsWithoutCost))
+    : undefined;
+
   return (
     <>
       <header className={styles.dashboardHeading}>
         <h1 className="ui-heading-2">{adminMessages.nav.dashboard}</h1>
+        <p className={styles.hint}>{todayInWords()}</p>
       </header>
       <CardSection title={t.toDo} cards={toDo} highlight />
-      <CardSection title={t.sales} cards={sales} />
+      <CardSection title={t.sales} cards={sales} note={withoutCost} />
 
       {data.reports && data.reports.sparkline30d.some((v) => v > 0) && (
         <section className={styles.panel}>
-          <h2 className="ui-heading-4">{t.sparklineLabel}</h2>
-          <Sparkline values={data.reports.sparkline30d} />
+          <div className={styles.panelHeading}>
+            <h2 className="ui-heading-4">{t.sparklineLabel}</h2>
+            <Link href="/admin/reports?preset=30">{t.fullReport}</Link>
+          </div>
+          <TrendChart values={data.reports.sparkline30d} />
+        </section>
+      )}
+
+      {recent && recent.items.length > 0 && (
+        <section className={styles.panel}>
+          <div className={styles.panelHeading}>
+            <h2 className="ui-heading-4">{t.recentOrders}</h2>
+            <Link href="/admin/orders">{t.viewOrders}</Link>
+          </div>
+          <ul className={styles.recentOrders}>
+            {recent.items.slice(0, 5).map((o) => (
+              <li key={o.id}>
+                <Link href={`/admin/orders/${o.id}`} className={styles.num}>{formatDigits(o.number)}</Link>
+                <span className={styles.recentName}>{o.fullName}</span>
+                <OrderStatusBadge status={o.status} />
+                <span className={styles.num}>{formatToman(o.total)}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

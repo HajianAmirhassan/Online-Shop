@@ -2,9 +2,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Alert } from '@/components/Alert';
 import { ButtonLink } from '@/components/Button';
+import { CopyButton } from '@/components/CopyButton';
 import { Icon } from '@/components/Icon';
 import { formatJalaliDate, formatNumber } from '@/lib/format';
+import { t } from '@/lib/i18n/texts';
 import { messages } from '@/lib/messages';
+import type { OrderDto } from '@/lib/store-types';
 import { getOrder } from '@/lib/store';
 import { TransferReferenceForm } from './TransferReferenceForm';
 import styles from './order.module.css';
@@ -17,23 +20,44 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const groupCard = (number: string) => number.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
 
+/** Where the order stands. A pickup order is never shipped; a cancelled one has no way forward to show. */
+function OrderSteps({ order }: { order: OrderDto }) {
+  const stages = order.fulfillmentMethod === 'pickup' ? ['confirmed', 'delivered'] : ['confirmed', 'shipped', 'delivered'];
+  const reached = stages.indexOf(order.status) + 1; // 0 = only placed
+  return (
+    <ol className={styles.steps} aria-label={messages.orderStatus}>
+      {[t('shop.order-step-placed'), ...stages.map((stage) => messages.statuses[stage])].map((label, i) => (
+        <li key={label} data-done={i <= reached || undefined} aria-current={i === reached ? 'step' : undefined}>
+          <span className={styles.stepMark} aria-hidden="true">
+            {i <= reached && <Icon name="check" />}
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default async function OrderPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const order = await getOrder(token);
   if (!order) notFound();
 
   const pay = order.paymentInstructions;
+  const waiting = order.status === 'awaitingPayment' || order.status === 'pending';
+  const cancelled = order.status === 'cancelled';
   const toman = (value: number) => `${formatNumber(value)} ${messages.currencyUnit}`;
 
   return (
     <div className="ui-container ui-section ui-stack">
-      <h1 className="ui-heading-2">{messages.orderPlacedTitle}</h1>
-      <Alert variant="success">
+      <h1 className="ui-heading-2">{waiting ? messages.orderPlacedTitle : messages.orderPageTitle}</h1>
+      <Alert variant={cancelled ? 'warning' : 'success'}>
         <p>
           {messages.orderNumber}: <strong>{formatNumber(order.number)}</strong>
         </p>
-        <p>{messages.orderPlacedText}</p>
+        <p>{waiting ? messages.orderPlacedText : `${messages.orderStatus}: ${messages.statuses[order.status] ?? order.status}`}</p>
       </Alert>
+      {!cancelled && <OrderSteps order={order} />}
 
       {/* The invoice carries the same token, so the customer can print or save it without an account. */}
       <p>
@@ -54,7 +78,10 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
               <dl>
                 <div>
                   <dt>{messages.cardNumber}</dt>
-                  <dd className={styles.cardNumber}>{groupCard(pay.cardNumber)}</dd>
+                  <dd className={styles.copyRow}>
+                    <span className={styles.cardNumber}>{groupCard(pay.cardNumber)}</span>
+                    <CopyButton value={pay.cardNumber.replace(/\D/g, '')} label={messages.cardNumber} />
+                  </dd>
                 </div>
                 <div>
                   <dt>{messages.cardHolder}</dt>
@@ -133,7 +160,10 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
                 </div>
                 <div>
                   <dt>{messages.shippingTrackingNumber}</dt>
-                  <dd className={styles.ltr}><bdi dir="ltr">{order.shipment.trackingNumber}</bdi></dd>
+                  <dd className={styles.copyRow}>
+                    <bdi dir="ltr">{order.shipment.trackingNumber}</bdi>
+                    <CopyButton value={order.shipment.trackingNumber} label={messages.shippingTrackingNumber} />
+                  </dd>
                 </div>
               </dl>
             </section>
@@ -191,9 +221,11 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
                 <p>
                   {[order.province, order.city, order.address].join(messages.listSeparator)}
                 </p>
-                <p>
-                  {messages.postalCode}: <span className={styles.ltr}>{order.postalCode}</span>
-                </p>
+                {order.postalCode && (
+                  <p>
+                    {messages.postalCode}: <span className={styles.ltr}>{order.postalCode}</span>
+                  </p>
+                )}
               </>
             )}
           </section>

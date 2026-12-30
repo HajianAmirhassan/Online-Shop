@@ -1,0 +1,47 @@
+/* Time runs left to right in every chart, whatever the page's direction; the texts inside keep their own. */
+.chart { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); gap: var(--space-2); direction: ltr; font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+.chart text { fill: var(--color-text-muted); }
+.axis { inline-size: 100%; }
+.plot { position: relative; border-radius: var(--radius-sm); touch-action: pan-y; }
+.plot > svg { display: block; overflow: visible; }
+/* Dates need about 45px each: a narrow plot shows every second one. */
+.plot { container-type: inline-size; }
+@container (width < 24rem) {
+  .plot [data-optional] { display: none; }
+}
+.grid { stroke: var(--color-border); }
+.baseline { stroke: var(--color-border-control); }
+.crosshair { stroke: var(--color-border-control); }
+.line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.area { fill: var(--chart-1); opacity: 0.1; }
+.dot { fill: var(--series); stroke: var(--color-surface); stroke-width: 2; }
+.column { fill: var(--chart-1); }
+.column[data-active] { opacity: 0.75; }
+:is(.chart, .legend, .split) [data-series='1'] { --series: var(--chart-1); }
+:is(.chart, .legend, .split) [data-series='2'] { --series: var(--chart-2); }
+
+.tooltip { position: absolute; inset-block-start: 0; display: grid; gap: var(--space-1); inline-size: max-content; max-inline-size: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-muted); box-shadow: var(--shadow-md); direction: rtl; pointer-events: none; }
+.tooltip strong { color: var(--color-text); font-size: var(--font-size-sm); }
+.tooltipRow { display: flex; align-items: center; gap: var(--space-2); }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; list-style: none; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.legend li { display: flex; align-items: center; gap: var(--space-2); }
+.lineKey { flex: none; inline-size: 1rem; block-size: 3px; border-radius: var(--radius-full); background: var(--series); }
+
+.bars { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--font-size-sm); }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
+.barName { overflow-wrap: anywhere; }
+.bars strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.barNote { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.track { grid-column: 1 / -1; block-size: 0.5rem; }
+.bar { display: block; min-inline-size: 2px; block-size: 100%; border-start-end-radius: 4px; border-end-end-radius: 4px; background: var(--chart-1); }
+
+.split { display: grid; gap: var(--space-2); font-size: var(--font-size-sm); }
+.split h3 { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.splitBar { display: flex; gap: 2px; overflow: hidden; block-size: 0.5rem; border-radius: var(--radius-full); }
+.splitBar span { min-inline-size: 2px; background: var(--series); }
+.swatch { flex: none; inline-size: 0.625rem; block-size: 0.625rem; border-radius: 2px; background: var(--series); }
+
+@media (forced-colors: active) {
+  .bar, .splitBar span, .swatch, .lineKey { forced-color-adjust: none; }
+}

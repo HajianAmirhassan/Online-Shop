@@ -39,13 +39,16 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       <h1 className="ui-heading-2">{q ? messages.searchHeading(q) : messages.searchTitle}</h1>
       {result.fuzzyMatched && <p role="status">{suggestMessages.fuzzyNotice(q)}</p>}
 
-      <div className="ui-listing-layout">
-        <aside aria-label={messages.filters}>
-          <ListingFilters basePath={basePath} state={state} facets={result.facets} allFacets={all.facets} />
-        </aside>
+      {/* Nothing matched the words at all: there is nothing to filter or sort. */}
+      <div className={all.total > 0 ? 'ui-listing-layout' : undefined}>
+        {all.total > 0 && (
+          <aside aria-label={messages.filters}>
+            <ListingFilters basePath={basePath} state={state} facets={result.facets} allFacets={all.facets} />
+          </aside>
+        )}
 
         <div className="ui-stack">
-          <ListingToolbar basePath={basePath} state={state} allFacets={all.facets} total={result.total} />
+          {all.total > 0 && <ListingToolbar basePath={basePath} state={state} allFacets={all.facets} total={result.total} />}
           {result.items.length === 0 ? (
             <div className="ui-stack">
               <p>{hasFilters(state) ? messages.noFilterResults : messages.emptyTitle}</p>

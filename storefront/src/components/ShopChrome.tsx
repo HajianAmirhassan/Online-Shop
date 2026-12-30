@@ -35,7 +35,7 @@ export async function ShopChrome({ children }: { children: ReactNode }) {
   const groups: FooterGroup[] = [
     { title: messages.categories, links: categoryLinks },
     ...chrome.footer.columns.map((column) => ({ title: column.title, links: column.links.map((l) => ({ label: l.label, href: l.link })) })),
-    { title: messages.infoPages, links: [...infoLinks, { label: messages.blog, href: '/blog' }] },
+    { title: messages.infoPages, links: [{ label: messages.accountTitle, href: '/account' }, ...infoLinks, { label: messages.blog, href: '/blog' }] },
   ];
   const social = SOCIAL_PLATFORMS.flatMap((platform) => {
     const href = chrome.social[platform];

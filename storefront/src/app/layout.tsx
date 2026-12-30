@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await ensureTexts();
   const { theme } = await getSiteConfig();
   return (
-    <html lang="fa" dir="rtl">
+    <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <head>
         <ThemeHead theme={theme} nonce={await requestNonce()} />
       </head>

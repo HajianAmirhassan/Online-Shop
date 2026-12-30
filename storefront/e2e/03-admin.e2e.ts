@@ -78,3 +78,88 @@ test('editing a product in the admin changes the storefront, and is undone', asy
   await page.goto(product.path);
   await expect(page.locator('h1')).not.toContainText(RUN);
 });
+
+test('an open product form: a stock change does not block a price edit, a second editor is told', async ({ page, context }) => {
+  await login(page);
+  await page.goto('/admin/products');
+  await page.locator('tbody tr a[href^="/admin/products/"]').last().click();
+  await page.waitForURL(/\/admin\/products\/\d+$/);
+  const other = await context.newPage();
+  await other.goto(page.url());
+
+  const variantForm = (p: typeof page) => p.locator('form:has(input[name="loadedStock"])').first();
+  const generalForm = (p: typeof page) => p.locator('form:has(input[name="name"])').first();
+  const save = (form: ReturnType<typeof variantForm>) => form.locator('button[type="submit"]').first().click();
+  const price = await variantForm(page).locator('input[name="price"]').inputValue();
+  const stock = Number(await variantForm(page).locator('input[name="stock"]').inputValue());
+  const name = await generalForm(page).locator('input[name="name"]').inputValue();
+
+  // The stock moves (as a sale does) while the form is open in the first tab.
+  await other.locator('input[name="delta"]').first().fill('1');
+  await save(other.locator('form:has(input[name="delta"])').first());
+  await expect(other.locator('form:has(input[name="delta"])').first().getByRole('status')).toBeVisible();
+  await variantForm(page).locator('input[name="price"]').fill(String(Number(price) + 1000));
+  await variantForm(page).locator('input[name="compareAtPrice"]').fill('');
+  await save(variantForm(page));
+  await expect(variantForm(page).locator('input[name="stock"]')).toHaveValue(String(stock + 1));
+  await expect(variantForm(page).locator('input[name="price"]')).toHaveValue(String(Number(price) + 1000));
+  await expect(variantForm(page).getByRole('status')).toBeVisible();
+
+  // Both tabs edit the name: the second save is refused, shows what was typed, and overwrites nothing.
+  await generalForm(page).locator('input[name="name"]').fill(`${name} ${RUN}`);
+  await save(generalForm(page));
+  await expect(generalForm(page).getByRole('status')).toBeVisible();
+  const path = await generalForm(page).locator('input[name="path"]').inputValue();
+  await generalForm(other).locator('input[name="name"]').fill(`${name} دوم`);
+  await generalForm(other).locator('input[name="path"]').fill(`${path}-refused`);
+  await save(generalForm(other));
+  await expect(generalForm(other).getByRole('alert')).toContainText('هم‌زمان');
+  await expect(generalForm(other).getByRole('alert')).toContainText(`${name} دوم`);
+  await axeCheck(other, 'conflict banner');
+  await page.reload();
+  await expect(generalForm(page).locator('input[name="path"]')).toHaveValue(path); // the refused save left the address alone too
+
+  // Reload in the banner brings the stored name; then everything is put back.
+  await generalForm(other).getByRole('alert').locator('button').click();
+  await expect(generalForm(other).locator('input[name="name"]')).toHaveValue(`${name} ${RUN}`);
+  await generalForm(other).locator('input[name="path"]').fill(path);
+  await generalForm(other).locator('input[name="name"]').fill(name);
+  await save(generalForm(other));
+  await expect(generalForm(other).getByRole('status')).toBeVisible();
+  await page.reload();
+  await expect(generalForm(page).locator('input[name="name"]')).toHaveValue(name);
+});
+
+test('product list: checked products get one status, and are put back', async ({ page }) => {
+  await login(page);
+  const box = (id: string) => page.locator(`input[name="productId"][value="${id}"]`);
+  const apply = async (status: string) => {
+    await page.locator('select[name="status"]').last().selectOption(status);
+    await page.getByRole('button', { name: 'اعمال', exact: true }).click();
+  };
+
+  await page.goto('/admin/products?status=published');
+  await apply('archived');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('دست‌کم یک محصول');
+
+  const ids = await page.locator('input[name="productId"]').evaluateAll((all) => all.slice(-2).map((i) => (i as HTMLInputElement).value));
+  for (const id of ids) await box(id).check();
+  await axeCheck(page, 'product list with checked rows');
+  // No status chosen: refused, and the ticks stay.
+  // The same message is still up from the first try, so wait for this answer.
+  await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST').then((r) => r.finished()), apply('')]);
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('دست‌کم یک محصول');
+  await expect(page.locator('input[name="productId"]:checked')).toHaveCount(2);
+  await apply('archived');
+  await expect(page.getByRole('status').filter({ hasText: 'وضعیت ۲ محصول تغییر کرد' })).toBeVisible();
+  for (const id of ids) await expect(box(id)).toHaveCount(0);
+
+  await page.goto('/admin/products');
+  await page.getByRole('checkbox', { name: 'انتخاب همه' }).check();
+  await expect(page.locator('input[name="productId"]:not(:checked)')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'انتخاب همه' }).uncheck();
+  for (const id of ids) await box(id).check();
+  await apply('published');
+  await expect(page.getByRole('status').filter({ hasText: 'وضعیت ۲ محصول تغییر کرد' })).toBeVisible();
+});

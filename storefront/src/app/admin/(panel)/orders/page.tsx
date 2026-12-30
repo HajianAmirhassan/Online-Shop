@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { OrderStatusBadge } from '@/app/admin/_components/OrderStatusBadge';
 import { ButtonLink } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Form, SelectField, SubmitButton, TextField } from '@/components/form';
@@ -108,13 +109,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               <tr>
                 <th>{adminMessages.orders.number}</th>
                 <th>{adminMessages.orders.customer}</th>
-                <th>{adminMessages.orders.mobile}</th>
-                <th>{adminMessages.orders.source}</th>
-                <th>{adminMessages.orders.method}</th>
                 <th>{adminMessages.orders.status}</th>
                 <th>{adminMessages.orders.payment}</th>
                 <th>{adminMessages.orders.total}</th>
                 <th>{adminMessages.orders.date}</th>
+                <th>{adminMessages.orders.mobile}</th>
+                <th>{adminMessages.orders.source}</th>
+                <th>{adminMessages.orders.method}</th>
                 {canPrint && <th>{printMessages.print}</th>}
               </tr>
             </thead>
@@ -125,6 +126,15 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <Link href={`/admin/orders/${o.id}`}>{formatNumber(o.number)}</Link>
                   </td>
                   <td className={styles.customerName}>{o.fullName}</td>
+                  <td>
+                    <OrderStatusBadge status={o.status} />
+                    {o.hasTransferReference && o.status === 'awaitingPayment' && <span className={`${styles.badge} ${styles.ok}`}> {adminMessages.orders.hasReference}</span>}
+                  </td>
+                  <td>
+                    <span className={`${styles.badge} ${o.paymentStatus === 'paid' ? styles.ok : ''}`}>{messages.paymentStatuses[o.paymentStatus]}</span>
+                  </td>
+                  <td className={styles.num}>{formatNumber(o.total)}</td>
+                  <td className={styles.num}>{formatJalaliDate(o.createdAtUtc)}</td>
                   <td className={`${styles.num} ${styles.ltr}`}>{o.mobile}</td>
                   {/* Orders placed on the site and by phone share this list; the cell says which, and how it is delivered. */}
                   <td>
@@ -133,15 +143,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <span className={styles.muted}>{messages.fulfillments[o.fulfillmentMethod]}</span>
                   </td>
                   <td>{messages.methods[o.paymentMethod]}</td>
-                  <td>
-                    <span className={`${styles.badge} ${o.status === 'awaitingPayment' || o.status === 'pending' ? styles.flag : ''}`}>
-                      {messages.statuses[o.status]}
-                    </span>
-                    {o.hasTransferReference && o.status === 'awaitingPayment' && <span className={`${styles.badge} ${styles.ok}`}> {adminMessages.orders.hasReference}</span>}
-                  </td>
-                  <td>{messages.paymentStatuses[o.paymentStatus]}</td>
-                  <td className={styles.num}>{formatNumber(o.total)}</td>
-                  <td className={styles.num}>{formatJalaliDate(o.createdAtUtc)}</td>
                   {canPrint && (
                     <td>
                       <ButtonLink

@@ -31,9 +31,13 @@ re-resolved under its own advisory lock (`sp_getapplock "discount-code:{code}"`,
 order-key/mobile/ip locks already there): active, not expired, cart subtotal still clears the minimum, the
 per-mobile count (`DiscountCode` + `Mobile`, non-cancelled) is below `PerMobileLimit`, and the global count
 (non-cancelled orders with that code) is below `UsageLimit` when one is set. A code that fails any of these is
-**silently dropped** (0 discount) rather than erroring — the existing `subtotal + shipping - discount !=
-ExpectedTotal` check then naturally reports `price_changed`, since the client's expected total assumed the
-discount still applied; the customer's next quote shows it gone. Two checkouts racing for the last use of a
+dropped (0 discount), and the existing `subtotal + shipping - discount != ExpectedTotal` check then catches that the
+client's expected total assumed the discount. When the reason is a **usage limit** the answer is
+`409 discount_unavailable` with the reason as its detail ("this mobile number already used the code" / "the code is used
+up"): the cart preview cannot show those, so `price_changed` would send the customer back to a cart that still shows the
+discount, for ever. The checkout then removes the code from the cart, keeps the typed form and shows the new total; the
+customer submits again to accept it. An admin placing a phone order sees the same message and removes the code. Any
+other reason stays `price_changed`, because the next quote explains it. Two checkouts racing for the last use of a
 usage-limited code serialize on the per-code lock exactly like two checkouts racing for the last unit of stock
 (`StoreOrderTests.TwoCheckoutsForTheLastItem_...`): the loser's count already reflects the winner's order.
 
@@ -49,8 +53,8 @@ as before; the code is only ever sent in a request body, never a URL.
 
 `Reports.View`'s Revenue metric (docs/20) is now **net of the discount**: Σ `(Order.Subtotal − Order.DiscountAmount)`
 of counted orders, both in the summary and the daily series — docs/20's forward note ("No discount exists yet —
-F3 will subtract it once it does") is resolved. The daily chart's `profit` keeps its original per-item,
-known-cost-only formula (docs/20 §2) and then subtracts that day's total discount, so a day with no cost-known
-lines still reports a defined (zero, not negative) profit once its discount is taken out. The top-10-by-product
+F3 will subtract it once it does") is resolved. Profit, in the summary and in the daily series alike, covers
+only lines with a known cost and takes off only their share of each order's discount (discount × their item total ÷ the
+order's subtotal), so an order without any known cost adds zero, not a loss. The top-10-by-product
 tables are **not** discount-adjusted (a discount is an order-level concept, not allocated per line); their sum
 can exceed the summary's net revenue by the period's total discount — a documented simplification, not a bug.

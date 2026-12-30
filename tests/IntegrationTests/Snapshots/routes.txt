@@ -34,6 +34,7 @@ GET /api/v1/admin/products/low-stock | auth: Catalog.View+authenticated | - | ra
 GET /api/v1/admin/products/{id:int} | auth: Catalog.View+authenticated | - | rate: - | -
 GET /api/v1/admin/reports | auth: Reports.View | - | rate: - | -
 GET /api/v1/admin/reports/activity | auth: Reports.View | - | rate: - | -
+GET /api/v1/admin/reports/breakdown | auth: Reports.View | - | rate: - | -
 GET /api/v1/admin/reviews | auth: Reviews.View+authenticated | - | rate: - | -
 GET /api/v1/admin/reviews/audit | auth: Reviews.View+authenticated | - | rate: - | -
 GET /api/v1/admin/routes/audit | auth: Routes.View+authenticated | - | rate: - | -
@@ -132,6 +133,7 @@ PUT /api/v1/admin/content-pages/{slug} | auth: Content.Update+authenticated | - 
 PUT /api/v1/admin/discounts/{id:int} | auth: Discounts.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/orders/draft/items/{variantId:int} | auth: Orders.Create+authenticated | - | rate: - | -
 PUT /api/v1/admin/products/batch | auth: Catalog.Update+authenticated | - | rate: - | -
+PUT /api/v1/admin/products/status | auth: Catalog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/products/{id:int} | auth: Catalog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/products/{id:int}/attributes | auth: Catalog.Update+authenticated | - | rate: - | -
 PUT /api/v1/admin/products/{id:int}/images/order | auth: Catalog.Update+authenticated | - | rate: - | -

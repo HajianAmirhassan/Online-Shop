@@ -20,7 +20,7 @@ export function FormBanner({ state }: { state: FormState }) {
             <p>{adminMessages.conflictYourValues}</p>
             <ul>
               {Object.entries(state.submitted)
-                .filter(([key]) => !key.endsWith('rowVersion') && !/^(id|productId|variantId|imageId)$/.test(key))
+                .filter(([key]) => !/version$/i.test(key) && !/^(id|productId|variantId|imageId|loadedStock)$/.test(key))
                 .map(([key, value]) => (
                   <li key={key}>
                     <bdi>{key}</bdi>: <bdi>{value || adminMessages.none}</bdi>

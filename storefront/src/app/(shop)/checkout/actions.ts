@@ -1,10 +1,13 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { CART_COOKIE } from '@/lib/cart-cookie';
 import { isIdempotencyKey, mapApiErrors, readCheckoutValues, type CheckoutState } from '@/lib/checkout-form';
 import { messages } from '@/lib/messages';
+import { RECENT_ORDERS_COOKIE, RECENT_ORDERS_MAX_AGE_SECONDS, withRecentOrder } from '@/lib/recent-orders';
+import { slugListCookie } from '@/lib/slug-list';
 import { storeFetch } from '@/lib/store-api';
 import type { PlacedOrderDto } from '@/lib/store-types';
 import { getCart } from '@/lib/store';
@@ -51,6 +54,7 @@ export async function placeOrderAction(_previous: CheckoutState, formData: FormD
 
   if (result.ok) {
     jar.delete(CART_COOKIE); // the server-side cart is gone; a replay (double submit) still resolves by key
+    jar.set(RECENT_ORDERS_COOKIE, withRecentOrder(jar.get(RECENT_ORDERS_COOKIE)?.value, result.body.accessToken), slugListCookie(RECENT_ORDERS_MAX_AGE_SECONDS));
     redirect(`/order/${result.body.accessToken}`);
   }
 
@@ -68,6 +72,11 @@ export async function placeOrderAction(_previous: CheckoutState, formData: FormD
       }
       redirect('/cart?error=price_changed');
     }
+    case 'discount_unavailable':
+      // The cart cannot know a usage limit is reached, so take the code off here; the page then shows the total without it.
+      await storeFetch('DELETE', '/cart/discount', { cartToken: jar.get(CART_COOKIE)?.value });
+      revalidatePath('/checkout');
+      return fail(`${problem.detail ?? ''} ${t('shop.discount-removed-at-checkout')}`.trim());
     case 'stock_insufficient': {
       const ids = (problem.lines ?? []).map((line) => line.variantId).join(',');
       redirect(`/cart?error=stock_insufficient&short=${ids}`);

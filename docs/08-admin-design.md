@@ -27,7 +27,7 @@ Image upload goes browser → Next (Server Action, `serverActions.bodySizeLimit`
 
 ## 3. Concurrent edits (409 "data changed, reload")
 
-Variants (`rowVersion`), settings (`rowVersion`) and orders (`concurrent_update`) return **409**. The UI never retries silently: it shows a fixed banner "این اطلاعات هم‌زمان توسط شخص دیگری تغییر کرد" with a **Reload** button that refetches and re-renders the form with the server's values and lists the fields the admin had changed ("your unsaved values") so they can re-apply them. Because checkout changes stock all day, **(new)** `POST /admin/variants/{id}/stock-adjust {delta}` is one atomic `UPDATE Stock = Stock + @delta WHERE Stock + @delta >= 0` with no row version; only "set exact value" and price edits use `rowVersion`.
+Variants (`rowVersion`, but a sale alone does not count, docs/06), product fields (`detailsVersion`), product attributes (`attributesVersion`), settings (`rowVersion`) and orders (`concurrent_update`) return **409**. The UI never retries silently: it shows a fixed banner "این اطلاعات هم‌زمان توسط شخص دیگری تغییر کرد" with a **Reload** button that refetches and re-renders the form with the server's values and lists the fields the admin had changed ("your unsaved values") so they can re-apply them. Because checkout changes stock all day, **(new)** `POST /admin/variants/{id}/stock-adjust {delta}` is one atomic `UPDATE Stock = Stock + @delta WHERE Stock + @delta >= 0` with no row version; only "set exact value" and price edits use `rowVersion`.
 
 ## 4. JavaScript and indexing
 

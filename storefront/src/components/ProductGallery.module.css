@@ -71,6 +71,11 @@
 }
 .empty { aspect-ratio: auto; min-block-size: 8rem; cursor: default; }
 .empty .placeholder { --icon-size: 2.5rem; }
+/* Beside the buy box a short strip leaves a hole, so the placeholder takes the photo's place there. */
+@media (min-width: 768px) {
+  .empty { aspect-ratio: 1; background: linear-gradient(145deg, var(--color-primary-soft), var(--color-surface-muted)); }
+  .empty .placeholder { --icon-size: 4rem; }
+}
 .thumbs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));

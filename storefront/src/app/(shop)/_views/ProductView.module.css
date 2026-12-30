@@ -1,3 +1,6 @@
+/* Sections of the page need more air between them than the parts of one section. */
+.page { gap: clamp(var(--space-8), 4vw, var(--space-12)); }
+.page > nav { margin-block-end: calc(-1 * var(--space-4)); }
 .detailsPanel {
   align-content: start;
   gap: var(--space-5);

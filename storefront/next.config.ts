@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
       // Fonts never change under the same name (a new font is a new file name), so browsers keep them for a year and the
       // second page of a visit does not even ask. `_next/static` and `/media` are immutable already.
       { source: '/fonts/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      // The hero film's folder name carries its version, so its frames never change either.
+      { source: '/home/film-1/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '/cart', headers: [noIndex] },
       { source: '/checkout', headers: [noIndex] },
     ];

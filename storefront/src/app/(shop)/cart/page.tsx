@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Alert } from '@/components/Alert';
-import { ButtonLink } from '@/components/Button';
+import { Button, ButtonLink } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { RecentlyViewed } from '@/components/RecentlyViewed';
 import { Form, SubmitButton, TextField } from '@/components/form';
@@ -14,7 +14,7 @@ import { getCart } from '@/lib/store';
 import type { CartLineDto } from '@/lib/store-types';
 import { applyDiscountAction, removeDiscountAction, removeItemAction, updateQuantityAction } from './actions';
 import styles from './cart.module.css';
-import { t } from '@/lib/i18n/texts';
+import { t, tf } from '@/lib/i18n/texts';
 
 export async function generateMetadata() {
   return pageMetadata({ title: messages.cart, description: messages.cart, path: '/cart', noindex: true });
@@ -31,6 +31,24 @@ function LineNotice({ line }: { line: CartLineDto }) {
     return <Alert variant="info">{messages.noticePriceChanged(formatNumber(line.previousPrice), formatNumber(line.unitPrice))}</Alert>;
   }
   return null;
+}
+
+/**
+ * One press of − or +: a plain form that sets the resulting quantity, so it works without JavaScript.
+ * `inPlace`: the address shows no message that the next page has to drop, so the page can be updated without a redirect.
+ */
+function StepButton({ line, to, icon, label, inPlace }: { line: CartLineDto; to: number; icon: 'minus' | 'plus'; label: string; inPlace: boolean }) {
+  const off = to < 1 || to > line.maxQuantity;
+  return (
+    <Form action={updateQuantityAction} inline>
+      <input type="hidden" name="variantId" value={line.variantId} />
+      <input type="hidden" name="quantity" value={off ? line.quantity : to} />
+      {inPlace && <input type="hidden" name="inPlace" value="1" />}
+      <SubmitButton variant="secondary" iconOnly aria-disabled={off} aria-label={label}>
+        <Icon name={icon} />
+      </SubmitButton>
+    </Form>
+  );
 }
 
 export default async function CartPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -91,11 +109,17 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                   <LineNotice line={line} />
                   <div className={styles.controls}>
                     {line.available && (
-                      <Form action={updateQuantityAction} inline>
-                        <input type="hidden" name="variantId" value={line.variantId} />
-                        <TextField name="quantity" label={messages.quantity} defaultValue={line.quantity} inputMode="numeric" ltr autoComplete="off" maxLength={String(line.maxQuantity).length} compact />
-                        <SubmitButton variant="secondary">{messages.cartUpdate}</SubmitButton>
-                      </Form>
+                      <div className={styles.quantity}>
+                        <StepButton line={line} to={Math.min(line.quantity - 1, line.maxQuantity)} icon="minus" label={tf('shop.quantity-decrease', { name: line.productName })} inPlace={!errorKey && !noticeKey} />
+                        <Form id={`quantity-${line.variantId}`} action={updateQuantityAction} inline>
+                          <input type="hidden" name="variantId" value={line.variantId} />
+                          <TextField key={line.quantity} name="quantity" label={messages.quantity} defaultValue={line.quantity} inputMode="numeric" ltr autoComplete="off" maxLength={String(line.maxQuantity).length} compact />
+                        </Form>
+                        <StepButton line={line} to={line.quantity + 1} icon="plus" label={tf('shop.quantity-increase', { name: line.productName })} inPlace={!errorKey && !noticeKey} />
+                        <Button type="submit" variant="ghost" form={`quantity-${line.variantId}`}>
+                          {messages.cartUpdate}
+                        </Button>
+                      </div>
                     )}
                     <Form action={removeItemAction} inline>
                       <input type="hidden" name="variantId" value={line.variantId} />

@@ -54,7 +54,8 @@ const shippingTest = test.extend<{ cityShippingRule: void }>({
 
 shippingTest('guest checkout: city shipping quote, validation, order page', async ({ page, cityShippingRule: _ }) => {
   const products = (await api('/catalog/products?pageSize=60')).items;
-  const product = products.find((p: any) => p.inStock);
+  // Not a product an earlier import test left behind: it has a single unit, so + is rightly disabled.
+  const product = products.find((p: any) => p.inStock && !p.slug.startsWith('import-'));
   expect(product, 'an in-stock sample product').toBeTruthy();
 
   await page.goto(product.path);
@@ -64,6 +65,26 @@ shippingTest('guest checkout: city shipping quote, validation, order page', asyn
   check('the cart lists the product', (await page.locator('main').innerText()).includes(product.name.slice(0, 6)));
   await shot(page, 'cart');
   await axeCheck(page, '/cart with an item');
+
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the cart fits a phone').toBeLessThanOrEqual(375);
+  await page.setViewportSize(desktop);
+
+  // − and + change the quantity in one press; typing a number still works.
+  const quantity = page.locator('input[name="quantity"][inputmode]').first();
+  await expect(page.getByRole('button', { name: 'کم کردن تعداد' }).first()).toBeDisabled();
+  await page.getByRole('button', { name: 'زیاد کردن تعداد' }).first().click();
+  await expect(quantity).toHaveValue('2');
+  await page.getByRole('button', { name: 'کم کردن تعداد' }).first().click();
+  await expect(quantity).toHaveValue('1');
+  await expect(page.getByRole('button', { name: 'کم کردن تعداد' }).first(), 'the button that turned itself off keeps the keyboard focus').toBeFocused();
+  await quantity.fill('2');
+  await quantity.press('Enter');
+  await expect(page.getByRole('button', { name: 'کم کردن تعداد' }).first()).toBeEnabled();
+  await quantity.fill('1');
+  await page.getByRole('button', { name: 'به‌روزرسانی' }).first().click();
+  await expect(page.getByRole('button', { name: 'کم کردن تعداد' }).first()).toBeDisabled();
 
   await page.getByRole('link', { name: 'ثبت سفارش' }).first().click();
   await page.waitForURL(/\/checkout/);

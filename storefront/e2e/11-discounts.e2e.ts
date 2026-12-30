@@ -55,3 +55,59 @@ test('discounts: admin creates a code, a shopper applies it, the order keeps the
 
   await shopperContext.close();
 });
+
+test('a once-per-customer code used again: the checkout says why, drops the code and still takes the order', async ({ page, browser }) => {
+  await login(page);
+  const once = `R${code}`.slice(0, 20);
+  await page.goto('/admin/discounts/new');
+  await page.fill('input[name="code"]', once);
+  await page.selectOption('select[name="type"]', 'fixed');
+  await page.fill('input[name="value"]', '10000');
+  await Promise.all([page.waitForURL(/\/admin\/discounts\/\d+$/), page.locator('form button[type="submit"]').last().click()]);
+
+  const shopper = await browser.newContext();
+  const shop = await shopper.newPage();
+  const products = await (await shopper.request.get(`${API}/api/v1/catalog/products?pageSize=60`)).json();
+  const product = products.result.items.find((p: any) => p.inStock);
+  const mobile = '09' + String(Date.now()).slice(-9);
+  const checkout = async () => {
+    await shop.goto(product.path);
+    await shop.getByRole('button', { name: 'افزودن به سبد' }).click();
+    await shop.waitForURL(/\/cart/);
+    await shop.fill('input[name="code"]', once);
+    await shop.getByRole('button', { name: 'اعمال کد' }).click();
+    await expect(shop.getByRole('button', { name: 'حذف کد' })).toBeVisible();
+    await shop.goto('/checkout');
+    await shop.fill('input[name="fullName"]', 'خریدار تکراری');
+    await shop.fill('input[name="mobile"]', mobile);
+    await shop.fill('input[name="province"]', 'یزد');
+    await shop.fill('input[name="city"]', 'یزد');
+    await shop.fill('textarea[name="address"]', 'خیابان آزمایش، پلاک ۳');
+    await shop.locator('input[name="paymentMethod"]').last().check();
+  };
+
+  await checkout();
+  await Promise.all([shop.waitForURL(/\/order\//), shop.locator('form button[type="submit"]').last().click()]);
+  const firstOrder = new URL(shop.url()).pathname;
+
+  await checkout();
+  await shop.locator('form button[type="submit"]').last().click();
+  await expect(shop.getByRole('alert').filter({ hasText: 'قبلاً از این کد تخفیف استفاده کرده است' })).toBeVisible();
+  expect(new URL(shop.url()).pathname, 'stays on the checkout').toBe('/checkout');
+  await expect(shop.locator('input[name="fullName"]')).toHaveValue('خریدار تکراری');
+  await expect(shop.locator('aside')).not.toContainText(once);
+  await axeCheck(shop, '/checkout after a used code');
+  await Promise.all([shop.waitForURL(/\/order\//), shop.locator('form button[type="submit"]').last().click()]);
+  await expect(shop.locator('main')).not.toContainText(once);
+
+  // Both orders are listed for this browser, newest first; the visitor can forget them.
+  await shop.goto('/account');
+  const links = shop.locator('main a[href^="/order/"]');
+  await expect(links).toHaveCount(2);
+  await expect(links.last()).toHaveAttribute('href', firstOrder);
+  await axeCheck(shop, '/account with orders');
+  await shot(shop, 'my-orders');
+  await shop.getByRole('button', { name: 'پاک کردن این فهرست' }).click();
+  await expect(links).toHaveCount(0);
+  await shopper.close();
+});

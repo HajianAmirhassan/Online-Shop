@@ -67,9 +67,11 @@ interface TextProps extends Shared {
   onChange?: ChangeEventHandler<HTMLInputElement>;
   /** Short field (quantity) that keeps a fixed width in compact forms. */
   compact?: boolean;
+  /** Offered while typing (native datalist); any other text is still allowed. */
+  suggestions?: readonly string[];
 }
 
-export function TextField({ name, label, hint, required, full, disabled, hideLabel, error: errorProp, type = 'text', ltr, inputMode, autoComplete, maxLength, placeholder, enterKeyHint, defaultValue, value, onChange, compact }: TextProps) {
+export function TextField({ name, label, hint, required, full, disabled, hideLabel, error: errorProp, type = 'text', ltr, inputMode, autoComplete, maxLength, placeholder, enterKeyHint, defaultValue, value, onChange, compact, suggestions }: TextProps) {
   const { id, error, describedBy, invalid } = useFieldIds(name, Boolean(hint), errorProp);
   return (
     <div className={cls('ui-field', full && 'ui-field--full', compact && 'ui-field--compact')}>
@@ -85,12 +87,18 @@ export function TextField({ name, label, hint, required, full, disabled, hideLab
         maxLength={maxLength}
         placeholder={placeholder}
         enterKeyHint={enterKeyHint}
+        list={suggestions?.length ? `${id}-list` : undefined}
         required={required}
         disabled={disabled}
         aria-invalid={invalid}
         aria-describedby={describedBy}
         {...(value !== undefined ? { value, onChange } : { defaultValue: defaultValue ?? '' })}
       />
+      {Boolean(suggestions?.length) && (
+        <datalist id={`${id}-list`}>
+          {suggestions?.map((text) => <option key={text} value={text} />)}
+        </datalist>
+      )}
       <FieldMessages id={id} hint={hint} error={error} />
     </div>
   );
