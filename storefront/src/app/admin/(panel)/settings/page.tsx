@@ -6,6 +6,7 @@ import { formatJalaliDate, formatNumber } from '@/lib/format';
 import type { SearchParams } from '@/lib/paging';
 import { getSiteDocument } from '@/lib/admin/site-api';
 import { BrandForm } from './BrandForm';
+import { HomeStyleForm } from './HomeStyleForm';
 import { SettingsForm } from './SettingsForm';
 import styles from '../../admin.module.css';
 
@@ -16,11 +17,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const raw = Array.isArray(sp.auditPage) ? sp.auditPage[0] : sp.auditPage;
   const page = Math.max(Number.parseInt(raw ?? '1', 10) || 1, 1);
   const { perms } = await requireAdmin();
-  const [settings, audit, theme] = await Promise.all([
+  // Editing the logo or the home page needs the site permissions, not only the settings ones.
+  const editsSite = perms?.includes('Site.View') && perms.includes('Site.Update');
+  const [settings, audit, theme, home] = await Promise.all([
     adminGet<AdminSettings>('/admin/settings'),
     adminGet<PagedList<SettingsAuditEntry>>(`/admin/settings/audit?page=${page}`),
-    // Editing the logo needs the site permissions, not only the settings ones.
-    perms?.includes('Site.View') && perms.includes('Site.Update') ? getSiteDocument('theme') : null,
+    editsSite ? getSiteDocument('theme') : null,
+    editsSite ? getSiteDocument('home') : null,
   ]);
   if (!settings || !audit) throw new Error('Settings are unavailable.');
   const lastPage = Math.max(Math.ceil(audit.total / audit.pageSize), 1);
@@ -29,6 +32,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <>
       <h1 className="ui-heading-2">{t.title}</h1>
       {theme?.published && <BrandForm theme={theme.published.payload} media={theme.media} version={theme.published.version} />}
+      {home?.published && <HomeStyleForm style={home.published.payload.style ?? 'film'} version={home.published.version} />}
       <SettingsForm data={settings} />
 
       <section className={styles.panel} aria-labelledby="audit">

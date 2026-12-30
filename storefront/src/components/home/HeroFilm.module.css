@@ -1,0 +1,201 @@
+/* Still version first: the lit chandelier with every chapter under it. The pinned film below replaces it where scroll
+   timelines work. It ends in the page's night colour, so the dark scene after it starts without an edge. */
+.film {
+  --film-night: var(--home-night);
+  background: var(--film-night);
+  color: #fff;
+}
+.stage { position: relative; overflow: clip; }
+.picture { position: relative; block-size: min(72svh, 44rem); }
+.picture :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* The shop's own photos: side by side in the still version, on top of each other in the film. */
+.photos .picture { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(45%, 14rem), 1fr)); gap: 2px; }
+.photo { position: relative; overflow: hidden; }
+/* Shade under the header and into the next section. */
+.picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(5 2 8 / 0.8), transparent 11rem),
+    linear-gradient(to top, var(--film-night), transparent 9rem),
+    radial-gradient(ellipse at center, transparent 55%, rgb(5 2 8 / 0.5));
+}
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-6);
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+  padding: var(--space-6) var(--gutter) var(--space-8);
+}
+.chapter { display: grid; align-content: start; justify-items: start; gap: var(--space-3); overflow-wrap: anywhere; }
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+}
+.label::after { content: ''; inline-size: 3.5rem; block-size: 1px; background: currentColor; transform-origin: right; }
+.number { font-size: 1.5rem; font-weight: 200; }
+.title { margin: 0; color: #fff; font-size: 1.4rem; line-height: 1.5; text-wrap: balance; }
+.text { margin: 0; color: rgb(255 255 255 / 0.86); line-height: 1.9; }
+.cta, .skip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--control-height);
+  text-decoration: none;
+}
+.cta {
+  padding: 0.6rem 1.4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: var(--font-weight-bold);
+  transition: box-shadow var(--duration-slow) var(--ease-out);
+}
+.cta:hover { color: var(--color-accent-contrast); box-shadow: 0 0 2.5rem color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.cta:focus-visible, .skip:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.skip, .rail, .frame { display: none; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+    .film { view-timeline: --film; block-size: 420svh; }
+    .stage { position: sticky; inset-block-start: 0; block-size: 100svh; }
+    .picture { position: absolute; inset: 0; block-size: auto; }
+    /* The header stays transparent over the film (SiteHeader.module.css), so its strip is darker; so is the text's side. */
+    .picture::after {
+      background:
+        linear-gradient(rgb(5 2 8 / 0.86) 3rem, rgb(5 2 8 / 0.62) 7rem, transparent 14rem),
+        linear-gradient(to top, var(--film-night), transparent 9rem),
+        linear-gradient(to left, rgb(5 2 8 / 0.82) 12%, rgb(5 2 8 / 0.6) 36%, transparent 58%); /* rtl-ok */
+    }
+
+    /* Gallery frame: two gold corners. */
+    .frame {
+      display: block;
+      position: absolute;
+      inset: 9.5rem 2.25rem 2.25rem;
+      pointer-events: none;
+    }
+    .frame::before, .frame::after {
+      content: '';
+      position: absolute;
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+      border: 0 solid color-mix(in srgb, var(--color-accent) 60%, transparent);
+    }
+    .frame::before { inset-block-start: 0; inset-inline-start: 0; border-block-start-width: 1px; border-inline-start-width: 1px; }
+    .frame::after { inset-block-end: 0; inset-inline-end: 0; border-block-end-width: 1px; border-inline-end-width: 1px; }
+
+    /* The scroll itself: a hairline that fills with light. */
+    .rail {
+      display: block;
+      position: absolute;
+      inset-inline-start: 2.25rem;
+      inset-block: 38% 26%;
+      inline-size: 1px;
+      background: rgb(255 255 255 / 0.2);
+    }
+    .rail::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--color-accent);
+      transform-origin: top;
+      animation: film-rail linear both;
+      animation-timeline: --film;
+      animation-range: contain;
+    }
+
+    .chapters { display: block; position: absolute; inset: 0; max-inline-size: none; margin: 0; padding: 0; }
+    .chapter {
+      position: absolute;
+      inset-block: 9rem 6rem;
+      inset-inline-start: max(5.5rem, (100vw - var(--container-max)) / 2 + var(--gutter));
+      inline-size: min(34rem, 44vw);
+      align-content: center;
+      gap: var(--space-4);
+      text-shadow: 0 0 1.5rem rgb(5 2 8 / 0.9), 0 1px 3px rgb(5 2 8 / 0.8);
+      animation: film-in linear both, film-out linear forwards;
+      animation-timeline: --film;
+    }
+    .cta { text-shadow: none; }
+    /* Only the end of each range matters to CHAPTER_AT in HeroFilm.tsx: the chapter is fully readable between the two. */
+    .chapter:nth-child(1) { animation-name: none, film-out; animation-range: normal, contain 12% contain 19%; }
+    .chapter:nth-child(2) { animation-range: contain 22% contain 30%, contain 37% contain 44%; }
+    .chapter:nth-child(3) { animation-range: contain 47% contain 54%, contain 61% contain 68%; }
+    .chapter:nth-child(4) { animation-range: contain 72% contain 82%, normal; animation-name: film-in, none; }
+
+    /* Photo film: every slide gets an equal share of the scroll, so the ranges are computed from its position. */
+    .photos .picture { display: block; }
+    .photo { --share: calc(100% / var(--count)); position: absolute; inset: 0; animation: photo-in linear both; animation-timeline: --film; animation-range: contain calc((var(--i) - 0.2) * var(--share)) contain calc((var(--i) + 0.15) * var(--share)); }
+    .photo:first-child { animation: none; }
+    .photo img {
+      animation: photo-drift linear both;
+      animation-timeline: --film;
+      animation-range: contain calc((var(--i) - 0.2) * var(--share)) contain calc((var(--i) + 1.15) * var(--share));
+    }
+    .photos .chapter {
+      --share: calc(100% / var(--count));
+      animation-name: film-in, film-out;
+      animation-range: contain calc((var(--i) + 0.05) * var(--share)) contain calc((var(--i) + 0.3) * var(--share)), contain calc((var(--i) + 0.7) * var(--share)) contain calc((var(--i) + 0.9) * var(--share));
+    }
+    .photos .chapter:first-child { animation-name: none, film-out; }
+    .photos .chapter:last-child { animation-name: film-in, none; }
+
+    .label { font-size: var(--font-size-md); }
+    .number { font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: 1; }
+    .title { font-size: clamp(2.25rem, 4.6vw, 4.5rem); font-weight: 300; line-height: 1.35; }
+    .text { max-inline-size: 34ch; font-size: clamp(1rem, 1.3vw, 1.2rem); }
+
+    .skip {
+      display: inline-flex;
+      position: absolute;
+      inset-block-end: 1.5rem;
+      inset-inline: 0;
+      inline-size: fit-content;
+      margin-inline: auto;
+      padding-inline: var(--space-4);
+      color: rgb(255 255 255 / 0.9);
+      font-size: var(--font-size-sm);
+      text-shadow: 0 1px 4px rgb(5 2 8 / 0.9);
+    }
+    .skip:hover { color: var(--color-accent); }
+
+    @keyframes film-in {
+      from { opacity: 0; pointer-events: none; translate: 0 3rem; }
+      to { opacity: 1; pointer-events: auto; translate: 0 0; }
+    }
+    @keyframes film-out { to { opacity: 0; pointer-events: none; translate: 0 -3rem; } }
+    @keyframes photo-in { from { opacity: 0; } }
+    @keyframes photo-drift { from { scale: 1; } to { scale: 1.14; } }
+    @keyframes film-rail { from { transform: scaleY(0); } }
+  }
+  /* Portrait: the chandelier hangs in the upper half and the text sits under it. Phones scroll less. */
+  @media (prefers-reduced-motion: no-preference) and (min-height: 480px) and (max-aspect-ratio: 4/5) {
+    .film { block-size: 300svh; }
+    .rail, .frame { display: none; }
+    .chapter {
+      inset-block: auto 5.5rem;
+      inset-inline: var(--gutter);
+      inline-size: auto;
+      gap: var(--space-2);
+    }
+    .title { font-size: clamp(1.9rem, 8.5vw, 3.5rem); }
+    .picture::after {
+      background:
+        linear-gradient(rgb(5 2 8 / 0.86) 3rem, rgb(5 2 8 / 0.62) 7rem, transparent 14rem),
+        linear-gradient(to top, var(--film-night), rgb(5 2 8 / 0.72) 38%, transparent 62%);
+    }
+  }
+}

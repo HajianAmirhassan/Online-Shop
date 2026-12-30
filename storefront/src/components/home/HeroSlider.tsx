@@ -16,7 +16,7 @@ interface HeroSliderProps {
   categoryHref?: string;
 }
 
-function HeroPicture({ slide, first }: { slide: HeroSlide; first: boolean }) {
+export function HeroPicture({ slide, first }: { slide: HeroSlide; first: boolean }) {
   if (!slide.image) return null;
   const common = {
     alt: slide.alt, fill: true, sizes: '100vw', className: styles.image,

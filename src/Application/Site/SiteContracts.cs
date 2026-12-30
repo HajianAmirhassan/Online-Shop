@@ -87,7 +87,7 @@ public sealed record SiteCategoryTileDto(string Label, string Slug, string? Imag
 public sealed record SiteCategoryTilesDataDto(IReadOnlyList<SiteCategoryTileDto> Items, string Title);
 
 public sealed record SiteProductRowDataDto(string Title, string Source, int Limit, string? CategorySlug, IReadOnlyList<string> ProductSlugs, string? ViewAllHref, bool RequireImage = false,
-    DateTimeOffset? StartsAt = null, DateTimeOffset? EndsAt = null);
+    DateTimeOffset? StartsAt = null, DateTimeOffset? EndsAt = null, string Layout = "auto");
 
 public sealed record SiteTextDataDto(string Heading, string Body);
 
@@ -101,7 +101,7 @@ public sealed record SiteFeaturesDataDto(IReadOnlyList<SiteFeatureItemDto> Items
 
 public sealed record SiteBlogPostsDataDto(IReadOnlyList<Shop.Application.Blog.BlogPostSummaryDto> Posts, string Title);
 
-public sealed record SiteHomeDto(IReadOnlyList<SiteBlockDto> Blocks);
+public sealed record SiteHomeDto(IReadOnlyList<SiteBlockDto> Blocks, string Style);
 
 public sealed record SiteChromeDto(
     AnnouncementBar Announcement, IReadOnlyList<MenuItem> HeaderMenu, FooterContent Footer, IReadOnlyDictionary<string, string> Social);

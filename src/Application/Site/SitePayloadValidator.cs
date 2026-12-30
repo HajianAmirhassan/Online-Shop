@@ -350,6 +350,11 @@ public static partial class SitePayloadValidator
             errors.Add("blocks", Msg.Of("api.validation.site-blocks-max", ("max", Fa(SiteValues.MaxBlocks))));
         }
 
+        if (home.Style is not null && !SiteValues.HomeStyles.Contains(home.Style))
+        {
+            errors.Add("style", "api.validation.site-home-style");
+        }
+
         var seen = new HashSet<Guid>();
         var result = new List<HomeBlock>();
         for (var i = 0; i < known.Count; i++)
@@ -523,6 +528,11 @@ public static partial class SitePayloadValidator
             errors.Add($"{path}.limit", "api.validation.site-row-limit");
         }
 
+        if (!SiteValues.RowLayouts.Contains(row.Layout))
+        {
+            errors.Add($"{path}.layout", "api.validation.site-row-layout");
+        }
+
         int? categoryId = null;
         var productIds = new List<int>();
         if (source == "category")
@@ -550,7 +560,7 @@ public static partial class SitePayloadValidator
 
         var (link, entity) = LinkOrEntity(row.Link, row.Entity, $"{path}.link", refs, errors, required: false);
         ValidateSchedule(row.StartsAt, row.EndsAt, path, errors);
-        return new ProductRowData { StartsAt = row.StartsAt, EndsAt = row.EndsAt, Title = title, Source = source, CategoryId = categoryId, ProductIds = productIds, Limit = row.Limit, RequireImage = row.RequireImage, Link = link, Entity = entity };
+        return new ProductRowData { StartsAt = row.StartsAt, EndsAt = row.EndsAt, Title = title, Source = source, CategoryId = categoryId, ProductIds = productIds, Limit = row.Limit, RequireImage = row.RequireImage, Layout = row.Layout, Link = link, Entity = entity };
     }
 
     private static TextBlockData ValidateText(TextBlockData data, string path, Errors errors)

@@ -10,7 +10,7 @@
 /* Three promises are dealt from one deck as they scroll in. */
 @supports (animation-timeline: view()) {
   @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
-    .section { view-timeline: --promises; }
+    :global([data-home-motion]) .section { view-timeline: --promises; }
     .trust li:nth-child(2) { position: relative; z-index: 1; }
     .trust li:first-child:nth-last-child(3), .trust li:nth-child(3):last-child {
       animation: deal linear both;

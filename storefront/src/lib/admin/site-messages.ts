@@ -185,6 +185,14 @@ export const siteMessages = {
     get published() { return t('admin.site.brand.published'); },
     get draftLost() { return t('admin.site.brand.draft-lost'); },
   },
+  homeStyle: {
+    get title() { return t('admin.site.home-style.title'); },
+    get hint() { return t('admin.site.home-style.hint'); },
+    get save() { return t('admin.site.home-style.save'); },
+    get edit() { return t('admin.site.home-style.edit'); },
+    get published() { return t('admin.site.home-style.published'); },
+    get draftLost() { return t('admin.site.home-style.draft-lost'); },
+  },
   badges: {
     get productAssurances() { return t('admin.site.badges.product-assurances'); },
     get productRules() { return t('admin.site.badges.product-rules'); },
@@ -222,6 +230,12 @@ export const siteEditorMessages = {
   get scheduleStart() { return t('admin.site-editor.schedule-start'); },
   get scheduleEnd() { return t('admin.site-editor.schedule-end'); },
   home: {
+    get style() { return t('admin.site-editor.home.style'); },
+    styles: {
+      film: { get title() { return t('admin.site-editor.home.styles.film'); }, get description() { return t('admin.site-editor.home.styles.film-hint'); } },
+      scenes: { get title() { return t('admin.site-editor.home.styles.scenes'); }, get description() { return t('admin.site-editor.home.styles.scenes-hint'); } },
+      classic: { get title() { return t('admin.site-editor.home.styles.classic'); }, get description() { return t('admin.site-editor.home.styles.classic-hint'); } },
+    },
     get blocks() { return t('admin.site-editor.home.blocks'); },
     get intro() { return t('admin.site-editor.home.intro'); },
     get empty() { return t('admin.site-editor.home.empty'); },
@@ -286,6 +300,9 @@ export const siteEditorMessages = {
     get rowCategory() { return t('admin.site-editor.home.row-category'); },
     get rowIds() { return t('admin.site-editor.home.row-ids'); },
     get rowIdsHint() { return t('admin.site-editor.home.row-ids-hint'); },
+    get rowLayout() { return t('admin.site-editor.home.row-layout'); },
+    get rowLayoutHint() { return t('admin.site-editor.home.row-layout-hint'); },
+    rowLayouts: { get auto() { return t('admin.site-editor.home.row-layouts.auto'); }, get slider() { return t('admin.site-editor.home.row-layouts.slider'); }, get grid() { return t('admin.site-editor.home.row-layouts.grid'); } },
     get rowLimit() { return t('admin.site-editor.home.row-limit'); },
     get textHeading() { return t('admin.site-editor.home.text-heading'); },
     get textBody() { return t('admin.site-editor.home.text-body'); },

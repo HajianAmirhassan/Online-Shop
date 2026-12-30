@@ -134,7 +134,7 @@ internal sealed class AdminSiteService(
 
     private static JsonElement EditorPayload(SiteKind kind, string json) =>
         kind == SiteKind.Home && SiteJson.TryDeserialize(kind, json) is HomePayload home
-            ? ToElement(SiteJson.Serialize(SiteDefaults.UpgradeHomeLayout(home)))
+            ? ToElement(SiteJson.Serialize(SiteDefaults.UpgradeHomeLayout(home) with { Style = home.EffectiveStyle() }))
             : ToElement(json);
 
     // ---------------------------------------------------------------- draft

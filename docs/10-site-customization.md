@@ -149,7 +149,7 @@ An ordered list (max **22**) of blocks. Each block has `id` (GUID), `type`, `ena
 |---|---|
 | `hero` | 1–6 slides: `image` (uploaded), `alt` (required), `title` ≤ 80, `text` ≤ 200, `linkLabel` ≤ 30, `link`; `autoplaySeconds` 0 or 4–12 |
 | `categoryTiles` | 2–12 categories picked by ID, optional custom label ≤ 40. An uploaded tile image takes precedence over the category cover. Remaining tiles use the existing catalog and storefront fallbacks. |
-| `productRow` | `title` ≤ 60; `source` ∈ `newest` · `bestSelling` (units sold without cancelled orders, then views) · `discounted` (largest percentage first) · `category` (+ `categoryId`) · `handpicked` (+ 1–12 product ids); `limit` 4–12; `viewAllLink` (derived for category/newest/discounted); optional `startsAt`/`endsAt` display window. Best-seller and discount rows are sliders; a row with `endsAt` is shown as a campaign panel with a countdown |
+| `productRow` | `title` ≤ 60; `source` ∈ `newest` · `bestSelling` (units sold without cancelled orders, then views) · `discounted` (largest percentage first) · `category` (+ `categoryId`) · `handpicked` (+ 1–12 product ids); `limit` 4–12; `viewAllLink` (derived for category/newest/discounted); optional `startsAt`/`endsAt` display window; `layout` ∈ `auto` · `slider` · `grid`. With `auto`, best-seller and discount rows are sliders; a row with `endsAt` is shown as a campaign panel with a countdown |
 | `text` | `heading` ≤ 80, `body` Markdown ≤ 3000 chars rendered by `renderMarkdown` (html disabled, images disabled, links safe — see M-9) |
 | `banner` | Image, required alt text, height (`sm`, `md` or `lg`), optional title, description, link and link label. The optional display window uses Tehran time. |
 | `features` (G5) | 2–8 items: `icon` (one of the storefront's existing icon set, `lib/icons.ts`), `title` ≤ 40, `text` ≤ 120 — a trust/benefits strip |
@@ -335,3 +335,26 @@ Before each series is pushed: `dotnet build` (0 warnings), unit + integration te
 **Quick add-to-cart.** `ProductCardDto` gained `singleVariantId` (set only when a product has exactly one active variant — no choice to make), computed in the same listing query as the existing cheapest-price projection. `ProductCard` shows a one-click add button only when it is present and the product is in stock; it posts through a new non-redirecting `quickAddToCartAction` (the existing `addToCartAction` always redirects to `/cart`, which a card click should not do) and refreshes the page so the header's cart count updates, without a full navigation.
 
 **Visual system**: brand tokens only (no new ones), 8pt spacing scale, existing radii/shadows, Persian digits — all already in place from F4; `features`/`blogPosts` block CSS reuses the same `@supports (animation-timeline: view())` fade-in-on-scroll micro-interaction as `TextBlock`/`CategoryTilesBlock`, nothing new. Hero autoplay off by default, sticky header, trust badges by id, and the no-fake-reviews rule were all already correct (verified, not changed).
+
+## 16. The hero film (2026-12-29)
+
+In the `film` home style (§17) the `hero` block opens with a scroll-driven film. While no slide has an uploaded photo and there are at most four slides, it is the chandelier described here (`filmChapters` in `HeroBlock.tsx`). Otherwise the shop's own slides, completed from the categories like the slider, make the film: each photo dissolves into the next with the scroll, in CSS only (`PhotoFilm`). A single photo is shown by the slider.
+
+- **Story.** Four chapters: loose crystals, the chandelier taking shape, the first lights, everything lit. The admin's own slides take the last chapters; the film's captions (`shop.home-film-*`) fill the rest. Autoplay, transition and catalog-filled slides apply to the slider only.
+- **Frames, not video.** Phones handle video scrubbing badly and a video is far heavier. The frames are WebP: 97 at 1440×810 (2.9 MB) and 65 at 600×1067 for portrait screens (1.4 MB). The first frame is the page's poster, every 8th frame loads after the page (about 385 KB, 190 KB on phones), and the rest load once the visitor scrolls. With the browser's data saver on, the rest never load.
+- **Fallback.** Reduced motion, a browser without scroll timelines or a very low window gets a still section with the lit chandelier and all four captions. Without JavaScript the captions still move over the first frame.
+- **New frames.** `storefront/scripts/film` holds the 3D scene and the renderer; the usage is at the top of `render.mjs`. Any other image sequence works too, for example one cut from a filmed or generated clip. Use a new `film-N` folder each time, because browsers keep the frames for a year.
+
+## 17. Home page styles (2026-12-29)
+
+The home payload has a `style`, chosen on `/admin/settings` (published at once) or in the home editor (draft, preview, publish).
+
+| Style | Hero | Rest of the page |
+|---|---|---|
+| `film` | Scroll film (§16) | Scroll scenes |
+| `scenes` | Slider | Scroll scenes: pinned categories, the first large banner, cards that rise |
+| `classic` | Slider under a solid header | Plain sections, no scroll motion |
+
+- **Older payloads.** Without a `style`, `HomePayload.EffectiveStyle` keeps what the page showed before: `scenes` when the hero has photos or more than four slides, otherwise `film`. No migration.
+- **Settings card.** It needs `Site.View` and `Site.Update`, like the logo card. It publishes the live page with only the style changed and puts a pending draft back with the same change (`publishChange` in `site-actions-core.ts`).
+- **Fixed wording.** The chandelier film's own captions and chapter names are ordinary texts (`shop.home-film-*`), editable at `/admin/translations`.

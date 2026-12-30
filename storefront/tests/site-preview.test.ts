@@ -19,7 +19,7 @@ describe('preview cookie', () => {
   it('rejects another secret, tampering, truncation and garbage', () => {
     const sealed = sealPreview(token, SECRET);
     expect(unsealPreview(sealed, 'another-secret-another-secret-another-0000', NOW)).toBeNull();
-    expect(unsealPreview(`${sealed.slice(0, -2)}AA`, SECRET, NOW)).toBeNull();
+    expect(unsealPreview(`${sealed.slice(0, -4)}${sealed.endsWith('AAAA') ? 'BBBB' : 'AAAA'}`, SECRET, NOW)).toBeNull();
     expect(unsealPreview(sealed.slice(0, 20), SECRET, NOW)).toBeNull();
     expect(unsealPreview('not a cookie', SECRET, NOW)).toBeNull();
     expect(unsealPreview(undefined, SECRET, NOW)).toBeNull();

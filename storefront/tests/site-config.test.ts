@@ -25,7 +25,9 @@ describe('parseSiteConfig', () => {
   });
 
   it('distinguishes an intentionally empty home and accepts the bundled editorial photo', () => {
-    expect(parseSiteConfig({ home: { blocks: [] } }).home).toEqual({ blocks: [], configured: true });
+    expect(parseSiteConfig({ home: { blocks: [] } }).home).toEqual({ blocks: [], configured: true, style: 'film' });
+    expect(parseSiteConfig({ home: { blocks: [], style: 'classic' } }).home.style).toBe('classic');
+    expect(parseSiteConfig({ home: { blocks: [], style: 'disco' } }).home.style).toBe('film');
     expect(DEFAULT_SITE_CONFIG.home.configured).toBe(false);
     const config = parseSiteConfig({ home: { blocks: [
       { id: 'editorial', type: 'banner', data: { image: { url: '/home/interior.webp', width: 1600, height: 806 }, alt: 'لوستر', title: 'معرفی' } },

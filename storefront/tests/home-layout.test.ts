@@ -21,5 +21,6 @@ describe('homeLayout', () => {
     });
     const blocks = [banner('promo', 'md', 'Promo'), banner('photo', 'lg', ''), banner('story', 'lg', 'Story'), banner('later', 'lg', 'Later')];
     expect(homeLayout(blocks).filter(({ cinematic }) => cinematic).map(({ block }) => block.id)).toEqual(['story']);
+    expect(homeLayout(blocks, false).some(({ cinematic }) => cinematic)).toBe(false);
   });
 });

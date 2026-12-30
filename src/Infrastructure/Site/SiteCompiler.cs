@@ -184,7 +184,7 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
             }
         }
 
-        return new SiteHomeDto(blocks);
+        return new SiteHomeDto(blocks, home.EffectiveStyle());
     }
 
     private SiteHeroDataDto? CompileHero(HeroData hero, Func<int?, SiteImageRefDto?> image)
@@ -247,7 +247,7 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
         {
             case "category":
                 return row.CategoryId is { } id && byId.TryGetValue(id, out var category)
-                    ? new SiteProductRowDataDto(row.Title, row.Source, row.Limit, category.Slug, [], link ?? routes.CurrentPathOf(RouteTargetTypes.Category, category.Id) ?? RouteTargetTypes.DefaultPath(RouteTargetTypes.Category, category.Slug), row.RequireImage, row.StartsAt, row.EndsAt)
+                    ? new SiteProductRowDataDto(row.Title, row.Source, row.Limit, category.Slug, [], link ?? routes.CurrentPathOf(RouteTargetTypes.Category, category.Id) ?? RouteTargetTypes.DefaultPath(RouteTargetTypes.Category, category.Slug), row.RequireImage, row.StartsAt, row.EndsAt, row.Layout)
                     : null;
             case "handpicked":
                 var found = await db.Products.AsNoTracking()
@@ -255,9 +255,9 @@ internal sealed class SiteCompiler(ShopDbContext db, IMediaStorage media, IRoute
                     .Select(p => new { p.Id, p.Slug })
                     .ToListAsync(ct);
                 var slugs = row.ProductIds.Select(pid => found.FirstOrDefault(f => f.Id == pid)?.Slug).Where(s => s is not null).Select(s => s!).ToList();
-                return slugs.Count == 0 ? null : new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, slugs, link, row.RequireImage, row.StartsAt, row.EndsAt);
+                return slugs.Count == 0 ? null : new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, slugs, link, row.RequireImage, row.StartsAt, row.EndsAt, row.Layout);
             default:
-                return new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, [], link, row.RequireImage, row.StartsAt, row.EndsAt);
+                return new SiteProductRowDataDto(row.Title, row.Source, row.Limit, null, [], link, row.RequireImage, row.StartsAt, row.EndsAt, row.Layout);
         }
     }
 

@@ -1,6 +1,8 @@
 import { getCategoryTree, type CategoryLinkDto } from '@/lib/catalog';
+import type { HomeStyle } from '@/lib/home-layout';
 import { messages } from '@/lib/messages';
 import type { HeroSlide, HomeBlock, SiteImage } from '@/lib/site-config';
+import { HeroFilm, PhotoFilm, type FilmChapter } from './HeroFilm';
 import { HeroSlider } from './HeroSlider';
 
 type Data = Extract<HomeBlock, { type: 'hero' }>['data'];
@@ -67,11 +69,31 @@ export function heroSlides(
 }
 
 /**
- * The home hero. The configured hero keeps its own autoplay setting (0 = off); a hero the admin never filled in gets the
- * generated slides and rotates on its own.
+ * The opening film's four captions, or null when the shop's own slides make the film: the admin uploaded a photo, or wrote
+ * more slides than the film has chapters. Their own copy takes the last chapters, where the lights are on; the film's fills the rest.
  */
-export async function HeroBlock({ data, categoryHref }: { data: Data; categoryHref?: string }) {
+export function filmChapters(configured: readonly HeroSlide[]): FilmChapter[] | null {
+  const story = messages.homeFilmChapters;
+  if (configured.length > story.length + 1 || configured.some((slide) => slide.image || slide.mobileImage)) return null;
+  const own = configured.length > 0 ? configured : [brandSlide()];
+  return [
+    ...story.slice(0, story.length + 1 - own.length).map((chapter) => ({ ...chapter, link: null, linkLabel: '' })),
+    ...own.map(({ title, text, link, linkLabel }, i) => i < own.length - 1 ? { title, text, link, linkLabel } : {
+      title: title || messages.homeHeroTitle,
+      text: text || messages.homeHeroText,
+      link: link || '/search',
+      linkLabel: linkLabel || messages.homeDiscover,
+    }),
+  ];
+}
+
+/** The home hero: a scroll film (the chandelier, or the shop's own photos) or, in the other home styles, the slider. */
+export async function HeroBlock({ data, style, categoryHref }: { data: Data; style: HomeStyle; categoryHref?: string }) {
+  const chapters = style === 'film' ? filmChapters(data.slides) : null;
+  if (chapters) return <HeroFilm chapters={chapters} categoryHref={categoryHref} />;
   const categories = data.autoFill ? await getCategoryTree().catch(() => []) : [];
   const slides = heroSlides(data.slides, categories, { autoFill: data.autoFill, maxSlides: data.maxSlides });
+  // One photo has nothing to dissolve into.
+  if (style === 'film' && slides.length > 1) return <PhotoFilm slides={slides} categoryHref={categoryHref} />;
   return <HeroSlider slides={slides} autoplaySeconds={data.autoplaySeconds} transition={data.transition} categoryHref={categoryHref} />;
 }

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { HomeBlocks } from '@/components/home/HomeBlocks';
 import { HomeExperience } from '@/components/home/HomeExperience';
-import { HeroSlider } from '@/components/home/HeroSlider';
-import { heroSlides } from '@/components/home/HeroBlock';
+import { HeroFilm } from '@/components/home/HeroFilm';
+import { filmChapters, heroSlides } from '@/components/home/HeroBlock';
 import styles from '@/components/home/HomeExperience.module.css';
 import { JsonLd } from '@/components/JsonLd';
 import { ProductCard } from '@/components/ProductCard';
@@ -42,11 +42,11 @@ export default async function HomePage() {
     const now = Date.now();
     const blocks = preview ? home.blocks : home.blocks.filter((block) => (block.type !== 'banner' && block.type !== 'productRow') || isWithinSiteSchedule(block.data, now));
     return (
-      <HomeExperience showBackTop={blocks.length > 0}>
+      <HomeExperience showBackTop={blocks.length > 0} motion={home.style !== 'classic'}>
         <span id="home-start" />
         <h1 className="ui-visually-hidden">{seo.siteName}</h1>
         <HomeJsonLd name={seo.siteName} />
-        <HomeBlocks blocks={blocks} />
+        <HomeBlocks blocks={blocks} style={home.style} />
       </HomeExperience>
     );
   }
@@ -59,7 +59,7 @@ export default async function HomePage() {
       <h1 className="ui-visually-hidden">{seo.siteName}</h1>
       <HomeJsonLd name={seo.siteName} />
       <div data-home-block data-home-hero="first">
-        <HeroSlider slides={heroSlides([], categories)} autoplaySeconds={0} transition="fade" categoryHref={categories.length ? '#home-categories' : undefined} />
+        <HeroFilm chapters={filmChapters([])!} categoryHref={categories.length ? '#home-categories' : undefined} />
       </div>
       {(categories.length > 0 || (newest && newest.items.length > 0)) && (
         <div className={`ui-container ui-stack ${styles.fallback}`}>

@@ -5,10 +5,14 @@ import { adminFetch } from '@/lib/admin/api';
 import { okState, problemState, submittedFrom, type FormState } from '@/lib/admin/form-state';
 import { checked, text, whole } from '@/lib/admin/form-input';
 import { adminMessages } from '@/lib/admin/messages';
-import { runBrandPublish } from '@/lib/admin/site-actions-core';
+import { runBrandPublish, runHomeStylePublish } from '@/lib/admin/site-actions-core';
 
 export async function publishBrandAction(_previous: FormState, formData: FormData): Promise<FormState> {
   return runBrandPublish(formData);
+}
+
+export async function publishHomeStyleAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  return runHomeStylePublish(formData);
 }
 
 /**

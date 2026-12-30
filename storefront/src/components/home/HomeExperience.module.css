@@ -71,55 +71,55 @@
  * finished, static page. Text is never faded by scroll position except the hero caption as it leaves the screen.
  */
 @media (prefers-reduced-motion: no-preference) {
-  :global(html):has(.home) { scroll-behavior: smooth; }
+  :global(html):has(.home[data-home-motion]) { scroll-behavior: smooth; }
   @supports (animation-timeline: view()) {
     /* Named on the block wrappers: the frames inside clip with overflow, which would capture an anonymous view(). */
-    .home :global([data-home-hero]) { view-timeline: --home-hero; }
+    .home[data-home-motion] :global([data-home-hero]) { view-timeline: --home-hero; }
 
-    .home :global([data-home-hero] > section) {
+    .home[data-home-motion] :global([data-home-hero] > section) {
       animation: hero-recede linear both;
       animation-timeline: --home-hero;
       animation-range: exit;
     }
-    .home :global([data-home-hero] [data-home-parallax]) {
+    .home[data-home-motion] :global([data-home-hero] [data-home-parallax]) {
       animation: hero-dolly linear both;
       animation-timeline: --home-hero;
       animation-range: exit;
     }
-    .home :global([data-home-hero] [data-home-caption]) {
+    .home[data-home-motion] :global([data-home-hero] [data-home-caption]) {
       animation: hero-caption linear both;
       animation-timeline: --home-hero;
       animation-range: exit 0% exit 75%;
     }
 
     /* The wide scenes are dark: so is what shows behind the hero as it recedes into them. */
-    .home :global([data-home-hero]:has(+ [data-home-dark])) { background: var(--home-night); }
-    .home :global([data-home-dark]) { scroll-margin-block-start: 0; }
+    .home[data-home-motion] :global([data-home-hero]:has(+ [data-home-dark])) { background: var(--home-night); }
+    .home[data-home-motion] :global([data-home-dark]) { scroll-margin-block-start: 0; }
 
     /* Section titles rise, campaign panels swell, sideways rows open up card by card (named: the row is a scroller itself). */
-    .home :global([data-home-products]) { view-timeline: --home-row; }
-    .home :global([data-home-products] h2) {
+    .home[data-home-motion] :global([data-home-products]) { view-timeline: --home-row; }
+    .home[data-home-motion] :global([data-home-products] h2) {
       animation: title-rise linear both;
       animation-timeline: --home-row;
       animation-range: entry 0% cover 30%;
     }
-    .home :global([data-home-products] li) {
+    .home[data-home-motion] :global([data-home-products] li) {
       animation: card-open linear both;
       animation-timeline: --home-row;
       animation-range: entry 10% cover 35%;
     }
-    .home :global([data-home-products] li:nth-child(n + 2)) { animation-range: entry 20% cover 40%; }
-    .home :global([data-home-products] li:nth-child(n + 3)) { animation-range: entry 30% cover 45%; }
-    .home :global([data-home-block] .ui-product-grid) { perspective: 75rem; }
+    .home[data-home-motion] :global([data-home-products] li:nth-child(n + 2)) { animation-range: entry 20% cover 40%; }
+    .home[data-home-motion] :global([data-home-products] li:nth-child(n + 3)) { animation-range: entry 30% cover 45%; }
+    .home[data-home-motion] :global([data-home-block] .ui-product-grid) { perspective: 75rem; }
 
-    .home :global([data-home-block] :is([data-home-card], .ui-product-grid > *)) {
+    .home[data-home-motion] :global([data-home-block] :is([data-home-card], .ui-product-grid > *)) {
       animation: card-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 28%;
     }
     /* Neighbours settle one after another. */
-    .home :global([data-home-block] :is([data-home-card], .ui-product-grid > *):nth-child(2n)) { animation-range: entry 8% cover 32%; }
-    .home :global([data-home-block] :is([data-home-card], .ui-product-grid > *):nth-child(3n)) { animation-range: entry 16% cover 36%; }
+    .home[data-home-motion] :global([data-home-block] :is([data-home-card], .ui-product-grid > *):nth-child(2n)) { animation-range: entry 8% cover 32%; }
+    .home[data-home-motion] :global([data-home-block] :is([data-home-card], .ui-product-grid > *):nth-child(3n)) { animation-range: entry 16% cover 36%; }
 
     @keyframes hero-recede { to { scale: 0.93; } }
     /* The zoom always hides more than the drift uncovers. */

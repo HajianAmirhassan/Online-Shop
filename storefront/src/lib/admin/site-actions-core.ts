@@ -1,6 +1,7 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { formatNumber } from '../format';
+import { HOME_STYLES } from '../home-layout';
 import { SITE_CACHE_TAG } from '../site-config';
 import { startSitePreview } from '../site-preview';
 import { failState, okState, submittedFrom, type FormState } from './form-state';
@@ -80,27 +81,35 @@ export async function runSiteIntent<K extends SiteKind>(kind: K, parse: (formDat
 }
 
 /**
- * The logo card on the settings page: publishes the live theme with only the logo and favicon changed. A theme draft
- * someone is still editing is not published; it is put back afterwards with the new logo.
+ * A card on the settings page: publishes the live document with only `change` applied. A draft someone is still editing is
+ * not published; it is put back afterwards with the same change.
  */
-export async function runBrandPublish(formData: FormData): Promise<FormState> {
-  const doc = await getSiteDocument('theme');
+async function publishChange<K extends 'theme' | 'home'>(kind: K, change: Partial<PayloadByKind[K]>, copy: { published: string; draftLost: string }): Promise<FormState> {
+  const doc = await getSiteDocument(kind);
   const live = doc?.published?.payload;
   if (!doc || !live) return failState(adminMessages.notFound);
-  const brand = parseBrandFields(formData);
   const pending = doc.draft?.payload ?? null;
 
-  const saved = await saveSiteDraft('theme', { ...live, ...brand }, doc.draft?.rowVersion ?? null);
+  const saved = await saveSiteDraft(kind, { ...live, ...change }, doc.draft?.rowVersion ?? null);
   if (!saved.ok) return siteProblemState(saved.problem);
-  const published = await publishSite('theme', saved.body.draft?.rowVersion ?? '');
+  const published = await publishSite(kind, saved.body.draft?.rowVersion ?? '');
   if (published.ok) expireStorefrontConfig();
   const current = published.ok ? null : (saved.body.draft?.rowVersion ?? null);
-  const restored = pending ? await saveSiteDraft('theme', { ...pending, ...(published.ok ? brand : {}) }, current) : null;
-  refresh('theme');
+  const restored = pending ? await saveSiteDraft(kind, { ...pending, ...(published.ok ? change : {}) }, current) : null;
+  refresh(kind);
   revalidatePath('/admin', 'layout');
   if (!published.ok) return siteProblemState(published.problem);
-  if (restored && !restored.ok) return failState(siteMessages.brand.draftLost);
-  return okState(siteMessages.brand.published);
+  if (restored && !restored.ok) return failState(copy.draftLost);
+  return okState(copy.published);
+}
+
+export async function runBrandPublish(formData: FormData): Promise<FormState> {
+  return publishChange('theme', parseBrandFields(formData), siteMessages.brand);
+}
+
+export async function runHomeStylePublish(formData: FormData): Promise<FormState> {
+  const style = HOME_STYLES.find((s) => s === formData.get('homeStyle'));
+  return style ? publishChange('home', { style }, siteMessages.homeStyle) : failState(adminMessages.failed);
 }
 
 /** Restore one version into the draft (and publish it right away when asked). */

@@ -1,0 +1,86 @@
+<!doctype html><style>body{margin:0;background:#000}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+const q=new URLSearchParams(location.search), W=+q.get('w'), H=+q.get('h'), portrait=H>W;
+let seed=7; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0; return seed/4294967296}; const R=(a,b)=>a+rnd()*(b-a);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)); const ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)}; const eo=x=>1-Math.pow(1-clamp(x),3);
+const r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:false,preserveDrawingBuffer:true}); r.setSize(W,H,false); r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=1;
+const s=new T.Scene(); s.background=new T.Color('#0b0410'); s.fog=new T.FogExp2('#0b0410',0.028);
+// environment: a dark studio with thin warm and cool strips, for sparkling facets
+const es=new T.Scene(); es.background=new T.Color(0x0d0a12);
+const strip=(x,y,z,w,h,c,i)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
+strip(0,9,1,5,2,'#ffe2ae',16);strip(-8,3,4,.7,7,'#ffc873',14);strip(8,2,3,.6,8,'#b58cff',7);strip(3,-7,5,4,.6,'#ffb35c',6);strip(-4,5,-8,1,5,'#ffd9a0',10);strip(6,6,-6,.8,4,'#fff',9);
+strip(-5,-2,7,5,4,'#d9b98a',.9);strip(6,4,6,4,5,'#a99ad0',.7);strip(0,-8,0,8,8,'#7a5a3a',.6);strip(0,3,-9,9,6,'#8a7088',.6);
+for(let i=0;i<80;i++){const a=R(0,6.28),y=R(-7,9);strip(Math.cos(a)*9,y,Math.sin(a)*9,R(.15,.5),R(.15,.5),rnd()<.75?'#ffdda0':'#cdb2ff',R(16,32))}
+const pm=new T.PMREMGenerator(r); s.environment=pm.fromScene(es,0.008).texture;
+const gold=new T.MeshStandardMaterial({color:'#c98f3a',metalness:1,roughness:.24,envMapIntensity:.8});
+const glass=new T.MeshPhysicalMaterial({color:'#fff6e8',metalness:0,roughness:.07,transmission:.8,thickness:.25,ior:1.9,dispersion:5,envMapIntensity:1.9,iridescence:.5,iridescenceIOR:1.6,flatShading:true,specularIntensity:1});
+const wax=new T.MeshStandardMaterial({color:'#e9dcc0',roughness:.6,emissive:'#ff9a3c',emissiveIntensity:0});
+const root=new T.Group(); s.add(root); const frame=new T.Group(); root.add(frame);
+const lathe=(pts,m,seg=48)=>new T.Mesh(new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),seg),m);
+// stem
+frame.add(lathe([[0,3.3],[.06,3.3],[.07,3.05],[.2,2.95],[.24,2.85],[.1,2.75],[.07,2.4],[.14,2.2],[.3,2.0],[.34,1.85],[.2,1.65],[.09,1.45],[.08,1.0],[.16,.85],[.38,.6],[.46,.38],[.36,.15],[.16,-.05],[.1,-.3],[.2,-.42],[.24,-.55],[.12,-.72],[.04,-.85],[0,-.9]],gold));
+const rod=new T.Mesh(new T.CylinderGeometry(.025,.025,12,10),gold);rod.position.y=9.2;frame.add(rod);
+const ring=(rad,y,t=.035)=>{const m=new T.Mesh(new T.TorusGeometry(rad,t,12,120),gold);m.rotation.x=Math.PI/2;m.position.y=y;frame.add(m)};
+ring(.62,2.75);ring(1.15,1.15,.03);ring(.95,-.1,.03);
+const drops=[],beads=[],lamps=[]; // {p,s,rx}
+const flame=new T.LatheGeometry([[0,0],[.045,.0],[.075,.07],[.08,.13],[.06,.22],[.03,.31],[0,.37]].map(p=>new T.Vector2(...p)),20);
+const tier=(n,rad,y0,yTip,off)=>{for(let i=0;i<n;i++){const a=off+i/n*Math.PI*2,c=Math.cos(a),d=Math.sin(a);const P=(rr,y)=>new T.Vector3(c*rr,y,d*rr);
+ const cv=new T.CatmullRomCurve3([P(.18,y0),P(rad*.3,y0-.28),P(rad*.62,y0-.42),P(rad*.93,y0-.18),P(rad*1.04,yTip-.22),P(rad,yTip)]);
+ frame.add(new T.Mesh(new T.TubeGeometry(cv,40,.036,8),gold));
+ const sc=new T.CatmullRomCurve3([P(rad*.45,y0-.38),P(rad*.5,y0-.05),P(rad*.66,y0+.02),P(rad*.68,y0-.18),P(rad*.58,y0-.2)]);frame.add(new T.Mesh(new T.TubeGeometry(sc,24,.022,6),gold));
+ const cup=lathe([[0,0],[.1,.0],[.13,.05],[.09,.1],[.085,.16]],gold,24);cup.position.copy(P(rad,yTip));frame.add(cup);
+ const dish=lathe([[.06,.02],[.2,.035],[.27,.07],[.28,.085],[.2,.055],[.06,.04]],glass,18);dish.position.copy(P(rad,yTip-.01));frame.add(dish);
+ const can=new T.Mesh(new T.CylinderGeometry(.06,.06,.42,18),wax);can.position.copy(P(rad,yTip+.36));frame.add(can);
+ const fm=new T.MeshStandardMaterial({color:'#8d8375',roughness:.25,emissive:'#ffb45a',emissiveIntensity:0,transparent:true,opacity:.95});
+ const f=new T.Mesh(flame,fm);f.position.copy(P(rad,yTip+.57));frame.add(f);lamps.push({fm,a,rad,pos:f.position.clone()});
+ for(let k=0;k<5;k++){const b=k/5*Math.PI*2+a;drops.push({p:new T.Vector3(c*rad+Math.cos(b)*.25,yTip-.2,d*rad+Math.sin(b)*.25),s:R(.8,1),ry:b})}
+ drops.push({p:P(rad*.62,y0-.78),s:1.5,ry:a});
+}};
+tier(12,2.35,.38,.42,0);tier(6,1.35,1.55,1.62,.26);
+// swags of beads: crown to the lower arms, ring to ring
+const swag=(A,B,sag,n)=>{for(let k=0;k<=n;k++){const u=k/n;const p=A.clone().lerp(B,u);p.y-=Math.sin(u*Math.PI)*sag;beads.push({p,s:R(.85,1.1)})}};
+const pol=(a,rr,y)=>new T.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr);
+for(let i=0;i<12;i++){const a=i/12*Math.PI*2;swag(pol(a,.62,2.72),pol(a,1.15,1.15),.12,14);swag(pol(a,2.3,.36),pol(a+Math.PI/6,2.3,.36),.42,15);drops.push({p:pol(a+Math.PI/12,.62,2.5),s:1,ry:a});drops.push({p:pol(a+Math.PI/12,2.18,-.32),s:1.25,ry:a})}
+for(let i=0;i<20;i++){const a=i/20*Math.PI*2;drops.push({p:pol(a,1.15,.92),s:1.15,ry:a});drops.push({p:pol(a,.95,-.36),s:1.45,ry:a})}
+for(let i=0;i<10;i++){const a=i/10*Math.PI*2;swag(pol(a,.95,-.12),pol(a,.14,-1.15),-.12,10);drops.push({p:pol(a,.5,-.95),s:1.3,ry:a})}
+drops.push({p:new T.Vector3(0,-1.35,0),s:3,ry:0});
+const dg=new T.LatheGeometry([[0,.17],[.018,.15],[.03,.12],[.062,.02],[.075,-.05],[.055,-.12],[0,-.18]].map(p=>new T.Vector2(...p)),7).toNonIndexed();dg.computeVertexNormals();dg.scale(1,1,.7);
+const bg=new T.IcosahedronGeometry(.048,0);
+const mk=(g,arr)=>{const m=new T.InstancedMesh(g,glass,arr.length);m.frustumCulled=false;root.add(m);arr.forEach(o=>{const a=R(0,6.28),h=R(-4.2,4.8),d=2.2+Math.pow(rnd(),.7)*(portrait?3.6:7);o.a0=Math.atan2(o.p.z,o.p.x);o.r0=Math.hypot(o.p.x,o.p.z);o.v={a,d,h};o.spin=[R(-3,3),R(-3,3),R(-3,3)];o.d=rnd();o.big=1+Math.pow(rnd(),3)*(arr===drops?2.4:1.6)});return m};
+const im=[mk(dg,drops),mk(bg,beads)];
+const key=new T.SpotLight('#ffdca8',260,30,.5,.9,2);key.position.set(-2,10,5);key.target=root;s.add(key);const rim=new T.PointLight('#8a4dff',60,30);rim.position.set(6,1,-6);rim.intensity=0;s.add(rim);
+const warm=new T.PointLight('#ff9d3f',0,30);warm.position.set(0,1.1,0);root.add(warm);const warm2=new T.PointLight('#ffb35c',0,30);warm2.position.set(0,-.8,2.4);root.add(warm2);
+// light shaft and halo behind the piece, as additive sprites
+const grad=(stops)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);stops.forEach(([o,k])=>g.addColorStop(o,k));x.fillStyle=g;x.fillRect(0,0,256,256);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
+const halo=new T.Sprite(new T.SpriteMaterial({map:grad([[0,'rgba(255,170,80,.55)'],[.35,'rgba(190,80,70,.22)'],[1,'rgba(60,10,80,0)']]),blending:T.AdditiveBlending,depthWrite:false,fog:false}));halo.scale.set(17,15,1);halo.position.set(0,.6,-4);root.add(halo);
+const beam=new T.Sprite(new T.SpriteMaterial({map:grad([[0,'rgba(255,214,150,.34)'],[.5,'rgba(160,90,160,.12)'],[1,'rgba(0,0,0,0)']]),blending:T.AdditiveBlending,depthWrite:false,fog:false}));beam.scale.set(8,22,1);beam.position.set(-.5,5,-3);root.add(beam);
+// dust
+const N=420,dp=new Float32Array(N*3),dust0=[];for(let i=0;i<N;i++){dust0.push([R(-8,8),R(-5,6),R(-5,5),R(0,6.28)])}const dgeo=new T.BufferGeometry();dgeo.setAttribute('position',new T.BufferAttribute(dp,3));
+const dust=new T.Points(dgeo,new T.PointsMaterial({map:grad([[0,'#ffe0ad'],[.4,'rgba(255,200,120,.4)'],[1,'rgba(0,0,0,0)']]),size:.075,transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false}));root.add(dust);
+const cam=new T.PerspectiveCamera(portrait?40:30,W/H,.1,80);
+const comp=new EffectComposer(r,new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,samples:4}));comp.addPass(new RenderPass(s,cam));const bloom=new UnrealBloomPass(new T.Vector2(W,H),.35,.7,.85);comp.addPass(bloom);comp.addPass(new OutputPass());
+const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),P=new T.Vector3(),V=new T.Vector3();
+window.draw=t=>{
+ const gather=ss(.16,.62,t), lit=ss(.6,.86,t), flood=ss(.84,1,t);
+ frame.position.y=(1-eo((t-.2)/.38))*8.5; 
+ [drops,beads].forEach((arr,k)=>{arr.forEach((o,i)=>{const u=ss(.16+o.d*.16,.44+o.d*.18,t),w=1-u;
+  const ang=o.v.a+t*1.1+(1-w)*0, A=T.MathUtils.lerp(ang,o.a0+Math.PI*2*Math.round((ang-o.a0)/(Math.PI*2))+Math.PI*2,u);
+  const rad=T.MathUtils.lerp(o.v.d,o.r0,u),y=T.MathUtils.lerp(o.v.h+Math.sin(t*5+o.v.a*3)*.18,o.p.y,u)+Math.sin(u*Math.PI)*.7;
+  P.set(Math.cos(A)*rad,y,Math.sin(A)*rad);const sw=w*(1+t*2);E.set(o.spin[0]*sw+w*o.v.a,(o.ry||0)+o.spin[1]*sw,o.spin[2]*sw);Q.setFromEuler(E);const z=(o.s||1)*T.MathUtils.lerp(o.big,1,u);V.set(z,z,z);M.compose(P,Q,V);im[k].setMatrixAt(i,M)});im[k].instanceMatrix.needsUpdate=true});
+ let on=0;lamps.forEach((l,i)=>{const o=((i*7)%lamps.length)/lamps.length,x=clamp((t-.6-o*.17)/.03);const e=x<=0?0:x<1?x*1.5:1;on+=Math.min(1,e);l.fm.emissiveIntensity=e*(3.2+flood*1.5);});on/=lamps.length;
+ wax.emissiveIntensity=on*.35;warm.intensity=on*2.2;warm2.intensity=on*6;gold.envMapIntensity=.6+on*.35;
+ halo.material.opacity=.2+on*.42+flood*.3;halo.material.color.setScalar(1);beam.material.opacity=.7-on*.5;key.intensity=260-on*120;
+ bloom.strength=.22+on*.2+flood*.12;bloom.radius=.55+flood*.25;r.toneMappingExposure=1.15+flood*.12;
+ dust0.forEach((d,i)=>{dp[i*3]=d[0]+Math.sin(t*3+d[3])*.4;dp[i*3+1]=d[1]+((t*1.6+d[3])%2)-1;dp[i*3+2]=d[2]});dgeo.attributes.position.needsUpdate=true;
+ root.rotation.y=-.35+t*.75;
+ const z=(portrait?15.6:13.5)-ss(.1,.6,t)*1.2-flood*2.2; cam.position.set(0,portrait?.6:.9-ss(.3,1,t)*.7,z);cam.lookAt(0,portrait?-1.05:.75,0);
+ if(!portrait)cam.setViewOffset(W,H,W*.17,0,W,H);
+ comp.render();return true};
+draw(0);window.ready=1;
+</script>

@@ -209,6 +209,30 @@ public class SitePayloadValidatorTests
     }
 
     [Fact]
+    public void Home_StyleAndRowLayout_AreClosedSets()
+    {
+        var row = Block(new ProductRowData { Title = "t", Source = "newest", Limit = 8, Layout = "slider" }, "productRow");
+        var kept = (HomePayload)Validate(SiteKind.Home, Home(row) with { Style = "classic" }).Payload;
+        Assert.Equal("classic", kept.Style);
+        Assert.Equal("slider", Assert.IsType<ProductRowData>(kept.Blocks[0].Data).Layout);
+
+        Assert.Contains("style", Validate(SiteKind.Home, Home() with { Style = "disco" }).Errors.Keys);
+        var badLayout = Home(Block(new ProductRowData { Title = "t", Source = "newest", Limit = 8, Layout = "table" }, "productRow"));
+        Assert.Contains("blocks[0].data.layout", Validate(SiteKind.Home, badLayout).Errors.Keys);
+    }
+
+    [Fact]
+    public void Home_WithoutASavedStyle_KeepsTheFilmUntilTheHeroHasPhotos()
+    {
+        static HomePayload Hero(int? mediaId) => Home(Block(new HeroData { Slides = [new HeroSlide { Title = "t", MediaId = mediaId }] }, "hero"));
+
+        Assert.Equal("film", Home().EffectiveStyle());
+        Assert.Equal("film", Hero(null).EffectiveStyle());
+        Assert.Equal("scenes", Hero(7).EffectiveStyle());
+        Assert.Equal("film", (Hero(7) with { Style = "film" }).EffectiveStyle());
+    }
+
+    [Fact]
     public void Home_DropsUnknownBlockTypes_AndGivesNewIds()
     {
         var home = Home(

@@ -7,23 +7,24 @@ import { FeaturesBlock } from './FeaturesBlock';
 import { HeroBlock } from './HeroBlock';
 import { ProductRowBlock, ProductRowSkeleton } from './ProductRowBlock';
 import { TrustText } from './EditorialSections';
-import { homeLayout } from '@/lib/home-layout';
+import { homeLayout, type HomeStyle } from '@/lib/home-layout';
 
 /** Maps the configured blocks to their components, in order. Each block is its own server component. */
-export function HomeBlocks({ blocks }: { blocks: readonly HomeBlock[] }) {
+export function HomeBlocks({ blocks, style }: { blocks: readonly HomeBlock[]; style: HomeStyle }) {
+  const motion = style !== 'classic';
   const categories = blocks.find((block) => block.type === 'categoryTiles' && block.data.items.length > 0);
   return (
     <>
-      {homeLayout(blocks).map(({ block, tint, firstProductRow, cinematic }, index) => {
+      {homeLayout(blocks, motion).map(({ block, tint, firstProductRow, cinematic }, index) => {
         const headingId = `block-${block.id}`;
         const content = (() => {
           switch (block.type) {
             case 'hero':
-              return <HeroBlock key={block.id} data={block.data} categoryHref={categories ? '#home-categories' : undefined} />;
+              return <HeroBlock key={block.id} data={block.data} style={style} categoryHref={categories ? '#home-categories' : undefined} />;
             case 'categoryTiles':
               return (
-                <Suspense key={block.id} fallback={<CategoryTilesSkeleton data={block.data} headingId={headingId} />}>
-                  <CategoryTilesBlock data={block.data} headingId={headingId} />
+                <Suspense key={block.id} fallback={<CategoryTilesSkeleton motion={motion} data={block.data} headingId={headingId} />}>
+                  <CategoryTilesBlock motion={motion} data={block.data} headingId={headingId} />
                 </Suspense>
               );
             case 'productRow':
@@ -48,10 +49,10 @@ export function HomeBlocks({ blocks }: { blocks: readonly HomeBlock[] }) {
             id={block === categories ? 'home-categories' : undefined}
             tabIndex={block === categories ? -1 : undefined}
             data-home-block
-            data-home-dark={cinematic || (block.type === 'categoryTiles' && isScene(block.data)) ? '' : undefined}
+            data-home-dark={cinematic || (block.type === 'categoryTiles' && isScene(block.data, motion)) ? '' : undefined}
             data-home-scene={cinematic ? '' : undefined}
             data-home-products={block.type === 'productRow' ? '' : undefined}
-            data-home-hero={block.type === 'hero' ? (index === 0 ? 'first' : '') : undefined}
+            data-home-hero={block.type === 'hero' ? (index === 0 && motion ? 'first' : '') : undefined}
             className={tint ? 'ui-tint' : undefined}
           >
             {content}

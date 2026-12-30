@@ -24,6 +24,7 @@ describe('rowQuery', () => {
 
   it('slides best sellers, discounts and campaigns; other rows stay a grid', () => {
     expect([row('bestSelling'), row('discounted'), row('newest'), row('category')].map(isSliderRow)).toEqual([true, true, false, false]);
+    expect([row('bestSelling', { layout: 'grid' }), row('newest', { layout: 'slider' })].map(isSliderRow)).toEqual([false, true]);
     const campaign = row('handpicked', { productSlugs: ['a'], endsAt: '2027-01-05T11:00:00+03:30' });
     expect([isCampaignRow(campaign), isSliderRow(campaign), isCampaignRow(row('discounted'))]).toEqual([true, true, false]);
   });

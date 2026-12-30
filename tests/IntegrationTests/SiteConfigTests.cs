@@ -563,6 +563,7 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
             new { id = Guid.NewGuid(), type = "productRow", enabled = true, data = new { title = "منتخب آزمایشی", source = "handpicked", productIds = new[] { product.Id }, limit = 4, link = "/search" } },
             TextBlock("متن پنهان", "آزمایشی", enabled: false)));
         Assert.Equal(HomePayload.CurrentLayoutVersion, draft.Draft!.Payload.GetProperty("layoutVersion").GetInt32());
+        Assert.Equal("film", draft.Draft.Payload.GetProperty("style").GetString());
 
         try
         {
@@ -571,6 +572,7 @@ public sealed class SiteConfigTests(ApiFixture fixture) : CatalogTestBase(fixtur
             var published = PublicDocument(NewClient(), out _);
             foreach (var document in new[] { preview, published })
             {
+                Assert.Equal("film", document.GetProperty("home").GetProperty("style").GetString());
                 var sections = document.GetProperty("home").GetProperty("blocks").EnumerateArray().ToArray();
                 Assert.Equal(["banner", "productRow"], sections.Select(block => block.GetProperty("type").GetString()));
                 var banner = sections[0].GetProperty("data");

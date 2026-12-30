@@ -1,4 +1,5 @@
 import type { ContrastItem } from '../contrast';
+import type { HomeStyle } from '../home-layout';
 
 /** Types of the admin site-configuration API (`/api/v1/admin/site/*`) and the five editable payloads. No server-only imports. */
 
@@ -106,7 +107,7 @@ export type HomeBlockPayload =
       id: string;
       type: 'productRow';
       enabled: boolean;
-      data: { title: string; source: 'newest' | 'bestSelling' | 'discounted' | 'category' | 'handpicked'; categoryId: number | null; productIds: number[]; limit: number; requireImage?: boolean; link?: string | null; entity?: LinkEntity | null; startsAt?: string | null; endsAt?: string | null };
+      data: { title: string; source: 'newest' | 'bestSelling' | 'discounted' | 'category' | 'handpicked'; categoryId: number | null; productIds: number[]; limit: number; requireImage?: boolean; layout?: 'auto' | 'slider' | 'grid'; link?: string | null; entity?: LinkEntity | null; startsAt?: string | null; endsAt?: string | null };
     }
   | { id: string; type: 'text'; enabled: boolean; data: { heading: string; body: string } }
   | { id: string; type: 'banner'; enabled: boolean; data: { mediaId: number; useDefaultImage?: boolean; alt: string; link: string | null; entity?: LinkEntity | null; height: 'sm' | 'md' | 'lg'; title?: string; text?: string; linkLabel?: string; startsAt?: string | null; endsAt?: string | null } }
@@ -115,6 +116,7 @@ export type HomeBlockPayload =
 
 export interface HomePayload {
   layoutVersion?: number;
+  style?: HomeStyle | null;
   blocks: HomeBlockPayload[];
 }
 

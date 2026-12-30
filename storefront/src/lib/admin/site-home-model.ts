@@ -1,6 +1,7 @@
 import type { IconName } from '../icons';
 import { optionalLink } from './link-model';
 import type { SiteSchedule } from '../site-schedule';
+import type { HomeStyle } from '../home-layout';
 import type { HomeBlockPayload, HomePayload, LinkEntity } from './site-types';
 
 /** The icons the API accepts for a feature (SiteValues.Icons); the storefront has more, for its own use. */
@@ -44,6 +45,8 @@ export const HERO_TRANSITIONS = ['fade', 'slide', 'zoom'] as const;
 export type HeroTransition = (typeof HERO_TRANSITIONS)[number];
 export const ROW_SOURCES = ['newest', 'bestSelling', 'discounted', 'category', 'handpicked'] as const;
 export type RowSource = (typeof ROW_SOURCES)[number];
+export const ROW_LAYOUTS = ['auto', 'slider', 'grid'] as const;
+export type RowLayout = (typeof ROW_LAYOUTS)[number];
 export const BANNER_HEIGHTS = ['sm', 'md', 'lg'] as const;
 export type BannerHeight = (typeof BANNER_HEIGHTS)[number];
 export const ROW_LIMIT_OPTIONS = Array.from({ length: HOME_LIMITS.rowLimit.max - HOME_LIMITS.rowLimit.min + 1 }, (_, i) => HOME_LIMITS.rowLimit.min + i);
@@ -83,6 +86,7 @@ export interface ProductRowState extends SiteSchedule {
   categoryId: number | null;
   productIds: number[];
   limit: number;
+  layout: RowLayout;
   requireImage: boolean;
   link: string;
   entity: LinkEntity | null;
@@ -138,7 +142,7 @@ export function newBlock(type: BlockType, id: string): BlockState {
     case 'categoryTiles':
       return { id, type, enabled: true, data: { title: '', items: [] } };
     case 'productRow':
-      return { id, type, enabled: true, data: { title: '', source: 'newest', categoryId: null, productIds: [], limit: 8, requireImage: false, link: '', entity: null } };
+      return { id, type, enabled: true, data: { title: '', source: 'newest', categoryId: null, productIds: [], limit: 8, layout: 'auto', requireImage: false, link: '', entity: null } };
     case 'text':
       return { id, type, enabled: true, data: { heading: '', body: '' } };
     case 'banner':
@@ -211,7 +215,7 @@ export function fromPayload(payload: HomePayload | null | undefined): BlockState
         blocks.push({ ...block, data: { title: block.data.title ?? '', items: block.data.items.map((i, index) => ({ key: String(index), categoryId: i.categoryId, label: i.label ?? '', mediaId: i.mediaId ?? null })) } });
         break;
       case 'productRow':
-        blocks.push({ ...block, data: { ...block.data, productIds: [...block.data.productIds], requireImage: block.data.requireImage ?? false, link: block.data.link ?? '', entity: block.data.entity ?? null } });
+        blocks.push({ ...block, data: { ...block.data, productIds: [...block.data.productIds], requireImage: block.data.requireImage ?? false, layout: block.data.layout ?? 'auto', link: block.data.link ?? '', entity: block.data.entity ?? null } });
         break;
       case 'text':
         blocks.push({ id: block.id, type: 'text', enabled: block.enabled, data: { ...block.data } });
@@ -236,9 +240,10 @@ export function fromPayload(payload: HomePayload | null | undefined): BlockState
 }
 
 /** Editor state → payload for `PUT /admin/site/home/draft`. Empty optional links and labels become `null`. */
-export function toPayload(blocks: readonly BlockState[]): HomePayload {
+export function toPayload(blocks: readonly BlockState[], style?: HomeStyle): HomePayload {
   return {
     layoutVersion: 1,
+    ...(style ? { style } : {}),
     blocks: blocks.map((block): HomeBlockPayload => {
       switch (block.type) {
         case 'hero':
@@ -257,8 +262,8 @@ export function toPayload(blocks: readonly BlockState[]): HomePayload {
         case 'categoryTiles':
           return { ...block, data: { ...(block.data.title ? { title: block.data.title } : {}), items: block.data.items.map((i) => ({ categoryId: i.categoryId, label: orNull(i.label), ...(i.mediaId ? { mediaId: i.mediaId } : {}) })) } };
         case 'productRow': {
-          const { requireImage, link, entity, startsAt, endsAt, ...row } = block.data;
-          return { ...block, data: { ...row, ...(requireImage ? { requireImage } : {}), ...(startsAt ? { startsAt } : {}), ...(endsAt ? { endsAt } : {}), ...(link || entity ? optionalLink({ link, entity }) : {}) } };
+          const { requireImage, layout, link, entity, startsAt, endsAt, ...row } = block.data;
+          return { ...block, data: { ...row, ...(requireImage ? { requireImage } : {}), ...(layout !== 'auto' ? { layout } : {}), ...(startsAt ? { startsAt } : {}), ...(endsAt ? { endsAt } : {}), ...(link || entity ? optionalLink({ link, entity }) : {}) } };
         }
         case 'text':
           return { id: block.id, type: 'text', enabled: block.enabled, data: { ...block.data } };

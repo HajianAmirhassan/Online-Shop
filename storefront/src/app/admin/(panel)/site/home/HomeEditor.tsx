@@ -12,6 +12,7 @@ import {
   HERO_OVERLAYS,
   HERO_TRANSITIONS,
   HOME_LIMITS,
+  ROW_LAYOUTS,
   ROW_LIMIT_OPTIONS,
   ROW_SOURCES,
   blockErrorCount,
@@ -28,6 +29,7 @@ import {
   type BannerHeight,
   type BlockState,
   type BlockType,
+  type RowLayout,
   type RowSource,
 } from '@/lib/admin/site-home-model';
 import { siteEditorMessages } from '@/lib/admin/site-messages';
@@ -36,6 +38,7 @@ import { siteEditorMessages } from '@/lib/admin/site-messages';
 const MAX_SLIDES_OPTIONS = [2, 3, 4, 5, 6, 7, 8] as const;
 import type { AdminSiteDocument, HomePayload, SiteMediaInfo } from '@/lib/admin/site-types';
 import { formatNumber } from '@/lib/format';
+import { HOME_STYLES, type HomeStyle } from '@/lib/home-layout';
 import { LinkField } from '../_components/LinkField';
 import { ScheduleFields } from '../_components/ScheduleFields';
 import { searchLinkTargets } from '../_components/link-actions';
@@ -54,6 +57,7 @@ function imageOf(media: Record<string, SiteMediaInfo>, id: number | null): Uploa
 
 function HomeFields({ doc, categories }: { doc: AdminSiteDocument<HomePayload>; categories: Category[] }) {
   const [blocks, setBlocks] = useState<BlockState[]>(() => fromPayload(doc.draft?.payload ?? doc.published?.payload));
+  const [style, setStyle] = useState<HomeStyle>((doc.draft?.payload ?? doc.published?.payload)?.style ?? 'film');
   const [newType, setNewType] = useState<BlockType>('hero');
   const { state } = useSiteEditor();
   const media = doc.media;
@@ -62,7 +66,16 @@ function HomeFields({ doc, categories }: { doc: AdminSiteDocument<HomePayload>; 
 
   return (
     <>
-      <input type="hidden" name="payload" value={JSON.stringify(toPayload(blocks))} />
+      <input type="hidden" name="payload" value={JSON.stringify(toPayload(blocks, style))} />
+      <FormSection card title={t.style} hint={t.styles[style].description}>
+        <SelectField name="style" label={t.style} hideLabel value={style} onChange={(e) => setStyle(e.target.value as HomeStyle)}>
+          {HOME_STYLES.map((s) => (
+            <option key={s} value={s}>
+              {t.styles[s].title}
+            </option>
+          ))}
+        </SelectField>
+      </FormSection>
       <FormSection card title={t.blocks} hint={t.intro}>
         {blocks.length === 0 && <p className="ui-hint">{t.empty}</p>}
         <ol className={styles.blockList}>
@@ -88,7 +101,7 @@ function HomeFields({ doc, categories }: { doc: AdminSiteDocument<HomePayload>; 
                   </div>
                 </div>
                 <CheckField name={`blocks[${index}].enabled`} label={t.enabled} checked={block.enabled} onChange={(e) => patch(index, (b) => ({ ...b, enabled: e.target.checked }))} />
-                <BlockFields block={block} index={index} categories={categories} media={media} known={doc.links} onChange={(next) => patch(index, () => next)} />
+                <BlockFields block={block} index={index} style={style} categories={categories} media={media} known={doc.links} onChange={(next) => patch(index, () => next)} />
               </li>
             );
           })}
@@ -113,7 +126,7 @@ function HomeFields({ doc, categories }: { doc: AdminSiteDocument<HomePayload>; 
   );
 }
 
-function BlockFields({ block, index, categories, media, known, onChange }: { block: BlockState; index: number; categories: Category[]; media: Record<string, SiteMediaInfo>; known: AdminSiteDocument<HomePayload>['links']; onChange: (next: BlockState) => void }) {
+function BlockFields({ block, index, style, categories, media, known, onChange }: { block: BlockState; index: number; style: HomeStyle; categories: Category[]; media: Record<string, SiteMediaInfo>; known: AdminSiteDocument<HomePayload>['links']; onChange: (next: BlockState) => void }) {
   const base = `blocks[${index}].data`;
   switch (block.type) {
     case 'hero': {
@@ -121,13 +134,13 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
       const set = (next: typeof data) => onChange({ ...block, data: next });
       return (
         <>
-          <SelectField name={`${base}.autoplaySeconds`} label={t.heroAutoplay} value={data.autoplaySeconds} onChange={(e) => set({ ...data, autoplaySeconds: Number(e.target.value) })}>
+          {style !== 'film' && <SelectField name={`${base}.autoplaySeconds`} label={t.heroAutoplay} value={data.autoplaySeconds} onChange={(e) => set({ ...data, autoplaySeconds: Number(e.target.value) })}>
             {AUTOPLAY_OPTIONS.map((s) => (
               <option key={s} value={s}>
                 {s === 0 ? t.heroAutoplayOff : t.heroAutoplaySec(formatNumber(s))}
               </option>
             ))}
-          </SelectField>
+          </SelectField>}
           <CheckField
             name={`${base}.autoFill`}
             label={t.heroAutoFill}
@@ -144,13 +157,13 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
               ))}
             </SelectField>
           )}
-          <SelectField name={`${base}.transition`} label={t.heroTransition} hint={t.heroTransitionHint} value={data.transition} onChange={(e) => set({ ...data, transition: e.target.value as typeof data.transition })}>
+          {style !== 'film' && <SelectField name={`${base}.transition`} label={t.heroTransition} hint={t.heroTransitionHint} value={data.transition} onChange={(e) => set({ ...data, transition: e.target.value as typeof data.transition })}>
             {HERO_TRANSITIONS.map((tr) => (
               <option key={tr} value={tr}>
                 {t.transitions[tr]}
               </option>
             ))}
-          </SelectField>
+          </SelectField>}
           {data.slides.map((slide, i) => {
             const sp = `${base}.slides[${i}]`;
             const setSlide = (change: Partial<typeof slide>) => set({ ...data, slides: replaceAt(data.slides, i, { ...slide, ...change }) });
@@ -183,13 +196,13 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
                   <TextField name={`${sp}.text`} label={t.slideText} value={slide.text} onChange={(e) => setSlide({ text: e.target.value })} maxLength={HOME_LIMITS.slideText} full />
                   <TextField name={`${sp}.linkLabel`} label={t.slideLinkLabel} value={slide.linkLabel} onChange={(e) => setSlide({ linkLabel: e.target.value })} maxLength={HOME_LIMITS.linkLabel} />
                   <LinkField name={`${sp}.link`} label={t.slideLink} value={{ link: slide.link || null, entity: slide.entity }} known={known} onChange={(v) => setSlide({ link: v.link ?? '', entity: v.entity })} />
-                  <SelectField name={`${sp}.overlay`} label={t.slideOverlay} value={slide.overlay} onChange={(e) => setSlide({ overlay: e.target.value as typeof slide.overlay })}>
+                  {style !== 'film' && <SelectField name={`${sp}.overlay`} label={t.slideOverlay} value={slide.overlay} onChange={(e) => setSlide({ overlay: e.target.value as typeof slide.overlay })}>
                     {HERO_OVERLAYS.map((o) => (
                       <option key={o} value={o}>
                         {t.overlays[o]}
                       </option>
                     ))}
-                  </SelectField>
+                  </SelectField>}
                 </FormGrid>
                 <div className={styles.blockTools}>
                   <Button type="button" variant="secondary" disabled={i === 0} onClick={() => set({ ...data, slides: moveItem(data.slides, i, -1) })}>
@@ -284,6 +297,13 @@ function BlockFields({ block, index, categories, media, known, onChange }: { blo
           <CheckField name={`${base}.requireImage`} label={t.rowRequireImage} checked={data.requireImage} onChange={(e) => set({ requireImage: e.target.checked })} />
           <LinkField name={`${base}.link`} label={t.rowLink} value={{ link: data.link || null, entity: data.entity }} known={known} onChange={(value) => set({ link: value.link ?? '', entity: value.entity })} />
           <ScheduleFields name={base} value={data} onChange={set} endHint={t.rowCampaignHint} />
+          <SelectField name={`${base}.layout`} label={t.rowLayout} hint={t.rowLayoutHint} value={data.layout} onChange={(e) => set({ layout: e.target.value as RowLayout })}>
+            {ROW_LAYOUTS.map((l) => (
+              <option key={l} value={l}>
+                {t.rowLayouts[l]}
+              </option>
+            ))}
+          </SelectField>
           <SelectField name={`${base}.limit`} label={t.rowLimit} value={data.limit} onChange={(e) => set({ limit: Number(e.target.value) })}>
             {ROW_LIMIT_OPTIONS.map((n) => (
               <option key={n} value={n}>

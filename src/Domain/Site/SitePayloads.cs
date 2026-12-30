@@ -27,6 +27,15 @@ public static class SiteValues
     /// <summary>How the hero crossfades between slides.</summary>
     public static readonly IReadOnlyList<string> HeroTransitions = ["fade", "slide", "zoom"];
 
+    /// <summary>
+    /// How much the home page moves: "film" pins the hero to the scroll, "scenes" keeps the hero slider with the scroll scenes
+    /// below it, "classic" is the slider and plain sections.
+    /// </summary>
+    public static readonly IReadOnlyList<string> HomeStyles = ["film", "scenes", "classic"];
+
+    /// <summary>"auto" lets the row's source decide between a sideways slider and a grid.</summary>
+    public static readonly IReadOnlyList<string> RowLayouts = ["auto", "slider", "grid"];
+
     public const int MaxBlocks = 22;
 
     /// <summary>What a link can point to besides a typed URL (the same names as the route table's target types).</summary>
@@ -126,6 +135,8 @@ public sealed record ProductRowData
     public List<int> ProductIds { get; init; } = [];
     public int Limit { get; init; }
     public bool RequireImage { get; init; }
+    /// <summary>One of <see cref="SiteValues.RowLayouts"/>.</summary>
+    public string Layout { get; init; } = "auto";
     public string? Link { get; init; }
     public LinkEntity? Entity { get; init; }
     public DateTimeOffset? StartsAt { get; init; }
@@ -196,7 +207,16 @@ public sealed record HomePayload
 {
     public const int CurrentLayoutVersion = 1;
     public int LayoutVersion { get; init; }
+
+    /// <summary>One of <see cref="SiteValues.HomeStyles"/>; null on a payload saved before the setting existed.</summary>
+    public string? Style { get; init; }
+
     public List<HomeBlock> Blocks { get; init; } = [];
+
+    /// <summary>The style to show. Without a saved one the page keeps what it did before: the film until the hero has photos of its own.</summary>
+    public string EffectiveStyle() =>
+        Style ?? (Blocks.FirstOrDefault(b => b.Enabled && b.Data is HeroData)?.Data is HeroData hero
+            && (hero.Slides.Count > 4 || hero.Slides.Any(s => s.MediaId is > 0 || s.MobileMediaId is > 0)) ? "scenes" : "film");
 }
 
 // ---- chrome ----

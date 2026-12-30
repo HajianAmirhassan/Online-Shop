@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { GA4_ID, SEARCH_CONSOLE_TOKEN } from './seo-patterns';
 import { connection } from 'next/server';
 import { apiBaseUrl } from './api';
+import { HOME_STYLES, type HomeStyle } from './home-layout';
 import { ICONS, type IconName } from './icons';
 import { fetchDraftDocument, readPreviewAuth } from './site-preview';
 import { DEFAULT_THEME, sanitizeTheme, type ThemeValues } from './theme-css';
@@ -54,7 +55,7 @@ export type HomeBlock =
   | {
       id: string;
       type: 'productRow';
-      data: SiteSchedule & { title: string; source: ProductRowSource; limit: number; categorySlug: string | null; productSlugs: string[]; viewAllHref: string | null; requireImage?: boolean };
+      data: SiteSchedule & { title: string; source: ProductRowSource; limit: number; categorySlug: string | null; productSlugs: string[]; viewAllHref: string | null; requireImage?: boolean; layout?: 'slider' | 'grid' };
     }
   | { id: string; type: 'text'; data: { heading: string; body: string } }
   | { id: string; type: 'banner'; data: SiteSchedule & { image: SiteImage; alt: string; link: string | null; height: 'sm' | 'md' | 'lg'; title: string; text: string; linkLabel: string } }
@@ -126,7 +127,7 @@ export interface Badges {
 export interface SiteConfig {
   version: string;
   theme: SiteTheme;
-  home: { blocks: HomeBlock[]; configured: boolean };
+  home: { blocks: HomeBlock[]; configured: boolean; style: HomeStyle };
   chrome: {
     announcement: Announcement;
     headerMenu: MenuItem[];
@@ -141,7 +142,7 @@ export interface SiteConfig {
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   version: 'default',
   theme: { ...DEFAULT_THEME, logo: null, favicon: null },
-  home: { blocks: [], configured: false },
+  home: { blocks: [], configured: false, style: 'film' },
   chrome: {
     announcement: { enabled: false, text: '', link: null, style: 'primary', dismissible: true },
     headerMenu: [],
@@ -282,7 +283,7 @@ function parseBlock(raw: unknown): HomeBlock | null {
       return {
         id,
         type: 'productRow',
-        data: { title: text(data.title, 60) ?? '', source, limit: int(data.limit, 4, 12) ?? 8, categorySlug, productSlugs: slugs, viewAllHref: link(data.viewAllHref), requireImage: data.requireImage === true, ...readSiteSchedule(data) },
+        data: { title: text(data.title, 60) ?? '', source, limit: int(data.limit, 4, 12) ?? 8, categorySlug, productSlugs: slugs, viewAllHref: link(data.viewAllHref), requireImage: data.requireImage === true, ...(data.layout === 'slider' || data.layout === 'grid' ? { layout: data.layout } : {}), ...readSiteSchedule(data) },
       };
     }
     case 'text': {
@@ -452,7 +453,7 @@ export function parseSiteConfig(raw: unknown): SiteConfig {
   return {
     version: text(raw.version, 64) ?? 'unknown',
     theme: parseTheme(raw.theme),
-    home: { blocks: list(home.blocks, 22).map(parseBlock).filter((b): b is HomeBlock => b !== null), configured: Array.isArray(home.blocks) },
+    home: { blocks: list(home.blocks, 22).map(parseBlock).filter((b): b is HomeBlock => b !== null), configured: Array.isArray(home.blocks), style: HOME_STYLES.find((s) => s === home.style) ?? 'film' },
     chrome: parseChrome(raw.chrome),
     seo: parseSeo(raw.seo),
     badges: parseBadges(raw.badges),

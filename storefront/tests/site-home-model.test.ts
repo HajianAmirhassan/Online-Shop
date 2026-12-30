@@ -45,6 +45,14 @@ describe('home block model', () => {
     expect(toPayload(state)).toEqual({ ...payload, layoutVersion: 1 });
   });
 
+  it('sends the page style and a row layout only when they are chosen', () => {
+    const row = newBlock('productRow', 'r');
+    expect(toPayload([row], 'classic')).toMatchObject({ style: 'classic' });
+    expect(toPayload([row]).blocks[0].data).not.toHaveProperty('layout');
+    if (row.type === 'productRow') row.data.layout = 'grid';
+    expect(fromPayload(toPayload([row]))).toEqual([row]);
+  });
+
   it('drops unknown block types and tolerates a missing payload', () => {
     expect(fromPayload({ blocks: [{ id: 'x', type: 'carousel', enabled: true, data: {} } as never] })).toEqual([]);
     expect(fromPayload(null)).toEqual([]);

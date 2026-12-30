@@ -22,8 +22,8 @@ export function rowQuery(data: ProductRowData): ProductQuery | null {
   }
 }
 
-/** Best sellers, discounts and dated campaigns slide sideways; every other row stays a grid. */
-export const isSliderRow = (data: ProductRowData) => data.source === 'bestSelling' || data.source === 'discounted' || isCampaignRow(data);
+/** The admin's choice; otherwise best sellers, discounts and dated campaigns slide sideways and every other row stays a grid. */
+export const isSliderRow = (data: ProductRowData) => data.layout ? data.layout === 'slider' : data.source === 'bestSelling' || data.source === 'discounted' || isCampaignRow(data);
 
 /** A row with an end date is a campaign: it gets its own panel and a countdown. */
 export const isCampaignRow = (data: ProductRowData) => Boolean(data.endsAt);

@@ -18,9 +18,75 @@ function slideField(page: Page, i: number, field: string) {
   return page.locator(`[name$="slides[${i}].${field}"]`);
 }
 
+/** Publishes one of the home styles from the card on the settings page. */
+async function publishStyle(page: Page, style: 'film' | 'scenes' | 'classic') {
+  await page.goto(`${BASE}/admin/settings`);
+  await page.check(`input[name="homeStyle"][value="${style}"]`);
+  await page.getByRole('button', { name: 'انتشار سبک' }).click();
+  await expect(page.getByText('سبک صفحهٔ اصلی منتشر شد')).toBeVisible();
+  await expect(page.locator(`input[name="homeStyle"][value="${style}"]`)).toBeChecked();
+}
+
+// Runs first, before a later test uploads photos: the film is then the chandelier.
+for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  test(`hero film at ${size.width}px: the scroll plays it, the keyboard reaches its button`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto(`${BASE}/`);
+    const chapters = page.locator('[data-hero-film] h2');
+    const opacity = (i: number) => chapters.nth(i).evaluate((h) => Number(getComputedStyle(h.parentElement!).opacity));
+    const pixels = () => page.locator('[data-hero-film] canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+    await expect(chapters).toHaveCount(4);
+    expect([await opacity(0), await opacity(3)]).toEqual([1, 0]);
+    await expect.poll(async () => (await pixels()).length).toBeGreaterThan(50_000);
+    const first = await pixels();
+
+    await page.locator('[data-hero-film] a[href^="/"]').first().focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => opacity(3)).toBe(1);
+    expect(await opacity(0)).toBe(0);
+    await expect.poll(async () => (await pixels()) !== first).toBe(true);
+    await axeCheck(page, `/ (hero film, ${size.width}px)`);
+  });
+}
+
+test('hero film: reduced motion shows every chapter in a still section', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${BASE}/`);
+  const film = page.locator('[data-hero-film]');
+  for (const title of await film.locator('h2').all()) await expect(title).toBeVisible();
+  expect((await film.boundingBox())!.height).toBeLessThan(1400);
+  await axeCheck(page, '/ (hero film, reduced motion)');
+});
+
+test('settings: the home style goes live at once and keeps a pending home draft', async ({ page }) => {
+  await login(page);
+  await page.goto(`${BASE}/admin/site/home`);
+  const live = await slideField(page, 0, 'title').inputValue();
+  await slideField(page, 0, 'title').fill(`پیش‌نویس ${RUN}`);
+  await intent(page, 'save');
+
+  await publishStyle(page, 'classic');
+  await axeCheck(page, '/admin/settings (home style published)');
+  await page.goto(`${BASE}/`);
+  await expect(page.locator('section[aria-roledescription="carousel"]')).toContainText(live);
+  await expect(page.locator('[data-hero-film], [data-home-motion]')).toHaveCount(0);
+  await axeCheck(page, '/ (classic home)');
+
+  await page.goto(`${BASE}/admin/site/home`);
+  await expect(slideField(page, 0, 'title')).toHaveValue(`پیش‌نویس ${RUN}`);
+  await expect(page.locator('select[name="style"]')).toHaveValue('classic');
+  await intent(page, 'discard');
+
+  await publishStyle(page, 'film');
+  await page.goto(`${BASE}/`);
+  await expect(page.locator('[data-hero-film] canvas')).toHaveCount(1);
+});
+
 test('hero slider: admin editor controls, then the public carousel', async ({ page }) => {
   await login(page);
   await page.goto(`${BASE}/admin/site/home`);
+  await page.selectOption('select[name="style"]', 'scenes');
 
   const heroCard = page.locator('li', { hasText: 'اسلایدر اصلی' }).first();
   await heroCard.scrollIntoViewIfNeeded();
@@ -109,4 +175,19 @@ test('hero slider: admin editor controls, then the public carousel', async ({ pa
   await carousel.waitFor();
   check('no pause/play button under reduced motion (no autoplay to control)', (await page.locator('section[aria-roledescription="carousel"] button[aria-pressed]').count()) === 0);
   await axeCheck(page, '/ (hero carousel, prefers-reduced-motion)');
+});
+
+// Runs after the slider test, whose two photos are still published.
+test('hero film: uploaded photos make a film of their own', async ({ page }) => {
+  await login(page);
+  await publishStyle(page, 'film');
+  await page.goto(`${BASE}/`);
+  const film = page.locator('[data-hero-film="photos"]');
+  await expect(film.locator('h2')).toHaveCount(2);
+  const shown = (i: number) => film.locator('[data-home-parallax]').nth(i).evaluate((e) => Number(getComputedStyle(e.parentElement!).opacity));
+  expect([await shown(0), await shown(1)]).toEqual([1, 0]);
+  await film.evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().height - window.innerHeight, behavior: 'instant' }));
+  await expect.poll(() => shown(1)).toBe(1);
+  await expect.poll(() => film.locator('h2').nth(0).evaluate((e) => Number(getComputedStyle(e.parentElement!).opacity))).toBe(0);
+  await axeCheck(page, '/ (hero film, own photos)');
 });
