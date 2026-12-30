@@ -138,7 +138,8 @@ internal sealed class DashboardService(ShopDbContext db, TimeProvider clock, ICu
                 .ToList();
             reportsCard = new DashboardReportsDto(
                 todayReport.Summary.Revenue, todayReport.Summary.GrossProfit,
-                monthReport.Summary.Revenue, monthReport.Summary.GrossProfit, sparkline, todayStartUtc, monthStartUtc);
+                monthReport.Summary.Revenue, monthReport.Summary.GrossProfit,
+                monthReport.Summary.OrdersWithoutCost, monthReport.Summary.ItemsWithoutCost, sparkline, todayStartUtc, monthStartUtc);
         }
 
         int? pendingReviews = currentUser.HasPermission(Permissions.ReviewsView)

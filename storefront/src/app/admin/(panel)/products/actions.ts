@@ -6,6 +6,7 @@ import { adminFetch } from '@/lib/admin/api';
 import { failState, okState, problemState, submittedFrom, type FormState } from '@/lib/admin/form-state';
 import { checked, id as readId, text, whole } from '@/lib/admin/form-input';
 import { adminMessages } from '@/lib/admin/messages';
+import { formatNumber } from '@/lib/format';
 import { applyPathChange, refreshCatalog, refreshPublicPaths, refreshSiteLinks } from '@/lib/admin/route-actions';
 import type { AdminAttribute, AdminProduct } from '@/lib/admin/types';
 
@@ -63,10 +64,17 @@ export async function updateProductAction(_previous: FormState, formData: FormDa
   const productId = readId(formData);
   if (productId === null) return failState(adminMessages.failed);
   const submitted = submittedFrom(formData);
-  // The URL first: a refused path (taken, reserved, malformed) stops here and nothing else is saved.
+  // A form older than someone else's save stops before the URL changes; the save below checks again, for the moment in between.
+  const detailsVersion = text(formData, 'detailsVersion');
+  const current = await adminFetch<AdminProduct>('GET', `/admin/products/${productId}`);
+  if (!current.ok) return problemState(current.problem, submitted);
+  if (current.body.detailsVersion !== detailsVersion) {
+    return problemState({ status: 409, code: 'concurrent_update', detail: null, errors: null }, submitted);
+  }
+  // Then the URL: a refused path (taken, reserved, malformed) stops here and nothing else is saved.
   const path = await applyPathChange('product', productId, formData, submitted);
   if (!path.ok) return path.state;
-  const result = await adminFetch<AdminProduct>('PUT', `/admin/products/${productId}`, { body: { ...productBody(formData), slug: null, variants: null } });
+  const result = await adminFetch<AdminProduct>('PUT', `/admin/products/${productId}`, { body: { ...productBody(formData), slug: null, variants: null, detailsVersion } });
   if (!result.ok) return problemState(result.problem, submitted);
   refreshSiteLinks(); // the status may have changed: menu and footer links to this product appear or disappear
   refreshCatalog();
@@ -74,12 +82,31 @@ export async function updateProductAction(_previous: FormState, formData: FormDa
   return okState(adminMessages.saved);
 }
 
-/** Exact values (SKU, prices, active flag, "set stock to N"); carries the row version, so a concurrent change is a 409. */
+/** One status for every checked row of the product list. */
+export async function bulkStatusAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const ids = formData.getAll('productId').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  const status = text(formData, 'status');
+  const submitted = { productId: ids.join(','), status }; // the list ticks these rows again
+  if (ids.length === 0 || !STATUSES.includes(status)) return failState(adminMessages.products.bulkMissing, submitted);
+  const result = await adminFetch<{ updatedCount: number }>('PUT', '/admin/products/status', { body: { ids, status } });
+  if (!result.ok) return problemState(result.problem, submitted);
+  refreshSiteLinks(); // menu and footer links to these products appear or disappear
+  refreshCatalog();
+  revalidatePath('/admin/products');
+  return okState(adminMessages.products.bulkDone(formatNumber(result.body.updatedCount)));
+}
+
+/** Exact values (SKU, prices, active flag, "set stock to N"); carries what the form was loaded with, so a concurrent change is a 409. */
 export async function saveVariantAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const variantId = readId(formData, 'variantId');
   const productId = readId(formData, 'productId');
   if (variantId === null || productId === null) return failState(adminMessages.failed);
-  const body = { ...variantFrom(formData), rowVersion: text(formData, 'rowVersion') };
+  const body = {
+    ...variantFrom(formData),
+    rowVersion: text(formData, 'rowVersion'),
+    detailsVersion: text(formData, 'detailsVersion'),
+    loadedStock: whole(formData, 'loadedStock'),
+  };
   const result = await adminFetch<unknown>('PUT', `/admin/variants/${variantId}`, { body });
   if (!result.ok) return problemState(result.problem, submittedFrom(formData));
   refreshCatalog();
@@ -136,7 +163,7 @@ export async function saveAttributesAction(_previous: FormState, formData: FormD
     }
   }
 
-  const result = await adminFetch<unknown>('PUT', `/admin/products/${productId}/attributes`, { body: { values } });
+  const result = await adminFetch<unknown>('PUT', `/admin/products/${productId}/attributes`, { body: { values, attributesVersion: text(formData, 'attributesVersion') } });
   if (!result.ok) return problemState(result.problem);
   refreshCatalog();
   revalidatePath(`/admin/products/${productId}`);

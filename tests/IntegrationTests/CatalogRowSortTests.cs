@@ -18,6 +18,10 @@ public sealed class CatalogRowSortTests(ApiFixture fixture) : StoreTestBase(fixt
         var sold = await CreateProductAsync(admin, category.Id, Unique("sold"), variants: [(100_000, 9)]);
         var seen = await CreateProductAsync(admin, category.Id, Unique("seen"), variants: [(100_000, 9)]);
         var cancelled = await CreateProductAsync(admin, category.Id, Unique("cancelled"), variants: [(100_000, 9)]);
+        // Orders for two variants (1 + 2 units): only their total puts this product ahead of the one that sold 2.
+        var twoVariants = await CreateProductAsync(admin, category.Id, Unique("two"), variants: [(100_000, 9), (110_000, 9)]);
+        await OrderAsync(twoVariants.Variants[0].Id, 1);
+        await OrderAsync(twoVariants.Variants[1].Id, 2);
         await OrderAsync(sold.Variants[0].Id, 2);
         var cancelledNumber = await OrderAsync(cancelled.Variants[0].Id, 5);
         await Fixture.WithDbAsync(async db =>
@@ -26,7 +30,7 @@ public sealed class CatalogRowSortTests(ApiFixture fixture) : StoreTestBase(fixt
             return await db.Orders.Where(o => o.Number == cancelledNumber).ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, Shop.Domain.Orders.OrderStatus.Cancelled));
         });
 
-        Assert.Equal([sold.Slug, seen.Slug, cancelled.Slug], await SlugsAsync(slug, "best-selling"));
+        Assert.Equal([twoVariants.Slug, sold.Slug, seen.Slug, cancelled.Slug], await SlugsAsync(slug, "best-selling"));
     }
 
     [Fact]

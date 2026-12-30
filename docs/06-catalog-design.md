@@ -47,6 +47,7 @@ Typed columns (`Wattage`, `Base`, `Cct` on the variant) are the simplest for exa
 - `GET /admin/attributes` (with options), `POST /admin/attributes/{id}/options` (attributes themselves are seeded in the MVP)
 - `GET /admin/products?q=&status=&page=`, `GET|PUT /admin/products/{id}`, `POST /admin/products` (slug only here)
 - `PUT /admin/products/batch` — atomically update core fields for 1–100 products in one save; requires `Catalog.Update`; variants, attributes, images and URL paths remain separate
+- `PUT /admin/products/status` `{ids, status}` — one status for 1–100 products, all or nothing (an unknown id is a 404); nothing else about them changes, `updatedCount` counts those that had another status; requires `Catalog.Update`. The product list uses it for its checked rows
 - `POST /admin/products/{id}/variants`, `PUT /admin/variants/{id}` (price, compareAtPrice, stock, active); variants are deactivated, not deleted, once ordered
 - `PUT /admin/products/{id}/attributes` (replace the whole value set)
 - `POST /admin/products/{id}/images` (multipart), `PUT /admin/products/{id}/images/order`, `DELETE /admin/images/{id}`
@@ -65,7 +66,8 @@ Cart/order/admin-order endpoints are designed with M-7.
 - Attributes and their options are reference data ensured at startup in **every** environment (insert-missing only); the sample categories/brands/products are seeded in Development only and only into an empty catalog.
 - Facets include per-option product counts (a facet's own selection is ignored; zero-count options omitted).
 - `SearchKey` = normalized product name + brand name; `q` is split into words and every word must match (`LIKE %word%`).
-- Admin variant updates carry the variant's `rowVersion`; a stock change made meanwhile (e.g. by checkout) turns the update into a 409 instead of overwriting it.
+- Admin variant updates carry the variant's `rowVersion`; a change made meanwhile turns the update into a 409 instead of overwriting it. Every sale moves `rowVersion` too, so the form also sends `detailsVersion` (a hash of every editable value except the stock) and `loadedStock`: when only the stock moved and the admin did not edit it, the save succeeds and keeps the current stock. Editing the stock itself after a sale stays a 409; use the +/- adjustment for that.
+- Product updates and attribute updates accept `detailsVersion` / `attributesVersion` from the product they were loaded from: a save over someone else's is `409 concurrent_update`. Two saves at the same moment are serialised by an application lock per product. The versions are optional, so scripts that omit them (and `PUT /admin/products/batch`, the file import) keep their previous behaviour.
 - Option values and variants are referenced through composite foreign keys, so an option of another attribute or a variant of another product is rejected by the database.
 - Seed: 20 products with 32 variants (fewer variants than the ~45 estimated above).
 

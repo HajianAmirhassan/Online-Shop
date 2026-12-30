@@ -157,14 +157,22 @@ public interface IVariantFields
 public sealed record VariantRequest(string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, long? CostPrice = null, int? LowStockThreshold = null)
     : IVariantFields;
 
-/// <summary>Update of a variant; <see cref="RowVersion"/> is the value last read, so a concurrent stock change is a 409.</summary>
+/// <summary>
+/// Update of a variant; <see cref="RowVersion"/> is the value last read, so a concurrent change is a 409. Every sale moves it
+/// too: with <see cref="DetailsVersion"/> and <see cref="LoadedStock"/> (the stock last read) an edit that leaves the stock
+/// alone is saved anyway and keeps the current stock.
+/// </summary>
 public sealed record UpdateVariantRequest(
-    string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, long? CostPrice = null, int? LowStockThreshold = null) : IVariantFields;
+    string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, long? CostPrice = null, int? LowStockThreshold = null,
+    string? DetailsVersion = null, int? LoadedStock = null) : IVariantFields;
 
-/// <summary>Create: slug is set here only. Update: <see cref="Slug"/> and <see cref="Variants"/> are ignored.</summary>
+/// <summary>
+/// Create: slug is set here only. Update: <see cref="Slug"/> and <see cref="Variants"/> are ignored; with
+/// <see cref="DetailsVersion"/> (the value last read) an edit over someone else's is a 409.
+/// </summary>
 public sealed record ProductRequest(
     int CategoryId, int? BrandId, string Name, string? Slug, string? Description, ProductStatus Status,
-    IReadOnlyList<VariantRequest>? Variants, string? Path = null, string? SearchKeywords = null);
+    IReadOnlyList<VariantRequest>? Variants, string? Path = null, string? SearchKeywords = null, string? DetailsVersion = null);
 
 public sealed record ProductBatchUpdateItem(
     int Id, int CategoryId, int? BrandId, string Name, string? Description, ProductStatus Status);
@@ -176,14 +184,20 @@ public sealed record ProductBatchUpdateRequest(IReadOnlyList<ProductBatchUpdateI
 
 public sealed record ProductBatchUpdateResult(int UpdatedCount);
 
+/// <summary>One status for several products; everything else about them stays as it is. The result counts those that changed.</summary>
+public sealed record ProductStatusUpdateRequest(IReadOnlyList<int> Ids, ProductStatus Status);
+
 public sealed record AttributeValueRequest(int AttributeId, int? VariantId, int? OptionId, string? Text);
 
-public sealed record ProductAttributesRequest(IReadOnlyList<AttributeValueRequest> Values);
+/// <summary>Replaces the whole set; with <see cref="AttributesVersion"/> (the value last read) a save over someone else's is a 409.</summary>
+public sealed record ProductAttributesRequest(IReadOnlyList<AttributeValueRequest> Values, string? AttributesVersion = null);
 
 public sealed record ImageOrderRequest(IReadOnlyList<int> ImageIds);
 
+/// <summary><see cref="DetailsVersion"/> covers every editable value except the stock.</summary>
 public sealed record AdminVariantDto(
-    int Id, string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, long? CostPrice = null, int? LowStockThreshold = null);
+    int Id, string Sku, long Price, long? CompareAtPrice, int Stock, bool IsActive, int SortOrder, byte[] RowVersion, string DetailsVersion,
+    long? CostPrice = null, int? LowStockThreshold = null);
 
 public sealed record AdminImageDto(int Id, string Url, string Alt, int SortOrder);
 
@@ -201,7 +215,10 @@ public sealed record AdminProductDto(
     DateTime UpdatedAtUtc,
     IReadOnlyList<AdminVariantDto> Variants,
     IReadOnlyList<AdminImageDto> Images,
-    IReadOnlyList<AdminAttributeValueDto> Attributes, string? SearchKeywords = null);
+    IReadOnlyList<AdminAttributeValueDto> Attributes,
+    string DetailsVersion,
+    string AttributesVersion,
+    string? SearchKeywords = null);
 
 public sealed record AdminLowStockVariantDto
 {

@@ -43,6 +43,7 @@ public interface ICatalogAdminService
     Task<Result<AdminProductDto>> CreateProductAsync(ProductRequest request, CancellationToken ct);
     Task<Result<AdminProductDto>> UpdateProductAsync(int id, ProductRequest request, CancellationToken ct);
     Task<Result<ProductBatchUpdateResult>> UpdateProductsAsync(ProductBatchUpdateRequest request, CancellationToken ct);
+    Task<Result<ProductBatchUpdateResult>> SetProductStatusAsync(ProductStatusUpdateRequest request, CancellationToken ct);
 
     Task<Result<AdminVariantDto>> AddVariantAsync(int productId, VariantRequest request, CancellationToken ct);
     Task<Result<AdminVariantDto>> UpdateVariantAsync(int variantId, UpdateVariantRequest request, CancellationToken ct);

@@ -132,11 +132,7 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
         {
             ProductSort.PriceAsc => matching.OrderBy(MinPrice).ThenBy(p => p.Id),
             ProductSort.PriceDesc => matching.OrderByDescending(MinPrice).ThenBy(p => p.Id),
-            ProductSort.BestSelling => matching
-                .OrderByDescending(p => db.Orders.Where(o => o.Status != OrderStatus.Cancelled).SelectMany(o => o.Items)
-                    .Where(i => db.ProductVariants.Any(v => v.Id == i.VariantId && v.ProductId == p.Id))
-                    .Sum(i => (long?)i.Quantity) ?? 0)
-                .ThenByDescending(p => p.ViewCount).ThenByDescending(p => p.Id),
+            ProductSort.BestSelling => ByUnitsSold(matching),
             ProductSort.Discount => matching
                 .OrderByDescending(p => p.Variants.Where(v => v.IsActive).OrderBy(v => v.Price).ThenBy(v => v.Id)
                     .Select(v => v.CompareAtPrice > v.Price ? (double)(v.CompareAtPrice.Value - v.Price) / v.CompareAtPrice.Value : 0).First())
@@ -419,6 +415,20 @@ internal sealed class CatalogService(ShopDbContext db, IMediaStorage media, IRou
         }
 
         return query;
+    }
+
+    /// <summary>Most units sold first (cancelled orders do not count), then most viewed. Sales are totalled once and joined, not once per product.</summary>
+    private IQueryable<Product> ByUnitsSold(IQueryable<Product> products)
+    {
+        var sales = db.Orders.Where(o => o.Status != OrderStatus.Cancelled).SelectMany(o => o.Items)
+            .Join(db.ProductVariants, i => i.VariantId, v => v.Id, (i, v) => new { v.ProductId, i.Quantity })
+            .GroupBy(x => x.ProductId)
+            .Select(g => new { ProductId = g.Key, Units = g.Sum(x => (long)x.Quantity) });
+        return from p in products
+               join s in sales on p.Id equals s.ProductId into sold
+               from s in sold.DefaultIfEmpty()
+               orderby (long?)s.Units ?? 0 descending, p.ViewCount descending, p.Id descending
+               select p;
     }
 
     private async Task<List<AttributeFacetDto>> AttributeFacetsAsync(

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Shop.Application.Catalog;
@@ -430,10 +432,17 @@ internal sealed class CatalogAdminService(
 
     public async Task<Result<AdminProductDto>> UpdateProductAsync(int id, ProductRequest request, CancellationToken ct)
     {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.LockAsync($"product-edit:{id}", ct);
         var product = await LoadProductAsync(id, tracking: true, ct);
         if (product is null)
         {
             return NotFound("product");
+        }
+
+        if (request.DetailsVersion is not null && request.DetailsVersion != DetailsVersion(product))
+        {
+            return ConcurrentUpdate;
         }
 
         var references = await ValidateReferencesAsync(request, ct);
@@ -454,6 +463,7 @@ internal sealed class CatalogAdminService(
             product.SetSearchKeywords(request.SearchKeywords, clock.GetUtcNow().UtcDateTime);
         }
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return ToDto(product);
     }
 
@@ -512,6 +522,32 @@ internal sealed class CatalogAdminService(
         return new ProductBatchUpdateResult(products.Count);
     }
 
+    public async Task<Result<ProductBatchUpdateResult>> SetProductStatusAsync(ProductStatusUpdateRequest request, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // The same lock as the product form, so neither overwrites the other; in id order, so two bulk changes cannot deadlock.
+        foreach (var id in request.Ids.Order())
+        {
+            await db.LockAsync($"product-edit:{id}", ct);
+        }
+
+        var products = await db.Products.Include(p => p.Variants).Where(p => request.Ids.Contains(p.Id)).ToListAsync(ct);
+        if (products.Count != request.Ids.Count)
+        {
+            return NotFound("product");
+        }
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var removedFrom = products
+            .Where(p => p.Status == ProductStatus.Published && request.Status != ProductStatus.Published && p.Variants.Any(v => v.IsActive))
+            .Select(p => p.CategoryId).ToHashSet();
+        var changed = products.Count(p => p.SetStatus(request.Status, now));
+        await CatalogListingChanges.TouchCategoriesAsync(db, removedFrom, now, ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new ProductBatchUpdateResult(changed);
+    }
+
     public async Task<Result<AdminVariantDto>> AddVariantAsync(int productId, VariantRequest request, CancellationToken ct)
     {
         var product = await db.Products.SingleOrDefaultAsync(p => p.Id == productId, ct);
@@ -546,19 +582,29 @@ internal sealed class CatalogAdminService(
             return SkuTaken;
         }
 
-        // Compare against the version the admin read: a checkout that changed the stock meanwhile makes this a 409
-        // (DbUpdateConcurrencyException → global handler) instead of silently overwriting the stock.
-        db.Entry(variant).Property(v => v.RowVersion).OriginalValue = request.RowVersion;
+        // A sale moves the row version as well. When the admin left the stock alone and nothing else changed, keep the
+        // current stock and save over the version just loaded. Otherwise compare against the version the admin read: a 409
+        // (DbUpdateConcurrencyException → global handler) instead of silently overwriting the stock or another edit.
         var oldStock = variant.Stock;
+        var stock = request.Stock;
+        if (request.LoadedStock == request.Stock && request.DetailsVersion == DetailsVersion(variant))
+        {
+            stock = oldStock;
+        }
+        else
+        {
+            db.Entry(variant).Property(v => v.RowVersion).OriginalValue = request.RowVersion;
+        }
+
         var oldOffer = (variant.IsActive, variant.Sku, variant.Price, variant.CompareAtPrice, variant.Stock > 0, variant.SortOrder);
-        variant.Update(request.Sku, request.Price, request.CompareAtPrice, request.Stock, request.IsActive, request.SortOrder);
+        variant.Update(request.Sku, request.Price, request.CompareAtPrice, stock, request.IsActive, request.SortOrder);
         variant.SetCostPrice(request.CostPrice);
         if (request.LowStockThreshold is not null) variant.SetLowStockThreshold(request.LowStockThreshold);
         var now = clock.GetUtcNow().UtcDateTime;
-        if (request.Stock != oldStock)
+        if (stock != oldStock)
         {
             db.StockAdjustments.Add(StockAdjustment.Create(
-                variantId, currentUser.UserId, request.Stock - oldStock, request.Stock, null, StockAdjustment.EditSource, now));
+                variantId, currentUser.UserId, stock - oldStock, stock, null, StockAdjustment.EditSource, now));
         }
 
         var newOffer = (variant.IsActive, variant.Sku, variant.Price, variant.CompareAtPrice, variant.Stock > 0, variant.SortOrder);
@@ -579,10 +625,17 @@ internal sealed class CatalogAdminService(
 
     public async Task<Result<AdminProductDto>> SetAttributesAsync(int productId, ProductAttributesRequest request, CancellationToken ct)
     {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.LockAsync($"product-edit:{productId}", ct);
         var product = await LoadProductAsync(productId, tracking: true, ct);
         if (product is null)
         {
             return NotFound("product");
+        }
+
+        if (request.AttributesVersion is not null && request.AttributesVersion != AttributesVersion(product))
+        {
+            return ConcurrentUpdate;
         }
 
         var attributeIds = request.Values.Select(v => v.AttributeId).Distinct().ToList();
@@ -626,6 +679,7 @@ internal sealed class CatalogAdminService(
             : ProductAttributeValue.ForText(v.AttributeId, v.Text!, v.VariantId)));
         product.Touch(clock.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return ToDto(product);
     }
 
@@ -796,6 +850,21 @@ internal sealed class CatalogAdminService(
         }
     }
 
+    private static Error ConcurrentUpdate => Error.Conflict("concurrent_update", "api.error.concurrent-update");
+
+    // What each admin form was loaded with. Not a row version: views, sales and the other panels of the page change the same rows.
+    private static string DetailsVersion(Product p) => Fingerprint(p.CategoryId, p.BrandId, p.Name, p.Description, p.Status, p.SearchKeywords);
+
+    private static string DetailsVersion(ProductVariant v) =>
+        Fingerprint(v.Sku, v.Price, v.CompareAtPrice, v.IsActive, v.SortOrder, v.CostPrice, v.LowStockThreshold);
+
+    private static string AttributesVersion(Product p) => Fingerprint([.. p.AttributeValues
+        .OrderBy(v => v.AttributeId).ThenBy(v => v.VariantId)
+        .SelectMany(v => new object?[] { v.AttributeId, v.VariantId, v.OptionId, v.Text })]);
+
+    private static string Fingerprint(params object?[] values) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values)));
+
     private static Error Invalid(string field, string message) =>
         Error.Validation(new Dictionary<string, string[]> { [field] = [message] });
 
@@ -811,7 +880,7 @@ internal sealed class CatalogAdminService(
     private static AdminAttributeOptionDto ToDto(AttributeOption o) => new(o.Id, o.Value, o.Slug, o.SortOrder);
 
     private static AdminVariantDto ToDto(ProductVariant v) =>
-        new(v.Id, v.Sku, v.Price, v.CompareAtPrice, v.Stock, v.IsActive, v.SortOrder, v.RowVersion, v.CostPrice, v.LowStockThreshold);
+        new(v.Id, v.Sku, v.Price, v.CompareAtPrice, v.Stock, v.IsActive, v.SortOrder, v.RowVersion, DetailsVersion(v), v.CostPrice, v.LowStockThreshold);
 
     private AdminImageDto ToDto(ProductImage i) => new(i.Id, media.GetUrl(i.Path), i.Alt, i.SortOrder);
 
@@ -819,5 +888,6 @@ internal sealed class CatalogAdminService(
         p.Id, p.Slug, p.Name, p.Description, p.CategoryId, p.BrandId, p.Status, p.CreatedAtUtc, p.UpdatedAtUtc,
         p.Variants.OrderBy(v => v.SortOrder).ThenBy(v => v.Id).Select(ToDto).ToList(),
         p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(ToDto).ToList(),
-        p.AttributeValues.Select(v => new AdminAttributeValueDto(v.AttributeId, v.VariantId, v.OptionId, v.Text)).ToList(), p.SearchKeywords);
+        p.AttributeValues.Select(v => new AdminAttributeValueDto(v.AttributeId, v.VariantId, v.OptionId, v.Text)).ToList(),
+        DetailsVersion(p), AttributesVersion(p), p.SearchKeywords);
 }

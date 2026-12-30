@@ -118,6 +118,20 @@ public sealed class ProductBatchUpdateItemValidator : AbstractValidator<ProductB
     }
 }
 
+public sealed class ProductStatusUpdateRequestValidator : AbstractValidator<ProductStatusUpdateRequest>
+{
+    public ProductStatusUpdateRequestValidator()
+    {
+        RuleFor(x => x.Ids)
+            .Must(ids => ids is { Count: > 0 and <= ProductBatchUpdateRequest.MaxItems })
+            .WithMessage("api.validation.batch-size");
+        RuleFor(x => x.Ids)
+            .Must(ids => ids is not null && ids.Distinct().Count() == ids.Count)
+            .WithMessage("api.validation.ids-unique");
+        RuleFor(x => x.Status).IsInEnum();
+    }
+}
+
 public sealed class ProductBatchUpdateRequestValidator : AbstractValidator<ProductBatchUpdateRequest>
 {
     public ProductBatchUpdateRequestValidator()

@@ -9,6 +9,7 @@ import type { AdminProductListItem, PagedList } from '@/lib/admin/types';
 import { formatJalaliDate, formatNumber } from '@/lib/format';
 import { messages } from '@/lib/messages';
 import type { SearchParams } from '@/lib/paging';
+import { BulkStatusForm, ProductCheck, SelectAllProducts } from './BulkStatusForm';
 import styles from '../../admin.module.css';
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? '';
@@ -48,7 +49,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <Link href="/admin/products/attributes">{adminMessages.products.attributes}</Link>
       </p>
 
-      <Form method="get" inline>
+      <Form method="get" inline className={styles.orderFilters}>
         <TextField name="q" label={adminMessages.products.search} type="search" defaultValue={q} autoComplete="off" />
         <SelectField name="status" label={adminMessages.products.status} defaultValue={status}>
           <option value="">{adminMessages.orders.allStatuses}</option>
@@ -61,48 +62,56 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <SubmitButton variant="secondary">{adminMessages.orders.filter}</SubmitButton>
       </Form>
 
-      {list.items.length === 0 ? (
-        <p>{adminMessages.products.empty}</p>
-      ) : (
-        <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={adminMessages.scrollableTable}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>{adminMessages.products.name}</th>
-                <th>{adminMessages.products.category}</th>
-                <th>{adminMessages.products.brand}</th>
-                <th>{adminMessages.products.status}</th>
-                <th>{adminMessages.products.variants}</th>
-                <th>{adminMessages.products.price}</th>
-                <th>{adminMessages.products.stock}</th>
-                <th>{adminMessages.products.views}</th>
-                <th>{adminMessages.orders.date}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.items.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <Link href={`/admin/products/${p.id}`}>{p.name}</Link>
-                  </td>
-                  <td>{p.category}</td>
-                  <td>{p.brand ?? adminMessages.none}</td>
-                  <td>
-                    <span className={styles.badge}>{adminMessages.products.statuses[p.status]}</span>
-                  </td>
-                  <td className={styles.num}>{formatNumber(p.variantCount)}</td>
-                  <td className={styles.num}>{p.minPrice === null ? adminMessages.none : formatNumber(p.minPrice)}</td>
-                  <td className={styles.num}>{formatNumber(p.totalStock)}</td>
-                  <td className={styles.num}>{formatNumber(p.viewCount)}</td>
-                  <td className={styles.num}>{formatJalaliDate(p.updatedAtUtc)}</td>
+      <BulkStatusForm empty={list.items.length === 0}>
+        {list.items.length === 0 ? (
+          <p>{adminMessages.products.empty}</p>
+        ) : (
+          <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={adminMessages.scrollableTable}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>
+                    <SelectAllProducts />
+                  </th>
+                  <th>{adminMessages.products.name}</th>
+                  <th>{adminMessages.products.category}</th>
+                  <th>{adminMessages.products.brand}</th>
+                  <th>{adminMessages.products.status}</th>
+                  <th>{adminMessages.products.variants}</th>
+                  <th>{adminMessages.products.price}</th>
+                  <th>{adminMessages.products.stock}</th>
+                  <th>{adminMessages.products.views}</th>
+                  <th>{adminMessages.orders.date}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {list.items.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <ProductCheck id={p.id} name={p.name} />
+                    </td>
+                    <td className={styles.productName}>
+                      <Link href={`/admin/products/${p.id}`}>{p.name}</Link>
+                    </td>
+                    <td>{p.category}</td>
+                    <td>{p.brand ?? adminMessages.none}</td>
+                    <td>
+                      <span className={`${styles.badge} ${p.status === 'published' ? styles.ok : p.status === 'draft' ? styles.flag : ''}`}>{adminMessages.products.statuses[p.status]}</span>
+                    </td>
+                    <td className={styles.num}>{formatNumber(p.variantCount)}</td>
+                    <td className={styles.num}>{p.minPrice === null ? adminMessages.none : formatNumber(p.minPrice)}</td>
+                    <td className={styles.num}>{formatNumber(p.totalStock)}</td>
+                    <td className={styles.num}>{formatNumber(p.viewCount)}</td>
+                    <td className={styles.num}>{formatJalaliDate(p.updatedAtUtc)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </BulkStatusForm>
 
-      {lastPage > 1 && (
+      {(lastPage > 1 || page > 1) && (
         <nav className={styles.pager} aria-label={messages.pagination}>
           {page > 1 && <Link href={link(page - 1)}>{messages.previousPage}</Link>}
           <span>

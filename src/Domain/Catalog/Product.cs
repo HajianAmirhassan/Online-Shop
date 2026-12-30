@@ -81,6 +81,24 @@ public sealed class Product
         RefreshSearchKey(brandName);
     }
 
+    /// <summary>False when the product already has this status.</summary>
+    public bool SetStatus(ProductStatus status, DateTime utcNow)
+    {
+        if (!Enum.IsDefined(status))
+        {
+            throw new ArgumentOutOfRangeException(nameof(status));
+        }
+
+        if (Status == status)
+        {
+            return false;
+        }
+
+        Status = status;
+        Touch(utcNow);
+        return true;
+    }
+
     /// <summary>Called when the brand is renamed, since the key includes the brand name.</summary>
     public void RefreshSearchKey(string? brandName)
     {

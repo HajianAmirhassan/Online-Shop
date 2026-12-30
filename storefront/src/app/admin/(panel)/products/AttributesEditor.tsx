@@ -46,7 +46,8 @@ export function AttributesEditor({ product, attributes }: { product: AdminProduc
       <FormSection title={adminMessages.products.attributes}>
         <Form action={action} errors={state.errors} banner={<FormBanner state={state} />}>
           <input type="hidden" name="productId" value={product.id} />
-          <div key={product.updatedAtUtc} className="ui-form">
+          <input type="hidden" name="attributesVersion" value={product.attributesVersion} />
+          <div key={product.attributesVersion} className="ui-form">
             {scopes.map((scope) => (
               <FormSection key={scope.key} card title={scope.title}>
                 <FormGrid>{attributes.map((attribute) => field(attribute, scope.variantId))}</FormGrid>

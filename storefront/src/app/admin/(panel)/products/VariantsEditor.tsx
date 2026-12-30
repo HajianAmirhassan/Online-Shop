@@ -19,8 +19,11 @@ function VariantForm({ productId, variant }: { productId: number; variant: Admin
     <Form action={action} errors={state.errors} banner={<FormBanner state={state} />}>
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="variantId" value={variant.id} />
-      {/* The version this form was loaded with: if anything changed the variant meanwhile, saving is a 409 "data changed". */}
+      {/* What this form was loaded with: if someone changed the variant meanwhile, saving is a 409 "data changed". A sale alone
+          does not count, unless the stock is edited here. */}
       <input type="hidden" name="rowVersion" value={variant.rowVersion} />
+      <input type="hidden" name="detailsVersion" value={variant.detailsVersion} />
+      <input type="hidden" name="loadedStock" value={variant.stock} />
       {/* Only the fields are keyed by the version: after any save (or a reload) they show the stored values, while the form
           itself - and with it the success / "data changed" banner above - is not remounted. */}
       <div key={variant.rowVersion}>

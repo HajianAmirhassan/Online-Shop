@@ -60,8 +60,10 @@ export function EditProductForm({ product, categories, brands, route }: FormProp
   return (
     <Form action={action} errors={state.errors} banner={<FormBanner state={state} />}>
       <input type="hidden" name="id" value={product.id} />
+      <input type="hidden" name="detailsVersion" value={product.detailsVersion} />
       <RequiredNote />
-      <div key={product.updatedAtUtc}>
+      {/* Keyed by the version sent above, so the fields and the version always belong together. */}
+      <div key={product.detailsVersion}>
         <FormGrid>
           <GeneralFields categories={categories} brands={brands} product={product} route={route} />
         </FormGrid>
